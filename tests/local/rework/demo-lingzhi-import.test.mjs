@@ -9,6 +9,7 @@ import {
   DEMO_LINGZHI_DATASET_ID,
   demoGalleryAssets,
   normalizeDemoGallery,
+  normalizeDemoConversations,
 } from '../../../shared/demo-lingzhi.ts'
 import { createStudioService } from '../../../server/panels/studio.ts'
 import * as historyModel from '../../../plugins/workbench-brand/src/client/studios/restored/shared/history/model.ts'
@@ -83,6 +84,22 @@ test('history unambiguously labels imported demo data before generic manual/sour
   assert.equal(historyModel.sourceLabel({ kind: 'manual' }), '手动保存')
 })
 
+test('product-context replay keeps derived messages but no session evidence', () => {
+  const contexts = normalizeDemoConversations([
+    {
+      conversationId: 'ctx-product-knowledge', title: '产品知识母文档',
+      disclosure: '派生演示上下文，不是原始会话。', originalSessionProvided: false,
+      sessionId: 'must-not-survive', turnId: 'must-not-survive',
+      messages: [{ role: 'user', text: '请整理产品资料。', sessionId: 'x' }, { role: 'assistant', text: '已整理说明。' }],
+    },
+  ])
+  assert.equal(contexts.length, 1)
+  assert.equal(contexts[0].originalSessionProvided, false)
+  assert.equal('sessionId' in contexts[0], false)
+  assert.equal('turnId' in contexts[0], false)
+  assert.equal('sessionId' in contexts[0].messages[0], false)
+})
+
 test('auto-seeding examples yields to an imported draft hydrated in the same commit', () => {
   const remoteDraft = { name: '灵芝酪蛋白肽（演示）', sellingPoints: [], specs: '', price: '', certificates: '', masterDocRef: '', materialRefIds: [], seed: { seedId: 'demo-lingzhi-peptide' } }
   assert.equal(shouldAutoSeedProductExamples({ hostCount: 0, hasLedger: false, remoteDraft, localDrafts: {} }), false)
@@ -128,6 +145,10 @@ test('explicit importer fills real Studio output/history and is idempotent', asy
     assert.equal(product.draft.data.analysis.insights.confirmed, false)
     assert.equal(product.draft.data.analysis.sellingPointsConfirmed, false)
     assert.equal(product.draft.data.sellingPoints.length, 4)
+    assert.equal(product.draft.data.demoContexts.length, 3)
+    assert.equal(product.draft.data.demoContexts.every((item) => item.originalSessionProvided === false), true)
+    assert.equal(product.draft.data.demoContexts.some((item) => 'sessionId' in item), false)
+    assert.equal(product.draft.data.demoContexts.reduce((sum, item) => sum + item.messages.length, 0), 8)
     assert.equal(product.history.every((entry) => entry.source.demo.datasetId === 'lingzhi-peptide'), true)
     assert.equal(posters.history.every((entry) => entry.source.demo.datasetId === 'lingzhi-peptide'), true)
 

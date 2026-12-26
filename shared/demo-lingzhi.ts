@@ -179,3 +179,16 @@ export function normalizeDemoGallery(raw: unknown): DemoGallery | undefined {
 export function demoGalleryAssets(gallery: DemoGallery | undefined): readonly DemoGalleryAsset[] {
   return gallery ? gallery.works.flatMap((work) => work.assets) : []
 }
+
+/** Bounded read-only document contexts (for example the three product-center replays). */
+export function normalizeDemoConversations(raw: unknown): readonly DemoGalleryContext[] {
+  const out: DemoGalleryContext[] = []
+  const seen = new Set<string>()
+  for (const entry of Array.isArray(raw) ? raw.slice(0, 8) : []) {
+    const context = normalizeContext(entry, new Set())
+    if (!context || seen.has(context.conversationId)) continue
+    seen.add(context.conversationId)
+    out.push(context)
+  }
+  return out
+}

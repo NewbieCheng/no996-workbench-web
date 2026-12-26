@@ -22,6 +22,7 @@ import type {
 } from '../../types.ts'
 import { POSITION_CHAPTERS } from './options.ts'
 import { normalizeAnalysisMeta } from './analysis-meta.ts'
+import { normalizeDemoConversations } from '../../../../../../../shared/demo-lingzhi.ts'
 import { normalizePositionReport } from './position.ts'
 export { normalizeAnalysisMeta } from './analysis-meta.ts'
 export {
@@ -715,6 +716,7 @@ export function normalizeProductForm(raw: unknown): ProductHubForm {
   const draftOwner = rawDraftOwner && !/[\u0000-\u001f\u007f]/.test(rawDraftOwner) ? rawDraftOwner : ''
   const intake = normalizeProductIntake(value.intake)
   const artifactDocs = normalizeArtifactDocs(value.artifactDocs)
+  const demoContexts = normalizeDemoConversations(value.demoContexts)
   const rawSeed = value.seed && typeof value.seed === 'object' && !Array.isArray(value.seed)
     ? (value.seed as unknown as Record<string, unknown>)
     : null
@@ -763,6 +765,7 @@ export function normalizeProductForm(raw: unknown): ProductHubForm {
     ...(knowledgeDoc ? { knowledgeDoc } : {}),
     ...(intake ? { intake } : {}),
     ...(artifactDocs ? { artifactDocs } : {}),
+    ...(demoContexts.length > 0 ? { demoContexts } : {}),
     ...(seed ? { seed } : {}),
     ...(value.analysis !== undefined ? { analysis } : {}),
   }
@@ -783,6 +786,7 @@ const KNOWN_PRODUCT_FORM_KEYS = new Set([
   'artifactDocs',
   'seed',
   'analysis',
+  'demoContexts',
 ])
 
 /**

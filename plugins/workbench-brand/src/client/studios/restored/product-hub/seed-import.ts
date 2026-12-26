@@ -140,6 +140,7 @@ export function isBlankProductDraft(form: ProductForm | ProductHubForm | null | 
   if (hub.knowledgeDoc) return false
   if (hub.artifactDocs && Object.keys(hub.artifactDocs).length > 0) return false
   if (hub.seed) return false
+  if (hub.demoContexts && hub.demoContexts.length > 0) return false
   const analysis = hub.analysis
   if (analysis && (analysis.knowledge?.content.trim() || analysis.insights?.content.trim() || analysis.position)) return false
   return true

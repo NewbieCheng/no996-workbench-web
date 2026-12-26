@@ -880,3 +880,110 @@ html.dark .no996-restored.ph-studio {
   gap: 6px;
   margin-left: auto;
 }
+/* -------------------------- product demo context (read-only replay) -------------------------- */
+.no996-restored .ph-demoContext {
+  --wb-border: var(--ph-rule);
+  --wb-warning: var(--primary);
+  --wb-accent: var(--primary);
+  --wb-surface-2: var(--ph-wash);
+  --wb-surface: var(--background);
+  --wb-fg: var(--foreground);
+  --wb-muted: var(--muted-foreground);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 1px dashed var(--wb-border);
+  border-left: 2px solid var(--wb-warning, var(--wb-accent));
+  border-radius: 4px;
+  background: var(--wb-surface-2);
+}
+
+.no996-restored .ph-demoHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.no996-restored .ph-demoTitle {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--wb-fg);
+}
+
+.no996-restored .ph-demoPill {
+  padding: 2px 7px;
+  border: 1px solid var(--wb-border);
+  border-radius: 3px;
+  font-size: 10.5px;
+  color: var(--wb-muted);
+}
+
+.no996-restored .ph-demoTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--wb-border);
+}
+
+.no996-restored .ph-demoTab {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  color: var(--wb-muted);
+  cursor: pointer;
+  text-align: left;
+}
+
+.no996-restored .ph-demoTab:hover {
+  color: var(--wb-fg);
+}
+
+.no996-restored .ph-demoTab.is-active {
+  color: var(--wb-accent);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.no996-restored .ph-demoMessages {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 8px;
+}
+
+.no996-restored .ph-demoMessage {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--wb-border);
+  border-radius: 3px;
+  background: var(--wb-surface);
+}
+
+.no996-restored .ph-demoMessage[data-product-demo-message="user"] {
+  border-left: 2px solid var(--wb-accent);
+}
+
+.no996-restored .ph-demoRole {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--wb-muted);
+}
+
+.no996-restored .ph-demoMessage p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--wb-fg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

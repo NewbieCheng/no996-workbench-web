@@ -5,6 +5,7 @@
  */
 import type { ProductForm } from '../../pages/foundation-model.ts'
 import type { StudioReference } from '../../types.ts'
+import type { DemoGalleryContext } from '../../../../../../../shared/demo-lingzhi.ts'
 
 export interface SellingPointCandidate {
   readonly id: string
@@ -199,6 +200,8 @@ export interface ProductHubForm extends ProductForm {
   readonly analysis?: ProductAnalysisState
   /** 预置示例导入标记；图片只在展示层按 seedId 匹配，禁止写入草稿 JSON。 */
   readonly seed?: ProductSeedDraftMeta
+  /** 文档导入的只读派生上下文；没有 sessionId，也不用于创建官方会话。 */
+  readonly demoContexts?: readonly DemoGalleryContext[]
 }
 
 /** 宿主产品引用可能携带的扩展展示字段（预置产品图、副标题、品类与规格）；缺失时页面用占位与「未填写」，不推断。 */

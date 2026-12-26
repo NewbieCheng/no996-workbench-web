@@ -37,7 +37,7 @@ __export(index_exports, {
   name: () => name
 });
 module.exports = __toCommonJS(index_exports);
-var import_react152 = require("react");
+var import_react153 = require("react");
 
 // src/client/design-kit/tokens.css
 var tokens_default = `/* No996 Design Kit \u2014 Light & Dark semantic tokens and Liquid Glass ladder.
@@ -91428,7 +91428,7 @@ function useStudioStyle(inject2 = true) {
 }
 
 // src/client/studios/StudioHost.tsx
-var import_react146 = require("react");
+var import_react147 = require("react");
 
 // src/client/studios/restored/titles.tsx
 var import_react67 = require("react");
@@ -123555,6 +123555,17 @@ function normalizeDemoGallery(raw) {
     works
   };
 }
+function normalizeDemoConversations(raw) {
+  const out = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const entry of Array.isArray(raw) ? raw.slice(0, 8) : []) {
+    const context = normalizeContext(entry, /* @__PURE__ */ new Set());
+    if (!context || seen.has(context.conversationId)) continue;
+    seen.add(context.conversationId);
+    out.push(context);
+  }
+  return out;
+}
 
 // src/client/studios/restored/visual/model.ts
 function isRecord11(value2) {
@@ -129616,13 +129627,13 @@ function RestoredDetailPageStudio({ context, actions }) {
 }
 
 // src/client/studios/restored/product-hub.tsx
-var import_react143 = require("react");
+var import_react144 = require("react");
 
 // src/client/studios/restored/position.css
 var position_default = "/*\n * \u4EA7\u54C1\u5B9A\u4F4D\u5DF2\u878D\u5408\u8FDB\u300C\u4EA7\u54C1\u4E2D\u5FC3\u300D\uFF1A\u672C\u6587\u4EF6\u53EA\u4FDD\u7559\u4EA7\u54C1\u4E2D\u5FC3\u4E09\u9636\u6BB5\u5206\u6790\u6240\u9700\u7684\n * `.ph-*` \u5E03\u5C40\u4E0E\u5B9A\u4F4D\u7ED3\u8BBA\u516D\u7AE0\u9875\u7B7E\u6837\u5F0F\u3002\u6240\u6709\u9009\u62E9\u5668\u9650\u5B9A\u5728 `.no996-restored`\n * \u4E4B\u4E0B\uFF0C\u53EA\u4F7F\u7528\u73B0\u6709\u8BED\u4E49\u4EE4\u724C\u4E0E color-mix\uFF0C\u4E0D\u5199\u6B7B\u989C\u8272\uFF1B\u6DF1\u8272\u8986\u76D6\u53CC\u524D\u7F00\u3002\n */\n\n.no996-restored .ph-wrap {\n  width: 100%;\n  max-width: 1320px;\n  margin: 0 auto;\n  padding: 16px 20px 0;\n  box-sizing: border-box;\n  min-width: 0;\n}\n\n.no996-restored .ph-work {\n  display: flex;\n  flex-direction: column;\n  gap: var(--restored-gap, 16px);\n  min-width: 0;\n  container: ph-work / inline-size;\n}\n\n.no996-restored .ph-layout {\n  display: grid;\n  grid-template-columns: minmax(300px, 0.78fr) minmax(0, 1.22fr);\n  gap: var(--restored-gap, 16px);\n  align-items: start;\n  min-width: 0;\n}\n\n.no996-restored .ph-side,\n.no996-restored .ph-main {\n  display: flex;\n  flex-direction: column;\n  gap: var(--restored-gap, 16px);\n  min-width: 0;\n}\n\n/* ---------- Product list toolbar & empty guidance ---------- */\n\n.no996-restored .ph-listToolbar {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored .ph-searchField {\n  flex: 1 1 220px;\n  max-width: 340px;\n  min-width: 0;\n}\n\n.no996-restored .ph-listCount {\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--muted-foreground);\n  font-variant-numeric: tabular-nums;\n}\n\n\n\n.no996-restored .ph-emptyBox {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 10px 12px;\n  padding: 12px 14px;\n  border: 1px dashed color-mix(in srgb, var(--border) 96%, transparent);\n  border-radius: 12px;\n  background: color-mix(in srgb, var(--muted) 45%, var(--card));\n  color: var(--foreground);\n  min-width: 0;\n}\n\n.no996-restored .ph-emptyBox > svg {\n  flex: none;\n  color: var(--primary);\n}\n\n.no996-restored .ph-emptyBoxText {\n  flex: 1 1 200px;\n  min-width: 0;\n}\n\n.no996-restored .ph-emptyBoxText strong {\n  display: block;\n  font-size: 13px;\n  font-weight: 650;\n  line-height: 1.45;\n}\n\n.no996-restored .ph-emptyBoxText p {\n  margin: 2px 0 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--muted-foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-productCell {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.no996-restored .ph-productCell strong {\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.45;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-productCell__hint {\n  font-size: 11px;\n  line-height: 1.4;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  flex: none;\n  padding: 2px 8px;\n  border: 1px solid var(--border);\n  border-radius: 999px;\n  background: var(--muted);\n  color: var(--muted-foreground);\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.5;\n  white-space: nowrap;\n}\n\n.no996-restored .ph-chip.is-ok {\n  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));\n  background: color-mix(in srgb, var(--primary) 10%, var(--card));\n  color: var(--primary);\n}\n\n.no996-restored .ph-chip.is-draft {\n  border-color: color-mix(in srgb, var(--primary) 26%, var(--border));\n  background: color-mix(in srgb, var(--primary) 6%, var(--card));\n  color: var(--foreground);\n}\n\n.no996-restored .ph-chip.is-warn {\n  border-color: color-mix(in srgb, var(--destructive) 42%, var(--border));\n  background: color-mix(in srgb, var(--destructive) 9%, var(--card));\n  color: var(--destructive);\n}\n\n.no996-restored .ph-hint {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-hint code,\n.no996-restored .ph-dialogText code {\n  padding: 1px 5px;\n  border-radius: 5px;\n  background: var(--muted);\n  color: var(--foreground);\n  font-size: 0.94em;\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-run {\n  padding: 9px 11px;\n  border: 1px solid color-mix(in srgb, var(--border) 86%, transparent);\n  border-radius: 10px;\n  background: color-mix(in srgb, var(--muted) 55%, var(--card));\n  color: var(--foreground);\n  font-size: 12.5px;\n  line-height: 1.6;\n}\n\n.no996-restored .ph-notice {\n  margin: 0;\n  padding: 0 2px;\n  color: var(--muted-foreground);\n  font-size: 12px;\n  line-height: 1.55;\n}\n\n/* ---------- Selected product profile ---------- */\n\n.no996-restored .ph-state {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  flex: none;\n  padding: 2px 8px;\n  border: 1px solid var(--border);\n  border-radius: 999px;\n  background: var(--muted);\n  color: var(--muted-foreground);\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.5;\n  white-space: nowrap;\n}\n\n.no996-restored .ph-state.is-ok {\n  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));\n  background: color-mix(in srgb, var(--primary) 10%, var(--card));\n  color: var(--primary);\n}\n\n.no996-restored .ph-state.is-draft {\n  border-color: color-mix(in srgb, var(--primary) 26%, var(--border));\n  background: color-mix(in srgb, var(--primary) 6%, var(--card));\n  color: var(--foreground);\n}\n\n.no996-restored .ph-state.is-warn {\n  border-color: color-mix(in srgb, var(--destructive) 42%, var(--border));\n  background: color-mix(in srgb, var(--destructive) 9%, var(--card));\n  color: var(--destructive);\n}\n\n.no996-restored .ph-profile {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 12px;\n  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);\n  border-radius: 12px;\n  background: color-mix(in srgb, var(--muted) 32%, var(--card));\n  min-width: 0;\n}\n\n.no996-restored .ph-profileHead {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored .ph-profileHeading {\n  flex: 1 1 160px;\n  min-width: 0;\n}\n\n.no996-restored .ph-eyebrow {\n  margin: 0;\n  font-size: 10.5px;\n  font-weight: 600;\n  letter-spacing: 0.04em;\n  line-height: 1.4;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-profileName {\n  margin: 1px 0 0;\n  font-size: 15px;\n  font-weight: 650;\n  line-height: 1.4;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-profileMeta {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 6px 12px;\n  margin: 0;\n}\n\n.no996-restored .ph-profileMeta > div {\n  min-width: 0;\n}\n\n.no996-restored .ph-profileMeta dt {\n  margin: 0;\n  font-size: 10.5px;\n  line-height: 1.4;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-profileMeta dd {\n  margin: 1px 0 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-metaNote {\n  font-size: 11px;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-profileActions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n/* ---------- Collapsible reference / supplement panels ---------- */\n\n.no996-restored .ph-more {\n  border: 1px solid color-mix(in srgb, var(--border) 76%, transparent);\n  border-radius: 10px;\n  background: var(--card);\n  min-width: 0;\n}\n\n.no996-restored .ph-moreSummary {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px 8px;\n  padding: 8px 10px;\n  cursor: pointer;\n  list-style-position: inside;\n  font-size: 12px;\n  font-weight: 600;\n  line-height: 1.5;\n  color: var(--foreground);\n  user-select: none;\n  min-width: 0;\n}\n\n.no996-restored .ph-moreSummary:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 1px;\n  border-radius: 9px;\n}\n\n.no996-restored .ph-moreHint {\n  flex: 1 1 120px;\n  min-width: 0;\n  font-size: 11.5px;\n  font-weight: 400;\n  color: var(--muted-foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-moreBody {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 10px;\n  border-top: 1px solid color-mix(in srgb, var(--border) 64%, transparent);\n}\n\n.no996-restored .ph-promptFold .ph-moreSummary {\n  padding: 6px 9px;\n  font-size: 11.5px;\n  font-weight: 500;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-promptFold[open] .ph-moreSummary {\n  color: var(--foreground);\n}\n\n.no996-restored .ph-promptFold .ph-promptLine {\n  margin: 0;\n  padding: 8px 9px 0;\n  border-top: 1px solid color-mix(in srgb, var(--border) 56%, transparent);\n}\n\n.no996-restored .ph-sourceFold {\n  background: color-mix(in srgb, var(--card) 55%, transparent);\n}\n\n.no996-restored .ph-sourceBody {\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  padding: 8px 10px 10px;\n  border-top: 1px solid color-mix(in srgb, var(--border) 56%, transparent);\n  font-size: 11.5px;\n  line-height: 1.55;\n  color: var(--muted-foreground);\n  min-width: 0;\n}\n\n.no996-restored .ph-sourceBody p {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  margin: 0;\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-sourceKey {\n  flex: none;\n  min-width: 60px;\n  color: var(--foreground);\n  font-weight: 600;\n}\n\n/* ---------- Three-stage summary cards ---------- */\n\n.no996-restored .ph-summaryGrid {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 10px;\n  min-width: 0;\n}\n\n.no996-restored .ph-summaryCard {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  overflow: hidden;\n  border: 1px solid color-mix(in srgb, var(--border) 84%, transparent);\n  border-radius: 12px;\n  background: var(--card);\n  transition: border-color 140ms ease, background-color 140ms ease, box-shadow 140ms ease;\n}\n\n.no996-restored .ph-summaryCard[data-product-summary-active='true'] {\n  border-color: color-mix(in srgb, var(--primary) 48%, var(--border));\n  background: color-mix(in srgb, var(--primary) 5%, var(--card));\n  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent);\n}\n\n.no996-restored .ph-summaryCard.is-locked {\n  border-style: dashed;\n  background: color-mix(in srgb, var(--muted) 40%, var(--card));\n}\n\n.no996-restored .ph-summaryMain {\n  appearance: none;\n  display: flex;\n  flex: 1;\n  flex-direction: column;\n  align-items: stretch;\n  gap: 6px;\n  width: 100%;\n  min-width: 0;\n  padding: 11px 12px;\n  border: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n\n.no996-restored .ph-summaryMain:hover .ph-summaryTitle {\n  color: var(--primary);\n}\n\n.no996-restored .ph-summaryMain:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: -2px;\n  border-radius: 11px;\n}\n\n.no996-restored .ph-summaryTop {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 6px;\n  min-width: 0;\n}\n\n.no996-restored .ph-summaryIndex {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.4;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-summaryIndex > svg {\n  flex: none;\n  color: var(--primary);\n}\n\n.no996-restored .ph-summaryCard.is-locked .ph-summaryIndex > svg {\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-summaryTitle {\n  display: block;\n  font-size: 13.5px;\n  font-weight: 650;\n  line-height: 1.45;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-summaryExcerpt {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 3;\n  overflow: hidden;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--muted-foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-summaryMore {\n  display: block;\n  margin-top: auto;\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.45;\n  color: var(--primary);\n}\n\n.no996-restored .ph-summaryCard.is-locked .ph-summaryMore {\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-summaryGate {\n  display: flex;\n  align-items: flex-start;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin: 0;\n  padding: 8px 12px;\n  border-top: 1px dashed color-mix(in srgb, var(--border) 86%, transparent);\n  font-size: 11.5px;\n  line-height: 1.5;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-summaryGate > svg {\n  flex: none;\n  margin-top: 2px;\n  color: var(--destructive);\n}\n\n.no996-restored .ph-summaryGate > span {\n  flex: 1 1 130px;\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-summaryGateBtn {\n  appearance: none;\n  flex: none;\n  padding: 3px 8px;\n  border: 1px solid color-mix(in srgb, var(--primary) 36%, var(--border));\n  border-radius: 7px;\n  background: color-mix(in srgb, var(--primary) 8%, var(--card));\n  color: var(--primary);\n  font: inherit;\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.4;\n  cursor: pointer;\n}\n\n.no996-restored .ph-summaryGateBtn:hover {\n  background: color-mix(in srgb, var(--primary) 14%, var(--card));\n}\n\n.no996-restored .ph-summaryGateBtn:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 1px;\n}\n\n.no996-restored .ph-stageDetail {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n}\n\n/* ---------- Stage panels ---------- */\n\n.no996-restored .ph-stage {\n  display: flex;\n  flex-direction: column;\n  gap: 12px;\n  padding: 14px;\n  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);\n  border-radius: 12px;\n  background: color-mix(in srgb, var(--muted) 34%, var(--card));\n  min-width: 0;\n}\n\n.no996-restored .ph-stageHead {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 10px;\n  flex-wrap: wrap;\n  min-width: 0;\n}\n\n.no996-restored .ph-stageHeadMain {\n  display: flex;\n  align-items: flex-start;\n  gap: 10px;\n  flex: 1 1 240px;\n  min-width: 0;\n}\n\n.no996-restored .ph-stageIcon {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 32px;\n  height: 32px;\n  border-radius: 9px;\n  background: color-mix(in srgb, var(--primary) 10%, var(--card));\n  color: var(--primary);\n}\n\n.no996-restored .ph-stageTitle {\n  margin: 0;\n  font-size: 14px;\n  font-weight: 650;\n  line-height: 1.45;\n  color: var(--foreground);\n}\n\n.no996-restored .ph-stageDesc {\n  margin: 2px 0 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-promptLine {\n  font-size: 11.5px;\n}\n\n.no996-restored .ph-gate {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  margin: 0;\n  padding: 8px 10px;\n  border: 1px solid color-mix(in srgb, var(--border) 78%, transparent);\n  border-radius: 9px;\n  background: color-mix(in srgb, var(--primary) 6%, var(--card));\n  color: var(--foreground);\n  font-size: 12px;\n  line-height: 1.55;\n}\n\n.no996-restored .ph-gate > svg {\n  flex: none;\n  margin-top: 2px;\n  color: var(--primary);\n}\n\n.no996-restored .ph-gate--warn {\n  background: color-mix(in srgb, var(--destructive) 7%, var(--card));\n  border-color: color-mix(in srgb, var(--destructive) 30%, var(--border));\n}\n\n.no996-restored .ph-gate--warn > svg {\n  color: var(--destructive);\n}\n\n.no996-restored .ph-confirmedLine {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--primary);\n}\n\n.no996-restored .ph-confirmedLine > svg {\n  flex: none;\n}\n\n.no996-restored .ph-emptyDoc {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 10px;\n  padding: 14px;\n  border: 1px dashed color-mix(in srgb, var(--border) 96%, transparent);\n  border-radius: 10px;\n  background: var(--card);\n  color: var(--muted-foreground);\n  font-size: 12.5px;\n  line-height: 1.6;\n}\n\n.no996-restored .ph-emptyDoc p {\n  margin: 0;\n}\n\n.no996-restored .ph-stageActions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored .ph-subBlock {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding-top: 12px;\n  border-top: 1px solid color-mix(in srgb, var(--border) 74%, transparent);\n  min-width: 0;\n}\n\n.no996-restored .ph-subHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 8px;\n}\n\n.no996-restored .ph-subTitle {\n  margin: 0;\n  font-size: 13px;\n  font-weight: 650;\n  line-height: 1.45;\n  color: var(--foreground);\n}\n\n.no996-restored .ph-candidates {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 12px;\n  border: 1px solid color-mix(in srgb, var(--border) 82%, transparent);\n  border-radius: 10px;\n  background: var(--card);\n}\n\n.no996-restored .ph-chapterOutline {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));\n  gap: 6px 12px;\n  width: 100%;\n}\n\n.no996-restored .ph-chapterOutline li {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  font-size: 12px;\n  line-height: 1.5;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-chapterOutline li > span {\n  flex: none;\n  font-size: 10.5px;\n  font-variant-numeric: tabular-nums;\n  color: var(--primary);\n}\n\n/* ---------- Bottom action bar ---------- */\n\n.no996-restored .ph-actionBar {\n  margin-top: 4px;\n}\n\n.no996-restored .ph-actionHint {\n  margin-right: auto;\n  max-width: 560px;\n  flex: 1 1 260px;\n}\n\n/* ---------- Archive dialog ---------- */\n\n.no996-restored .ph-dialogHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.no996-restored .ph-dialogTitle {\n  margin: 0;\n  font-size: 15px;\n  font-weight: 650;\n  line-height: 1.4;\n}\n\n.no996-restored .ph-dialogText {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  font-size: 12.5px;\n  line-height: 1.6;\n}\n\n.no996-restored .ph-dialogText p {\n  margin: 0;\n}\n\n.no996-restored .ph-dialogLabel {\n  margin-bottom: 4px;\n  font-size: 12.5px;\n  font-weight: 600;\n}\n\n.no996-restored .ph-dialogError {\n  margin: 0;\n  font-size: 12.5px;\n  line-height: 1.5;\n  color: var(--destructive);\n}\n\n.no996-restored .ph-dialogPreview {\n  margin: 0;\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n  color: var(--foreground);\n  font-family: var(--dsw-font-mono, ui-monospace, SFMono-Regular, monospace);\n  font-size: 12px;\n  line-height: 1.55;\n}\n\n.no996-restored .ph-dialogActions {\n  justify-content: flex-end;\n  margin-top: 0;\n}\n\n/* ---------- Free-input intake & extraction candidates ---------- */\n\n.no996-restored .ph-intake {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 11px 12px;\n  border: 1px dashed color-mix(in srgb, var(--border) 92%, transparent);\n  border-radius: 11px;\n  background: color-mix(in srgb, var(--muted) 42%, var(--card));\n}\n\n.no996-restored .ph-intakeHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.no996-restored .ph-intakeCount {\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-restored .ph-intakeActions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored .ph-extractBulk {\n  display: inline-flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.no996-restored .ph-extractList {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored .ph-extractItem {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n  padding: 9px 10px;\n  border: 1px solid color-mix(in srgb, var(--border) 86%, transparent);\n  border-radius: 10px;\n  background: var(--card);\n}\n\n.no996-restored .ph-extractField {\n  flex: none;\n  font-size: 12px;\n  font-weight: 650;\n  line-height: 1.4;\n  color: var(--foreground);\n  white-space: nowrap;\n}\n\n.no996-restored .ph-extractQuote {\n  margin: 0;\n  padding: 4px 8px;\n  border-left: 2px solid color-mix(in srgb, var(--primary) 62%, var(--border));\n  border-radius: 4px;\n  background: color-mix(in srgb, var(--primary) 5%, var(--card));\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-extractQuoteLabel {\n  margin-right: 4px;\n  font-weight: 600;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-extractCurrent {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.5;\n  color: var(--muted-foreground);\n  overflow-wrap: anywhere;\n}\n\n/* ---------- Independent artifact cards ---------- */\n\n.no996-restored .ph-summaryActions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  min-width: 0;\n  padding: 7px 10px;\n  border-top: 1px solid color-mix(in srgb, var(--border) 72%, transparent);\n}\n\n.no996-restored .ph-summaryAction {\n  appearance: none;\n  min-height: 26px;\n  padding: 3px 8px;\n  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);\n  border-radius: 7px;\n  background: var(--card);\n  color: var(--foreground);\n  font: inherit;\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.4;\n  cursor: pointer;\n  transition: border-color 140ms ease, background-color 140ms ease;\n}\n\n.no996-restored .ph-summaryAction:hover {\n  border-color: color-mix(in srgb, var(--primary) 46%, var(--border));\n  background: color-mix(in srgb, var(--primary) 8%, var(--card));\n}\n\n.no996-restored .ph-summaryAction:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 1px;\n}\n\n.no996-restored .ph-summaryArchive {\n  margin-left: auto;\n  font-size: 10.5px;\n  line-height: 1.45;\n  color: var(--muted-foreground);\n  white-space: nowrap;\n}\n\n.no996-restored .ph-summaryArchive.is-ok {\n  color: var(--primary);\n  font-weight: 600;\n}\n\n.no996-restored .ph-fileInputHidden {\n  display: none;\n}\n\n.no996-restored .ph-itemList {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored .ph-itemCard {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 10px 12px;\n  border: 1px solid color-mix(in srgb, var(--border) 84%, transparent);\n  border-radius: 12px;\n  background: color-mix(in srgb, var(--muted) 24%, var(--card));\n}\n\n.no996-restored .ph-itemHead {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored .ph-itemHead > .wb-field {\n  flex: 1 1 120px;\n  min-width: 0;\n}\n\n.no996-restored .ph-itemIndex {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  width: 22px;\n  height: 22px;\n  border-radius: 999px;\n  background: color-mix(in srgb, var(--primary) 12%, transparent);\n  color: var(--primary);\n  font-size: 11px;\n  font-weight: 700;\n  line-height: 1;\n}\n\n.no996-restored .ph-artifactLine {\n  display: flex;\n  align-items: flex-start;\n  gap: 6px;\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--muted-foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-artifactLine > svg {\n  flex: none;\n  margin-top: 2px;\n  color: var(--primary);\n}\n\n.no996-restored .ph-artifactLine code {\n  font-size: 11.5px;\n  overflow-wrap: anywhere;\n}\n\n/* ---------- Structured insight report ---------- */\n\n.no996-restored .ph-insightReport {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n  padding: 11px 12px;\n  border: 1px solid color-mix(in srgb, var(--border) 84%, transparent);\n  border-radius: 12px;\n  background: color-mix(in srgb, var(--foreground) 2.5%, var(--card));\n}\n\n.no996-restored .ph-insightHead {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 6px 10px;\n  min-width: 0;\n}\n\n.no996-restored .ph-insightNote {\n  font-size: 11.5px;\n  line-height: 1.5;\n  color: var(--muted-foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-insightBlock {\n  min-width: 0;\n  padding: 7px 10px;\n  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);\n  border-radius: 10px;\n  background: var(--card);\n}\n\n.no996-restored .ph-insightBlock > summary {\n  cursor: pointer;\n  font-size: 12.5px;\n  font-weight: 650;\n  line-height: 1.5;\n  color: var(--foreground);\n  list-style-position: inside;\n}\n\n.no996-restored .ph-insightBlock > summary:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 2px;\n  border-radius: 6px;\n}\n\n.no996-restored .ph-insightGrid {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 8px 12px;\n  margin: 8px 0 0;\n}\n\n.no996-restored .ph-insightItem {\n  min-width: 0;\n}\n\n.no996-restored .ph-insightLabel {\n  display: block;\n  margin-bottom: 2px;\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.45;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-insightValue {\n  margin: 0;\n  font-size: 12.5px;\n  line-height: 1.6;\n  color: var(--foreground);\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-insightMissing {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.55;\n  color: var(--muted-foreground);\n  font-style: italic;\n}\n\n.no996-restored .ph-insightAudiences {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  margin: 8px 0 0;\n  padding: 0;\n  list-style: none;\n  min-width: 0;\n}\n\n.no996-restored .ph-insightAudience {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n  padding: 6px 8px;\n  border-radius: 8px;\n  background: color-mix(in srgb, var(--muted) 38%, var(--card));\n  font-size: 12.5px;\n  line-height: 1.55;\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-insightAudience strong {\n  font-weight: 650;\n}\n\n/* ---------- Read-only document section view ---------- */\n\n.no996-restored .ph-sectionList {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n  margin-top: 6px;\n}\n\n.no996-restored .ph-sectionItem {\n  min-width: 0;\n  padding: 7px 9px;\n  border: 1px solid color-mix(in srgb, var(--border) 72%, transparent);\n  border-radius: 9px;\n  background: var(--card);\n}\n\n.no996-restored .ph-sectionItem.is-level-1 {\n  background: color-mix(in srgb, var(--primary) 4%, var(--card));\n}\n\n.no996-restored .ph-sectionTitle {\n  margin: 0 0 3px;\n  font-size: 12.5px;\n  font-weight: 650;\n  line-height: 1.5;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .ph-sectionItem.is-level-3 .ph-sectionTitle,\n.no996-restored .ph-sectionItem.is-level-4 .ph-sectionTitle {\n  font-size: 12px;\n  font-weight: 600;\n  color: var(--muted-foreground);\n}\n\n.no996-restored .ph-sectionContent {\n  font-size: 12px;\n  line-height: 1.6;\n  color: var(--muted-foreground);\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n/* ---------- Dark theme (dual prefixes are required) ---------- */\n\nbody[data-ds-dark-theme] .no996-restored .ph-stage,\nhtml.dark .no996-restored .ph-stage {\n  background: color-mix(in srgb, var(--foreground) 4%, var(--card));\n}\n\nbody[data-ds-dark-theme] .no996-restored .ph-emptyDoc,\nhtml.dark .no996-restored .ph-emptyDoc {\n  background: color-mix(in srgb, var(--foreground) 3%, var(--card));\n}\n\nbody[data-ds-dark-theme] .no996-restored .ph-run,\nhtml.dark .no996-restored .ph-run {\n  background: color-mix(in srgb, var(--foreground) 5%, var(--card));\n}\n\n/* ---------- Responsive ---------- */\n\n@media (max-width: 1080px) {\n  .no996-restored .ph-layout {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .no996-restored .ph-searchField {\n    max-width: none;\n  }\n}\n\n@media (max-width: 760px) {\n  .no996-restored .ph-stage {\n    padding: 12px;\n  }\n\n  .no996-restored .ph-stageHead {\n    flex-direction: column;\n    align-items: stretch;\n  }\n\n  \n\n  .no996-restored .ph-actionHint {\n    flex-basis: 100%;\n  }\n\n  .no996-restored .ph-summaryGrid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .no996-restored .ph-insightGrid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  \n}\n\n@media (max-width: 480px) {\n  .no996-restored .ph-profileMeta {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .no996-restored .ph-searchField {\n    flex-basis: 100%;\n    max-width: none;\n  }\n\n  \n}\n\n@container ph-work (max-width: 860px) {\n  .no996-restored .ph-layout {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n@container ph-work (max-width: 620px) {\n  .no996-restored .ph-summaryGrid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .no996-restored .ph-insightGrid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .no996-restored .ph-profileMeta {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .no996-restored .ph-stageHead {\n    flex-direction: column;\n    align-items: stretch;\n  }\n}\n";
 
 // src/client/studios/restored/product-hub/product-hub.css
-var product_hub_default = "/*\n * \u4EA7\u54C1\u5DE5\u4F5C\u5BA4\uFF08\u4EA7\u54C1\u4E2D\u5FC3\uFF09\u9875\u9762\u89C6\u89C9\u5C42\u3002\n *\n * \u4EC5\u4F5C\u7528\u4E8E `.no996-restored.ph-studio`\uFF1A\u5E73\u5766\u6696\u767D\u7EB8\u9762\u3001\u7EC6\u7EBF\u3001\u5145\u88D5\u7559\u767D\u3001\n * \u5927\u5B57\u53F7\u7F16\u53F7\u4E0E\u514B\u5236\u7684\u6A59\u8272\u91CD\u70B9\u3002\u6240\u6709\u989C\u8272\u7531\u65E2\u6709\u8BED\u4E49\u4EE4\u724C\u4E0E color-mix \u6D3E\u751F\uFF0C\n * \u4E0D\u5199\u6B7B\u8272\u503C\uFF1B\u6DF1\u8272\u8986\u76D6\u540C\u65F6\u4F7F\u7528 `body[data-ds-dark-theme]` \u4E0E `html.dark`\u3002\n * \u8FD9\u91CC\u53EA\u627F\u8F7D\u672C\u9875\u5E03\u5C40\u4E0E\u9886\u57DF\u53EF\u89C6\u5316\uFF0C\u516C\u5171\u63A7\u4EF6\u5916\u89C2\u4ECD\u5F52 shared/workbench-ui\u3002\n */\n\n.no996-restored.ph-studio {\n  --ph-paper: color-mix(in srgb, var(--primary) 4%, var(--background));\n  --ph-rule: color-mix(in srgb, var(--foreground) 13%, transparent);\n  --ph-rule-strong: color-mix(in srgb, var(--foreground) 26%, transparent);\n  --ph-wash: color-mix(in srgb, var(--primary) 6%, transparent);\n  --ph-serif: Georgia, 'Times New Roman', 'Songti SC', STSong, serif;\n  background: var(--ph-paper);\n}\n\nbody[data-ds-dark-theme] .no996-restored.ph-studio,\nhtml.dark .no996-restored.ph-studio {\n  --ph-paper: color-mix(in srgb, var(--primary) 2.5%, var(--background));\n  --ph-rule: color-mix(in srgb, var(--foreground) 14%, transparent);\n  --ph-rule-strong: color-mix(in srgb, var(--foreground) 26%, transparent);\n  --ph-wash: color-mix(in srgb, var(--primary) 12%, transparent);\n}\n\n.no996-restored.ph-studio .no996-restored__pageHead {\n  background: var(--ph-paper);\n  border-bottom: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-wrap {\n  max-width: none;\n  padding: 0;\n  margin: 0;\n}\n\n.no996-restored.ph-studio .ph-work {\n  gap: 0;\n  min-width: 0;\n}\n\n/* ------------------------------ shared editorial bits ------------------------------ */\n\n.no996-restored.ph-studio .ph-overline {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  margin: 0 0 10px;\n  font-size: 10px;\n  font-weight: 700;\n  line-height: 1.5;\n  letter-spacing: 0.15em;\n  text-transform: uppercase;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-overline > span {\n  color: var(--primary);\n  letter-spacing: 0.08em;\n}\n\n.no996-restored.ph-studio .ph-overline > i {\n  margin-left: 2px;\n  font-family: var(--ph-serif);\n  font-style: italic;\n  font-weight: 400;\n  letter-spacing: 0.08em;\n  opacity: 0.8;\n}\n\n.no996-restored.ph-studio .ph-sectionHead {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 10px 28px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-sectionHead > div {\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-sectionHead .ph-overline {\n  margin-bottom: 7px;\n}\n\n.no996-restored.ph-studio .ph-sectionTitle {\n  margin: 0;\n  font-size: 20px;\n  font-weight: 760;\n  line-height: 1.25;\n  letter-spacing: -0.025em;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-sectionNote {\n  margin: 0;\n  max-width: 48ch;\n  font-size: 12px;\n  line-height: 1.65;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-hint {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.65;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-state,\n.no996-restored.ph-studio .ph-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  flex: none;\n  padding: 2px 8px;\n  border: 1px solid var(--ph-rule-strong);\n  border-radius: 2px;\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 10.5px;\n  font-weight: 650;\n  line-height: 1.5;\n  letter-spacing: 0.03em;\n  white-space: nowrap;\n}\n\n.no996-restored.ph-studio .ph-state {\n  font-weight: 700;\n  letter-spacing: 0.04em;\n}\n\n.no996-restored.ph-studio .ph-state.is-ok,\n.no996-restored.ph-studio .ph-chip.is-ok {\n  border-color: color-mix(in srgb, var(--primary) 55%, transparent);\n  background: var(--ph-wash);\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-state.is-draft,\n.no996-restored.ph-studio .ph-chip.is-draft {\n  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));\n  background: var(--ph-wash);\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-state.is-warn,\n.no996-restored.ph-studio .ph-chip.is-warn {\n  border-color: color-mix(in srgb, var(--destructive) 45%, var(--border));\n  background: color-mix(in srgb, var(--destructive) 7%, transparent);\n  color: var(--destructive);\n}\n\n.no996-restored.ph-studio .ph-state.is-empty,\n.no996-restored.ph-studio .ph-chip.is-empty {\n  color: var(--muted-foreground);\n}\n\n/* ------------------------------ masthead / hero ------------------------------ */\n\n.no996-restored.ph-studio .ph-hero {\n  padding: 24px 0 22px;\n  border-bottom: 1px solid var(--ph-rule-strong);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 8px 16px;\n  padding-bottom: 14px;\n  margin-bottom: 22px;\n  border-bottom: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-hero__mark {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12px;\n  font-weight: 700;\n  letter-spacing: 0.12em;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-hero__markSquare {\n  display: block;\n  width: 9px;\n  height: 9px;\n  background: var(--primary);\n  flex: none;\n}\n\n.no996-restored.ph-studio .ph-hero__mark em {\n  margin-left: 4px;\n  font-family: var(--ph-serif);\n  font-size: 11.5px;\n  font-weight: 400;\n  font-style: italic;\n  letter-spacing: 0.06em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-hero__counts {\n  font-size: 11.5px;\n  letter-spacing: 0.04em;\n  color: var(--muted-foreground);\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-restored.ph-studio .ph-hero__main {\n  display: grid;\n  grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.92fr);\n  gap: clamp(20px, 3vw, 48px);\n  align-items: end;\n  margin-bottom: 24px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__titleCol {\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__title {\n  margin: 0;\n  font-size: clamp(44px, 5.6vw, 78px);\n  font-weight: 800;\n  line-height: 0.95;\n  letter-spacing: -0.045em;\n  color: var(--foreground);\n  white-space: nowrap;\n}\n\n.no996-restored.ph-studio .ph-hero__period {\n  margin-left: 0.04em;\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-hero__legend {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 14px 0 0;\n  font-family: var(--ph-serif);\n  font-size: 11.5px;\n  letter-spacing: 0.16em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-hero__legend em {\n  font-style: normal;\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-hero__side {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n  padding-bottom: 6px;\n}\n\n.no996-restored.ph-studio .ph-hero__desc {\n  margin: 0;\n  max-width: 46ch;\n  font-size: 13.5px;\n  line-height: 1.8;\n  color: color-mix(in srgb, var(--foreground) 78%, var(--muted-foreground));\n}\n\n.no996-restored.ph-studio .ph-hero__entries {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 12px 16px;\n}\n\n.no996-restored.ph-studio .ph-hero__anchor {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding-bottom: 2px;\n  border-bottom: 1px solid var(--ph-rule-strong);\n  color: var(--foreground);\n  font-size: 12.5px;\n  font-weight: 600;\n  line-height: 1.5;\n  text-decoration: none;\n  transition: color 140ms ease, border-color 140ms ease;\n}\n\n.no996-restored.ph-studio .ph-hero__anchor:hover {\n  color: var(--primary);\n  border-bottom-color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-hero__anchor:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 3px;\n  border-radius: 2px;\n}\n\n.no996-restored.ph-studio .ph-hero__anchor > span {\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-hero__meta {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 0;\n  margin: 0;\n  padding-top: 14px;\n  border-top: 1px solid var(--ph-rule);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__meta > div {\n  min-width: 0;\n  padding: 0 18px;\n  border-left: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-hero__meta > div:first-child {\n  padding-left: 0;\n  border-left: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__meta > div:last-child {\n  padding-right: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__meta dt {\n  margin: 0;\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.14em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-hero__meta dd {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n  margin: 4px 0 0;\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.55;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------ empty-library start card ------------------------------ */\n\n.no996-restored.ph-studio .ph-start {\n  display: grid;\n  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);\n  gap: clamp(22px, 4vw, 56px);\n  align-items: start;\n  padding: 28px 0 34px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-start__intro {\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-start__title {\n  margin: 0;\n  max-width: 18em;\n  font-size: clamp(24px, 2.8vw, 36px);\n  font-weight: 780;\n  line-height: 1.22;\n  letter-spacing: -0.03em;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-start__desc {\n  margin: 12px 0 0;\n  max-width: 48ch;\n  font-size: 13.5px;\n  line-height: 1.75;\n  color: color-mix(in srgb, var(--foreground) 82%, var(--muted-foreground));\n}\n\n.no996-restored.ph-studio .ph-start__desc--muted {\n  margin-top: 6px;\n  font-size: 12.5px;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-start__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 10px;\n  margin-top: 20px;\n}\n\n.no996-restored.ph-studio .ph-start__steps {\n  list-style: none;\n  margin: 2px 0 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-startStep {\n  display: grid;\n  grid-template-columns: 58px minmax(0, 1fr);\n  gap: 12px;\n  align-items: baseline;\n  padding: 14px 0;\n  border-top: 1px solid var(--ph-rule);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-startStep:last-child {\n  border-bottom: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-startStep__num {\n  font-family: var(--ph-serif);\n  font-size: 30px;\n  font-style: italic;\n  line-height: 1;\n  letter-spacing: -0.02em;\n  color: var(--foreground);\n  opacity: 0.82;\n}\n\n.no996-restored.ph-studio .ph-startStep__copy {\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-startStep__copy strong {\n  display: block;\n  font-size: 13.5px;\n  font-weight: 700;\n  line-height: 1.45;\n  letter-spacing: -0.01em;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-startStep__copy p {\n  margin: 3px 0 0;\n  font-size: 12px;\n  line-height: 1.65;\n  color: var(--muted-foreground);\n}\n\n/* ------------------------------ product ledger (list rail) ------------------------------ */\n\n.no996-restored.ph-studio .ph-ledger.ns-ui-section {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  padding: 20px 0 26px;\n  border: 0;\n  border-top: 2px solid var(--foreground);\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__head {\n  align-items: flex-end;\n  gap: 12px 20px;\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__titleRow {\n  align-items: baseline;\n  gap: 10px;\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__title {\n  margin: 0;\n  font-size: 21px;\n  font-weight: 760;\n  line-height: 1.2;\n  letter-spacing: -0.025em;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__badge {\n  padding: 0;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 11.5px;\n  font-weight: 500;\n  line-height: 1.5;\n  letter-spacing: 0.04em;\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__subtitle {\n  margin: 5px 0 0;\n  max-width: 66ch;\n  font-size: 12px;\n  line-height: 1.65;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__body {\n  gap: 14px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__actions {\n  align-self: center;\n}\n\n.no996-restored.ph-studio .ph-listToolbar {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 10px 14px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-searchField {\n  flex: 0 1 360px;\n  max-width: 360px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-listCount {\n  font-size: 11.5px;\n  line-height: 1.5;\n  letter-spacing: 0.01em;\n  color: var(--muted-foreground);\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-restored.ph-studio .ph-emptyBox {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 10px 14px;\n  padding: 18px 0;\n  border: 0;\n  border-top: 1px solid var(--ph-rule);\n  border-bottom: 1px solid var(--ph-rule);\n  border-radius: 0;\n  background: transparent;\n  color: var(--foreground);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-emptyBox > svg {\n  flex: none;\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-emptyBoxText {\n  flex: 1 1 240px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-emptyBoxText strong {\n  display: block;\n  font-size: 13.5px;\n  font-weight: 700;\n  line-height: 1.45;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-emptyBoxText p {\n  margin: 3px 0 0;\n  font-size: 12px;\n  line-height: 1.65;\n  color: var(--muted-foreground);\n  overflow-wrap: anywhere;\n}\n\n/* flat ledger table */\n\n.no996-restored.ph-studio .ph-ledger .ph-table.ns-ui-table {\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  overflow: visible;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__table {\n  min-width: 640px;\n  border-collapse: collapse;\n  border-spacing: 0;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__head {\n  background: transparent;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__cell {\n  height: 66px;\n  padding: 12px 14px 12px 0;\n  border: 0;\n  border-top: 1px solid var(--ph-rule);\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 12px;\n  line-height: 1.55;\n  vertical-align: middle;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__cell:first-child {\n  padding-left: 12px;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__cell:last-child {\n  padding-right: 0;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__cell--head {\n  height: 34px;\n  padding-top: 0;\n  padding-bottom: 0;\n  border-top: 0;\n  border-bottom: 1px solid var(--ph-rule-strong);\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 10px;\n  font-weight: 650;\n  line-height: 1.4;\n  letter-spacing: 0.12em;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row:first-child .ns-ui-table__cell {\n  border-top: 0;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row.is-clickable:hover {\n  background: color-mix(in srgb, var(--primary) 3.5%, transparent);\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row.is-selected {\n  background: color-mix(in srgb, var(--primary) 5.5%, transparent);\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row.is-selected:hover {\n  background: color-mix(in srgb, var(--primary) 7.5%, transparent);\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row.is-selected .ns-ui-table__cell:first-child {\n  box-shadow: inset 2px 0 0 var(--primary);\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row .ns-ui-table__cell:last-child {\n  color: var(--primary);\n  font-size: 11.5px;\n  font-weight: 650;\n  white-space: nowrap;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: -2px;\n}\n\n.no996-restored.ph-studio .ph-productCell {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-productCell strong {\n  font-size: 14px;\n  font-weight: 700;\n  line-height: 1.45;\n  letter-spacing: -0.01em;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-productCell__hint {\n  font-size: 11.5px;\n  line-height: 1.45;\n  color: var(--muted-foreground);\n}\n\n/* ------------------------------ dossier ------------------------------ */\n\n.no996-restored.ph-studio .ph-dossier {\n  display: flex;\n  flex-direction: column;\n  gap: 24px;\n  margin-top: 8px;\n  padding: 22px 0 8px;\n  border-top: 2px solid var(--foreground);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-dossierHead {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 16px 32px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-dossierHeading {\n  flex: 1 1 320px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-dossierName {\n  margin: 0;\n  font-size: clamp(28px, 3.4vw, 44px);\n  font-weight: 800;\n  line-height: 1.08;\n  letter-spacing: -0.035em;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-eyebrow {\n  margin: 8px 0 0;\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1.55;\n  letter-spacing: 0.01em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-dossierProgress {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px 12px;\n  padding-bottom: 4px;\n}\n\n.no996-restored.ph-studio .ph-dossierProgressLabel {\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.14em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-dossierProgressValue {\n  font-size: 13px;\n  font-weight: 700;\n  line-height: 1.5;\n  color: var(--foreground);\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profile {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  padding: 18px 0;\n  border: 0;\n  border-top: 1px solid var(--ph-rule-strong);\n  border-bottom: 1px solid var(--ph-rule);\n  border-radius: 0;\n  background: transparent;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 14px 0;\n  margin: 0;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta > div {\n  min-width: 0;\n  padding: 0 18px;\n  border-left: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta > div:first-child {\n  padding-left: 0;\n  border-left: 0;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta > div:last-child {\n  padding-right: 0;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta dt {\n  margin: 0;\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.14em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta dd {\n  margin: 5px 0 0;\n  font-size: 13.5px;\n  font-weight: 600;\n  line-height: 1.55;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileActions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px 10px;\n}\n\n.no996-restored.ph-studio .ph-profileActionsLabel {\n  margin-right: 4px;\n  font-size: 11px;\n  font-weight: 500;\n  letter-spacing: 0.08em;\n  color: var(--muted-foreground);\n}\n\n/* -------------------------- layout: intro / structured import / conflict -------------------------- */\n\n.no996-restored.ph-studio .ph-introEditor {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  margin: 10px 0;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-importPreview {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  margin-top: 10px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-importRows {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  max-height: 320px;\n  overflow: auto;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-importChanges {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 0;\n  padding-left: 18px;\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-importRow .ph-itemHead {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-gate > .ph-stageActions {\n  display: inline-flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-left: auto;\n}\n";
+var product_hub_default = "/*\n * \u4EA7\u54C1\u5DE5\u4F5C\u5BA4\uFF08\u4EA7\u54C1\u4E2D\u5FC3\uFF09\u9875\u9762\u89C6\u89C9\u5C42\u3002\n *\n * \u4EC5\u4F5C\u7528\u4E8E `.no996-restored.ph-studio`\uFF1A\u5E73\u5766\u6696\u767D\u7EB8\u9762\u3001\u7EC6\u7EBF\u3001\u5145\u88D5\u7559\u767D\u3001\n * \u5927\u5B57\u53F7\u7F16\u53F7\u4E0E\u514B\u5236\u7684\u6A59\u8272\u91CD\u70B9\u3002\u6240\u6709\u989C\u8272\u7531\u65E2\u6709\u8BED\u4E49\u4EE4\u724C\u4E0E color-mix \u6D3E\u751F\uFF0C\n * \u4E0D\u5199\u6B7B\u8272\u503C\uFF1B\u6DF1\u8272\u8986\u76D6\u540C\u65F6\u4F7F\u7528 `body[data-ds-dark-theme]` \u4E0E `html.dark`\u3002\n * \u8FD9\u91CC\u53EA\u627F\u8F7D\u672C\u9875\u5E03\u5C40\u4E0E\u9886\u57DF\u53EF\u89C6\u5316\uFF0C\u516C\u5171\u63A7\u4EF6\u5916\u89C2\u4ECD\u5F52 shared/workbench-ui\u3002\n */\n\n.no996-restored.ph-studio {\n  --ph-paper: color-mix(in srgb, var(--primary) 4%, var(--background));\n  --ph-rule: color-mix(in srgb, var(--foreground) 13%, transparent);\n  --ph-rule-strong: color-mix(in srgb, var(--foreground) 26%, transparent);\n  --ph-wash: color-mix(in srgb, var(--primary) 6%, transparent);\n  --ph-serif: Georgia, 'Times New Roman', 'Songti SC', STSong, serif;\n  background: var(--ph-paper);\n}\n\nbody[data-ds-dark-theme] .no996-restored.ph-studio,\nhtml.dark .no996-restored.ph-studio {\n  --ph-paper: color-mix(in srgb, var(--primary) 2.5%, var(--background));\n  --ph-rule: color-mix(in srgb, var(--foreground) 14%, transparent);\n  --ph-rule-strong: color-mix(in srgb, var(--foreground) 26%, transparent);\n  --ph-wash: color-mix(in srgb, var(--primary) 12%, transparent);\n}\n\n.no996-restored.ph-studio .no996-restored__pageHead {\n  background: var(--ph-paper);\n  border-bottom: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-wrap {\n  max-width: none;\n  padding: 0;\n  margin: 0;\n}\n\n.no996-restored.ph-studio .ph-work {\n  gap: 0;\n  min-width: 0;\n}\n\n/* ------------------------------ shared editorial bits ------------------------------ */\n\n.no996-restored.ph-studio .ph-overline {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  margin: 0 0 10px;\n  font-size: 10px;\n  font-weight: 700;\n  line-height: 1.5;\n  letter-spacing: 0.15em;\n  text-transform: uppercase;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-overline > span {\n  color: var(--primary);\n  letter-spacing: 0.08em;\n}\n\n.no996-restored.ph-studio .ph-overline > i {\n  margin-left: 2px;\n  font-family: var(--ph-serif);\n  font-style: italic;\n  font-weight: 400;\n  letter-spacing: 0.08em;\n  opacity: 0.8;\n}\n\n.no996-restored.ph-studio .ph-sectionHead {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 10px 28px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-sectionHead > div {\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-sectionHead .ph-overline {\n  margin-bottom: 7px;\n}\n\n.no996-restored.ph-studio .ph-sectionTitle {\n  margin: 0;\n  font-size: 20px;\n  font-weight: 760;\n  line-height: 1.25;\n  letter-spacing: -0.025em;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-sectionNote {\n  margin: 0;\n  max-width: 48ch;\n  font-size: 12px;\n  line-height: 1.65;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-hint {\n  margin: 0;\n  font-size: 11.5px;\n  line-height: 1.65;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-state,\n.no996-restored.ph-studio .ph-chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  flex: none;\n  padding: 2px 8px;\n  border: 1px solid var(--ph-rule-strong);\n  border-radius: 2px;\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 10.5px;\n  font-weight: 650;\n  line-height: 1.5;\n  letter-spacing: 0.03em;\n  white-space: nowrap;\n}\n\n.no996-restored.ph-studio .ph-state {\n  font-weight: 700;\n  letter-spacing: 0.04em;\n}\n\n.no996-restored.ph-studio .ph-state.is-ok,\n.no996-restored.ph-studio .ph-chip.is-ok {\n  border-color: color-mix(in srgb, var(--primary) 55%, transparent);\n  background: var(--ph-wash);\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-state.is-draft,\n.no996-restored.ph-studio .ph-chip.is-draft {\n  border-color: color-mix(in srgb, var(--primary) 42%, var(--border));\n  background: var(--ph-wash);\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-state.is-warn,\n.no996-restored.ph-studio .ph-chip.is-warn {\n  border-color: color-mix(in srgb, var(--destructive) 45%, var(--border));\n  background: color-mix(in srgb, var(--destructive) 7%, transparent);\n  color: var(--destructive);\n}\n\n.no996-restored.ph-studio .ph-state.is-empty,\n.no996-restored.ph-studio .ph-chip.is-empty {\n  color: var(--muted-foreground);\n}\n\n/* ------------------------------ masthead / hero ------------------------------ */\n\n.no996-restored.ph-studio .ph-hero {\n  padding: 24px 0 22px;\n  border-bottom: 1px solid var(--ph-rule-strong);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__top {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 8px 16px;\n  padding-bottom: 14px;\n  margin-bottom: 22px;\n  border-bottom: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-hero__mark {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12px;\n  font-weight: 700;\n  letter-spacing: 0.12em;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-hero__markSquare {\n  display: block;\n  width: 9px;\n  height: 9px;\n  background: var(--primary);\n  flex: none;\n}\n\n.no996-restored.ph-studio .ph-hero__mark em {\n  margin-left: 4px;\n  font-family: var(--ph-serif);\n  font-size: 11.5px;\n  font-weight: 400;\n  font-style: italic;\n  letter-spacing: 0.06em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-hero__counts {\n  font-size: 11.5px;\n  letter-spacing: 0.04em;\n  color: var(--muted-foreground);\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-restored.ph-studio .ph-hero__main {\n  display: grid;\n  grid-template-columns: minmax(0, 1.08fr) minmax(280px, 0.92fr);\n  gap: clamp(20px, 3vw, 48px);\n  align-items: end;\n  margin-bottom: 24px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__titleCol {\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__title {\n  margin: 0;\n  font-size: clamp(44px, 5.6vw, 78px);\n  font-weight: 800;\n  line-height: 0.95;\n  letter-spacing: -0.045em;\n  color: var(--foreground);\n  white-space: nowrap;\n}\n\n.no996-restored.ph-studio .ph-hero__period {\n  margin-left: 0.04em;\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-hero__legend {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  margin: 14px 0 0;\n  font-family: var(--ph-serif);\n  font-size: 11.5px;\n  letter-spacing: 0.16em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-hero__legend em {\n  font-style: normal;\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-hero__side {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n  padding-bottom: 6px;\n}\n\n.no996-restored.ph-studio .ph-hero__desc {\n  margin: 0;\n  max-width: 46ch;\n  font-size: 13.5px;\n  line-height: 1.8;\n  color: color-mix(in srgb, var(--foreground) 78%, var(--muted-foreground));\n}\n\n.no996-restored.ph-studio .ph-hero__entries {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 12px 16px;\n}\n\n.no996-restored.ph-studio .ph-hero__anchor {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding-bottom: 2px;\n  border-bottom: 1px solid var(--ph-rule-strong);\n  color: var(--foreground);\n  font-size: 12.5px;\n  font-weight: 600;\n  line-height: 1.5;\n  text-decoration: none;\n  transition: color 140ms ease, border-color 140ms ease;\n}\n\n.no996-restored.ph-studio .ph-hero__anchor:hover {\n  color: var(--primary);\n  border-bottom-color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-hero__anchor:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 3px;\n  border-radius: 2px;\n}\n\n.no996-restored.ph-studio .ph-hero__anchor > span {\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-hero__meta {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 0;\n  margin: 0;\n  padding-top: 14px;\n  border-top: 1px solid var(--ph-rule);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__meta > div {\n  min-width: 0;\n  padding: 0 18px;\n  border-left: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-hero__meta > div:first-child {\n  padding-left: 0;\n  border-left: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__meta > div:last-child {\n  padding-right: 0;\n}\n\n.no996-restored.ph-studio .ph-hero__meta dt {\n  margin: 0;\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.14em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-hero__meta dd {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 2;\n  overflow: hidden;\n  margin: 4px 0 0;\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 1.55;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------ empty-library start card ------------------------------ */\n\n.no996-restored.ph-studio .ph-start {\n  display: grid;\n  grid-template-columns: minmax(0, 1.05fr) minmax(280px, 0.95fr);\n  gap: clamp(22px, 4vw, 56px);\n  align-items: start;\n  padding: 28px 0 34px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-start__intro {\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-start__title {\n  margin: 0;\n  max-width: 18em;\n  font-size: clamp(24px, 2.8vw, 36px);\n  font-weight: 780;\n  line-height: 1.22;\n  letter-spacing: -0.03em;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-start__desc {\n  margin: 12px 0 0;\n  max-width: 48ch;\n  font-size: 13.5px;\n  line-height: 1.75;\n  color: color-mix(in srgb, var(--foreground) 82%, var(--muted-foreground));\n}\n\n.no996-restored.ph-studio .ph-start__desc--muted {\n  margin-top: 6px;\n  font-size: 12.5px;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-start__actions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 10px;\n  margin-top: 20px;\n}\n\n.no996-restored.ph-studio .ph-start__steps {\n  list-style: none;\n  margin: 2px 0 0;\n  padding: 0;\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-startStep {\n  display: grid;\n  grid-template-columns: 58px minmax(0, 1fr);\n  gap: 12px;\n  align-items: baseline;\n  padding: 14px 0;\n  border-top: 1px solid var(--ph-rule);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-startStep:last-child {\n  border-bottom: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-startStep__num {\n  font-family: var(--ph-serif);\n  font-size: 30px;\n  font-style: italic;\n  line-height: 1;\n  letter-spacing: -0.02em;\n  color: var(--foreground);\n  opacity: 0.82;\n}\n\n.no996-restored.ph-studio .ph-startStep__copy {\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-startStep__copy strong {\n  display: block;\n  font-size: 13.5px;\n  font-weight: 700;\n  line-height: 1.45;\n  letter-spacing: -0.01em;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-startStep__copy p {\n  margin: 3px 0 0;\n  font-size: 12px;\n  line-height: 1.65;\n  color: var(--muted-foreground);\n}\n\n/* ------------------------------ product ledger (list rail) ------------------------------ */\n\n.no996-restored.ph-studio .ph-ledger.ns-ui-section {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  padding: 20px 0 26px;\n  border: 0;\n  border-top: 2px solid var(--foreground);\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__head {\n  align-items: flex-end;\n  gap: 12px 20px;\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__titleRow {\n  align-items: baseline;\n  gap: 10px;\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__title {\n  margin: 0;\n  font-size: 21px;\n  font-weight: 760;\n  line-height: 1.2;\n  letter-spacing: -0.025em;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__badge {\n  padding: 0;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 11.5px;\n  font-weight: 500;\n  line-height: 1.5;\n  letter-spacing: 0.04em;\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__subtitle {\n  margin: 5px 0 0;\n  max-width: 66ch;\n  font-size: 12px;\n  line-height: 1.65;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__body {\n  gap: 14px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-ledger .ns-ui-section__actions {\n  align-self: center;\n}\n\n.no996-restored.ph-studio .ph-listToolbar {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 10px 14px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-searchField {\n  flex: 0 1 360px;\n  max-width: 360px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-listCount {\n  font-size: 11.5px;\n  line-height: 1.5;\n  letter-spacing: 0.01em;\n  color: var(--muted-foreground);\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-restored.ph-studio .ph-emptyBox {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 10px 14px;\n  padding: 18px 0;\n  border: 0;\n  border-top: 1px solid var(--ph-rule);\n  border-bottom: 1px solid var(--ph-rule);\n  border-radius: 0;\n  background: transparent;\n  color: var(--foreground);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-emptyBox > svg {\n  flex: none;\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-emptyBoxText {\n  flex: 1 1 240px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-emptyBoxText strong {\n  display: block;\n  font-size: 13.5px;\n  font-weight: 700;\n  line-height: 1.45;\n  color: var(--foreground);\n}\n\n.no996-restored.ph-studio .ph-emptyBoxText p {\n  margin: 3px 0 0;\n  font-size: 12px;\n  line-height: 1.65;\n  color: var(--muted-foreground);\n  overflow-wrap: anywhere;\n}\n\n/* flat ledger table */\n\n.no996-restored.ph-studio .ph-ledger .ph-table.ns-ui-table {\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  overflow: visible;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__table {\n  min-width: 640px;\n  border-collapse: collapse;\n  border-spacing: 0;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__head {\n  background: transparent;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__cell {\n  height: 66px;\n  padding: 12px 14px 12px 0;\n  border: 0;\n  border-top: 1px solid var(--ph-rule);\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 12px;\n  line-height: 1.55;\n  vertical-align: middle;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__cell:first-child {\n  padding-left: 12px;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__cell:last-child {\n  padding-right: 0;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__cell--head {\n  height: 34px;\n  padding-top: 0;\n  padding-bottom: 0;\n  border-top: 0;\n  border-bottom: 1px solid var(--ph-rule-strong);\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 10px;\n  font-weight: 650;\n  line-height: 1.4;\n  letter-spacing: 0.12em;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row:first-child .ns-ui-table__cell {\n  border-top: 0;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row.is-clickable:hover {\n  background: color-mix(in srgb, var(--primary) 3.5%, transparent);\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row.is-selected {\n  background: color-mix(in srgb, var(--primary) 5.5%, transparent);\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row.is-selected:hover {\n  background: color-mix(in srgb, var(--primary) 7.5%, transparent);\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row.is-selected .ns-ui-table__cell:first-child {\n  box-shadow: inset 2px 0 0 var(--primary);\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row .ns-ui-table__cell:last-child {\n  color: var(--primary);\n  font-size: 11.5px;\n  font-weight: 650;\n  white-space: nowrap;\n}\n\n.no996-restored.ph-studio .ph-ledger .ph-table .ns-ui-table__row:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: -2px;\n}\n\n.no996-restored.ph-studio .ph-productCell {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-productCell strong {\n  font-size: 14px;\n  font-weight: 700;\n  line-height: 1.45;\n  letter-spacing: -0.01em;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-productCell__hint {\n  font-size: 11.5px;\n  line-height: 1.45;\n  color: var(--muted-foreground);\n}\n\n/* ------------------------------ dossier ------------------------------ */\n\n.no996-restored.ph-studio .ph-dossier {\n  display: flex;\n  flex-direction: column;\n  gap: 24px;\n  margin-top: 8px;\n  padding: 22px 0 8px;\n  border-top: 2px solid var(--foreground);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-dossierHead {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 16px 32px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-dossierHeading {\n  flex: 1 1 320px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-dossierName {\n  margin: 0;\n  font-size: clamp(28px, 3.4vw, 44px);\n  font-weight: 800;\n  line-height: 1.08;\n  letter-spacing: -0.035em;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-eyebrow {\n  margin: 8px 0 0;\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1.55;\n  letter-spacing: 0.01em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-dossierProgress {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px 12px;\n  padding-bottom: 4px;\n}\n\n.no996-restored.ph-studio .ph-dossierProgressLabel {\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.14em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-dossierProgressValue {\n  font-size: 13px;\n  font-weight: 700;\n  line-height: 1.5;\n  color: var(--foreground);\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profile {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  padding: 18px 0;\n  border: 0;\n  border-top: 1px solid var(--ph-rule-strong);\n  border-bottom: 1px solid var(--ph-rule);\n  border-radius: 0;\n  background: transparent;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta {\n  display: grid;\n  grid-template-columns: repeat(4, minmax(0, 1fr));\n  gap: 14px 0;\n  margin: 0;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta > div {\n  min-width: 0;\n  padding: 0 18px;\n  border-left: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta > div:first-child {\n  padding-left: 0;\n  border-left: 0;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta > div:last-child {\n  padding-right: 0;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta dt {\n  margin: 0;\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.14em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileMeta dd {\n  margin: 5px 0 0;\n  font-size: 13.5px;\n  font-weight: 600;\n  line-height: 1.55;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-dossier .ph-profileActions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px 10px;\n}\n\n.no996-restored.ph-studio .ph-profileActionsLabel {\n  margin-right: 4px;\n  font-size: 11px;\n  font-weight: 500;\n  letter-spacing: 0.08em;\n  color: var(--muted-foreground);\n}\n\n/* -------------------------- layout: intro / structured import / conflict -------------------------- */\n\n.no996-restored.ph-studio .ph-introEditor {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  margin: 10px 0;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-importPreview {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  margin-top: 10px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-importRows {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  max-height: 320px;\n  overflow: auto;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-importChanges {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  margin: 0;\n  padding-left: 18px;\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-importRow .ph-itemHead {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-gate > .ph-stageActions {\n  display: inline-flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  margin-left: auto;\n}\n/* -------------------------- product demo context (read-only replay) -------------------------- */\n.no996-restored .ph-demoContext {\n  --wb-border: var(--ph-rule);\n  --wb-warning: var(--primary);\n  --wb-accent: var(--primary);\n  --wb-surface-2: var(--ph-wash);\n  --wb-surface: var(--background);\n  --wb-fg: var(--foreground);\n  --wb-muted: var(--muted-foreground);\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding: 16px 18px;\n  border: 1px dashed var(--wb-border);\n  border-left: 2px solid var(--wb-warning, var(--wb-accent));\n  border-radius: 4px;\n  background: var(--wb-surface-2);\n}\n\n.no996-restored .ph-demoHead {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n}\n\n.no996-restored .ph-demoTitle {\n  margin: 0;\n  font-size: 12px;\n  font-weight: 700;\n  letter-spacing: 0.08em;\n  color: var(--wb-fg);\n}\n\n.no996-restored .ph-demoPill {\n  padding: 2px 7px;\n  border: 1px solid var(--wb-border);\n  border-radius: 3px;\n  font-size: 10.5px;\n  color: var(--wb-muted);\n}\n\n.no996-restored .ph-demoTabs {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px 14px;\n  padding-top: 10px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.no996-restored .ph-demoTab {\n  padding: 0;\n  border: 0;\n  background: transparent;\n  font: inherit;\n  font-size: 12px;\n  color: var(--wb-muted);\n  cursor: pointer;\n  text-align: left;\n}\n\n.no996-restored .ph-demoTab:hover {\n  color: var(--wb-fg);\n}\n\n.no996-restored .ph-demoTab.is-active {\n  color: var(--wb-accent);\n  font-weight: 700;\n  text-decoration: underline;\n  text-underline-offset: 3px;\n}\n\n.no996-restored .ph-demoMessages {\n  display: grid;\n  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));\n  gap: 8px;\n}\n\n.no996-restored .ph-demoMessage {\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n  padding: 10px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: 3px;\n  background: var(--wb-surface);\n}\n\n.no996-restored .ph-demoMessage[data-product-demo-message=\"user\"] {\n  border-left: 2px solid var(--wb-accent);\n}\n\n.no996-restored .ph-demoRole {\n  font-size: 10px;\n  font-weight: 700;\n  letter-spacing: 0.06em;\n  color: var(--wb-muted);\n}\n\n.no996-restored .ph-demoMessage p {\n  margin: 0;\n  font-size: 12px;\n  line-height: 1.7;\n  color: var(--wb-fg);\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n";
 
 // src/client/studios/restored/product-hub/product-hub-redesign.css
 var product_hub_redesign_default = "/* ------------------------------ three-stage route ------------------------------ */\n\n.no996-restored.ph-studio .ph-route {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-route__list {\n  list-style: none;\n  margin: 0;\n  padding: 0;\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  border-top: 1px solid var(--ph-rule-strong);\n  border-bottom: 1px solid var(--ph-rule-strong);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-route__item {\n  position: relative;\n  display: flex;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-route__item + .ph-route__item {\n  border-left: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-routeStep {\n  appearance: none;\n  position: relative;\n  display: flex;\n  flex: 1;\n  flex-direction: column;\n  gap: 8px;\n  width: 100%;\n  min-width: 0;\n  padding: 16px 18px 15px;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n  transition: background-color 140ms ease;\n}\n\n.no996-restored.ph-studio .ph-routeStep::before {\n  content: '';\n  position: absolute;\n  top: -1px;\n  left: 0;\n  right: 0;\n  height: 2px;\n  background: transparent;\n  transition: background-color 140ms ease;\n}\n\n.no996-restored.ph-studio .ph-routeStep:hover {\n  background: color-mix(in srgb, var(--primary) 4%, transparent);\n}\n\n.no996-restored.ph-studio .ph-routeStep:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: -2px;\n}\n\n.no996-restored.ph-studio .ph-routeStep.is-active {\n  background: color-mix(in srgb, var(--primary) 5%, transparent);\n}\n\n.no996-restored.ph-studio .ph-routeStep.is-active::before,\n.no996-restored.ph-studio .ph-routeStep.is-ok::before {\n  background: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-routeStep.is-warn::before {\n  background: var(--destructive);\n}\n\n.no996-restored.ph-studio .ph-routeStep.is-locked.is-draft::before {\n  background: color-mix(in srgb, var(--primary) 35%, transparent);\n}\n\n.no996-restored.ph-studio .ph-routeStep__top {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px 8px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-routeStep__num {\n  flex: none;\n  font-family: var(--ph-serif);\n  font-size: 26px;\n  font-style: italic;\n  line-height: 1;\n  letter-spacing: -0.02em;\n  color: var(--foreground);\n  opacity: 0.82;\n}\n\n.no996-restored.ph-studio .ph-routeStep.is-active .ph-routeStep__num,\n.no996-restored.ph-studio .ph-routeStep.is-ok .ph-routeStep__num {\n  color: var(--primary);\n  opacity: 1;\n}\n\n.no996-restored.ph-studio .ph-routeStep.is-locked .ph-routeStep__num {\n  color: var(--muted-foreground);\n  opacity: 0.55;\n}\n\n.no996-restored.ph-studio .ph-routeStep.is-locked .ph-routeStep__title {\n  color: color-mix(in srgb, var(--foreground) 68%, var(--muted-foreground));\n}\n\n.no996-restored.ph-studio .ph-routeStep__index {\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.1em;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-routeStep__state {\n  display: inline-flex;\n  align-items: center;\n  margin-left: auto;\n  padding: 1px 6px;\n  border: 1px solid var(--ph-rule-strong);\n  border-radius: 2px;\n  background: transparent;\n  color: var(--muted-foreground);\n  font-size: 10px;\n  font-weight: 650;\n  line-height: 1.5;\n  letter-spacing: 0.02em;\n  white-space: nowrap;\n}\n\n.no996-restored.ph-studio .ph-routeStep__state.is-ok {\n  border-color: color-mix(in srgb, var(--primary) 50%, transparent);\n  background: var(--ph-wash);\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-routeStep__state.is-draft {\n  border-color: color-mix(in srgb, var(--primary) 40%, var(--border));\n  background: var(--ph-wash);\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-routeStep__state.is-warn {\n  border-color: color-mix(in srgb, var(--destructive) 45%, var(--border));\n  background: color-mix(in srgb, var(--destructive) 6%, transparent);\n  color: var(--destructive);\n}\n\n.no996-restored.ph-studio .ph-routeStep__title {\n  display: block;\n  font-size: 15px;\n  font-weight: 720;\n  line-height: 1.35;\n  letter-spacing: -0.015em;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-routeStep__hint {\n  display: flex;\n  align-items: flex-start;\n  gap: 5px;\n  font-size: 11px;\n  line-height: 1.5;\n  color: var(--muted-foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-routeStep__hint > svg {\n  flex: none;\n  margin-top: 1px;\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-routeStep.is-locked .ph-routeStep__hint > svg {\n  color: var(--muted-foreground);\n}\n\n/* ------------------------------ artifact summaries ------------------------------ */\n\n.no996-restored.ph-studio .ph-artifacts {\n  display: flex;\n  flex-direction: column;\n  gap: 16px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryGrid {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 0;\n  border-top: 1px solid var(--ph-rule-strong);\n  border-bottom: 1px solid var(--ph-rule-strong);\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  overflow: hidden;\n  border: 0;\n  border-left: 1px solid var(--ph-rule);\n  border-radius: 0;\n  background: transparent;\n  box-shadow: none;\n  transition: background-color 140ms ease;\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard:first-child {\n  border-left: 0;\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard::before {\n  content: '';\n  position: absolute;\n  top: -1px;\n  left: 0;\n  right: 0;\n  height: 2px;\n  background: transparent;\n  pointer-events: none;\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard.is-ok::before {\n  background: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard.is-draft::before {\n  background: color-mix(in srgb, var(--primary) 45%, transparent);\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard.is-warn::before {\n  background: var(--destructive);\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard.is-active {\n  background: color-mix(in srgb, var(--primary) 4%, transparent);\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard.is-active::before {\n  background: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard.is-locked {\n  background: color-mix(in srgb, var(--muted-foreground) 3%, transparent);\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryMain {\n  appearance: none;\n  display: flex;\n  flex: 1;\n  flex-direction: column;\n  align-items: stretch;\n  gap: 8px;\n  width: 100%;\n  min-width: 0;\n  padding: 16px 18px 14px;\n  border: 0;\n  border-radius: 0;\n  background: transparent;\n  color: inherit;\n  font: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryMain:hover .ph-summaryTitle {\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryMain:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: -2px;\n}\n\n.no996-restored.ph-studio .ph-summaryTop {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 8px 10px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-summaryIndex {\n  display: inline-flex;\n  align-items: baseline;\n  gap: 7px;\n  min-width: 0;\n}\n\n.no996-restored.ph-studio .ph-summaryNum {\n  font-family: var(--ph-serif);\n  font-size: 30px;\n  font-style: italic;\n  line-height: 0.9;\n  letter-spacing: -0.02em;\n  color: var(--foreground);\n  opacity: 0.82;\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard.is-active .ph-summaryNum,\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard.is-ok .ph-summaryNum {\n  color: var(--primary);\n  opacity: 1;\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard.is-locked .ph-summaryNum {\n  color: var(--muted-foreground);\n  opacity: 0.55;\n}\n\n.no996-restored.ph-studio .ph-summaryIndexText {\n  font-size: 10px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.1em;\n  color: var(--muted-foreground);\n  white-space: nowrap;\n}\n\n.no996-restored.ph-studio .ph-summaryTitle {\n  display: block;\n  font-size: 16px;\n  font-weight: 740;\n  line-height: 1.35;\n  letter-spacing: -0.015em;\n  color: var(--foreground);\n  overflow-wrap: anywhere;\n  transition: color 140ms ease;\n}\n\n.no996-restored.ph-studio .ph-summaryExcerpt {\n  display: -webkit-box;\n  -webkit-box-orient: vertical;\n  -webkit-line-clamp: 3;\n  overflow: hidden;\n  font-size: 12.5px;\n  line-height: 1.7;\n  color: var(--muted-foreground);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-summaryMore {\n  display: block;\n  margin-top: auto;\n  padding-top: 4px;\n  font-size: 11px;\n  font-weight: 650;\n  line-height: 1.45;\n  letter-spacing: 0.01em;\n  color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-artifacts .ph-summaryCard.is-locked .ph-summaryMore {\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-summaryGate {\n  display: flex;\n  align-items: flex-start;\n  flex-wrap: wrap;\n  gap: 6px 8px;\n  margin: 0;\n  padding: 10px 18px;\n  border-top: 1px dashed var(--ph-rule-strong);\n  background: transparent;\n  font-size: 11px;\n  line-height: 1.55;\n  color: var(--muted-foreground);\n}\n\n.no996-restored.ph-studio .ph-summaryGate > svg {\n  flex: none;\n  margin-top: 1px;\n  color: var(--destructive);\n}\n\n.no996-restored.ph-studio .ph-summaryGate > span {\n  flex: 1 1 140px;\n  min-width: 0;\n  overflow-wrap: anywhere;\n}\n\n.no996-restored.ph-studio .ph-summaryGateBtn {\n  appearance: none;\n  flex: none;\n  padding: 2px 7px;\n  border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--border));\n  border-radius: 2px;\n  background: transparent;\n  color: var(--primary);\n  font: inherit;\n  font-size: 10.5px;\n  font-weight: 650;\n  line-height: 1.5;\n  cursor: pointer;\n}\n\n.no996-restored.ph-studio .ph-summaryGateBtn:hover {\n  background: var(--ph-wash);\n}\n\n.no996-restored.ph-studio .ph-summaryGateBtn:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 1px;\n}\n\n.no996-restored.ph-studio .ph-summaryActions {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px 14px;\n  min-width: 0;\n  margin-top: auto;\n  padding: 10px 18px;\n  border-top: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-summaryAction {\n  appearance: none;\n  min-height: 26px;\n  padding: 2px 0;\n  border: 0;\n  border-bottom: 1px solid transparent;\n  border-radius: 0;\n  background: transparent;\n  color: var(--muted-foreground);\n  font: inherit;\n  font-size: 11px;\n  font-weight: 650;\n  line-height: 1.5;\n  cursor: pointer;\n  transition: color 140ms ease, border-color 140ms ease;\n}\n\n.no996-restored.ph-studio .ph-summaryAction:hover {\n  color: var(--primary);\n  border-bottom-color: var(--primary);\n}\n\n.no996-restored.ph-studio .ph-summaryAction:focus-visible {\n  outline: 2px solid var(--ring);\n  outline-offset: 2px;\n}\n\n.no996-restored.ph-studio .ph-summaryArchive {\n  margin-left: auto;\n  font-size: 10px;\n  line-height: 1.45;\n  letter-spacing: 0.03em;\n  color: var(--muted-foreground);\n  white-space: nowrap;\n}\n\n.no996-restored.ph-studio .ph-summaryArchive.is-ok {\n  color: var(--primary);\n  font-weight: 650;\n}\n\n.no996-restored.ph-studio .ph-sourceLine {\n  padding-top: 14px;\n  border-top: 1px solid var(--ph-rule);\n}\n\n.no996-restored.ph-studio .ph-notice {\n  margin: 0;\n  padding: 10px 0 10px 14px;\n  border-left: 2px solid var(--primary);\n  background: var(--ph-wash);\n  color: var(--foreground);\n  font-size: 12px;\n  line-height: 1.6;\n}\n\n.no996-restored.ph-studio .ph-actionBar.ns-ui-action-bar {\n  --ns-ui-action-safe: 0px;\n  gap: 12px;\n  margin-top: 4px;\n  padding: 16px 0 26px;\n  border-top: 1px solid var(--ph-rule-strong);\n  justify-content: flex-end;\n}\n\n.no996-restored.ph-studio .ph-actionBar .ph-actionHint {\n  flex: 1 1 280px;\n  max-width: 62ch;\n  margin-right: auto;\n  font-size: 11.5px;\n  line-height: 1.65;\n}\n\n/* ------------------------------ narrow screens ------------------------------ */\n\n@media (max-width: 960px) {\n  .no996-restored.ph-studio .ph-hero__main {\n    grid-template-columns: minmax(0, 1fr);\n    align-items: start;\n    gap: 18px;\n  }\n\n  .no996-restored.ph-studio .ph-hero__meta {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 14px 0;\n  }\n\n  .no996-restored.ph-studio .ph-hero__meta > div:nth-child(3) {\n    padding-left: 0;\n    border-left: 0;\n  }\n\n  .no996-restored.ph-studio .ph-start {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 20px;\n    padding: 24px 0 28px;\n  }\n\n  .no996-restored.ph-studio .ph-dossier .ph-profileMeta {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n    gap: 14px 0;\n  }\n\n  .no996-restored.ph-studio .ph-dossier .ph-profileMeta > div:nth-child(3) {\n    padding-left: 0;\n    border-left: 0;\n  }\n}\n\n@media (max-width: 760px) {\n  .no996-restored.ph-studio .ph-hero__title {\n    font-size: clamp(40px, 12vw, 56px);\n  }\n\n  .no996-restored.ph-studio .ph-dossierHead {\n    align-items: flex-start;\n    gap: 12px 20px;\n  }\n\n  .no996-restored.ph-studio .ph-route__list {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .no996-restored.ph-studio .ph-route__item + .ph-route__item {\n    border-left: 0;\n    border-top: 1px solid var(--ph-rule);\n  }\n\n  .no996-restored.ph-studio .ph-routeStep {\n    padding: 14px 14px 13px;\n  }\n\n  .no996-restored.ph-studio .ph-artifacts .ph-summaryGrid {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .no996-restored.ph-studio .ph-artifacts .ph-summaryCard {\n    border-left: 0;\n  }\n\n  .no996-restored.ph-studio .ph-artifacts .ph-summaryCard + .ph-summaryCard {\n    border-top: 1px solid var(--ph-rule);\n  }\n\n  .no996-restored.ph-studio .ph-artifacts .ph-summaryMain {\n    padding: 14px 14px 12px;\n  }\n\n  .no996-restored.ph-studio .ph-summaryGate,\n  .no996-restored.ph-studio .ph-summaryActions {\n    padding-left: 14px;\n    padding-right: 14px;\n  }\n\n  .no996-restored.ph-studio .ph-sectionNote {\n    text-align: left;\n  }\n\n  .no996-restored.ph-studio .ph-searchField {\n    flex-basis: 100%;\n    max-width: none;\n  }\n}\n\n@media (max-width: 560px) {\n  .no996-restored.ph-studio .ph-hero {\n    padding: 18px 0 18px;\n  }\n\n  .no996-restored.ph-studio .ph-hero__titleCol {\n    overflow: hidden;\n  }\n\n  .no996-restored.ph-studio .ph-hero__meta {\n    grid-template-columns: minmax(0, 1fr);\n    padding-top: 0;\n  }\n\n  .no996-restored.ph-studio .ph-hero__meta > div {\n    padding: 10px 0;\n    border-left: 0;\n    border-top: 1px solid var(--ph-rule);\n  }\n\n  .no996-restored.ph-studio .ph-hero__meta > div:first-child {\n    border-top: 0;\n    padding-top: 0;\n  }\n\n  .no996-restored.ph-studio .ph-hero__meta > div:last-child {\n    padding-bottom: 0;\n  }\n\n  .no996-restored.ph-studio .ph-dossier .ph-profileMeta {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 0;\n  }\n\n  .no996-restored.ph-studio .ph-dossier .ph-profileMeta > div {\n    padding: 10px 0;\n    border-left: 0;\n    border-top: 1px solid var(--ph-rule);\n  }\n\n  .no996-restored.ph-studio .ph-dossier .ph-profileMeta > div:first-child {\n    border-top: 0;\n    padding-top: 0;\n  }\n\n  .no996-restored.ph-studio .ph-dossier .ph-profileMeta > div:last-child {\n    padding-bottom: 0;\n  }\n\n  .no996-restored.ph-studio .ph-startStep {\n    grid-template-columns: 46px minmax(0, 1fr);\n  }\n\n  .no996-restored.ph-studio .ph-startStep__num {\n    font-size: 24px;\n  }\n\n  .no996-restored.ph-studio .ph-actionBar > * {\n    flex: 1 1 100%;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-restored.ph-studio .ph-hero__anchor,\n  .no996-restored.ph-studio .ph-routeStep,\n  .no996-restored.ph-studio .ph-routeStep::before,\n  .no996-restored.ph-studio .ph-artifacts .ph-summaryCard,\n  .no996-restored.ph-studio .ph-summaryTitle,\n  .no996-restored.ph-studio .ph-summaryAction {\n    transition: none;\n  }\n}\n";
@@ -130418,6 +130429,7 @@ function normalizeProductForm(raw) {
   const draftOwner = rawDraftOwner && !/[\u0000-\u001f\u007f]/.test(rawDraftOwner) ? rawDraftOwner : "";
   const intake = normalizeProductIntake(value2.intake);
   const artifactDocs = normalizeArtifactDocs(value2.artifactDocs);
+  const demoContexts = normalizeDemoConversations(value2.demoContexts);
   const rawSeed = value2.seed && typeof value2.seed === "object" && !Array.isArray(value2.seed) ? value2.seed : null;
   const seed = rawSeed && typeof rawSeed.seedId === "string" && rawSeed.seedId.trim() ? {
     seedId: rawSeed.seedId.trim().slice(0, 160),
@@ -130449,6 +130461,7 @@ function normalizeProductForm(raw) {
     ...knowledgeDoc ? { knowledgeDoc } : {},
     ...intake ? { intake } : {},
     ...artifactDocs ? { artifactDocs } : {},
+    ...demoContexts.length > 0 ? { demoContexts } : {},
     ...seed ? { seed } : {},
     ...value2.analysis !== void 0 ? { analysis } : {}
   };
@@ -130467,7 +130480,8 @@ var KNOWN_PRODUCT_FORM_KEYS = /* @__PURE__ */ new Set([
   "intake",
   "artifactDocs",
   "seed",
-  "analysis"
+  "analysis",
+  "demoContexts"
 ]);
 function preserveUnknownProductFields(raw) {
   const extras = {};
@@ -131997,6 +132011,7 @@ function isBlankProductDraft(form) {
   if (hub.knowledgeDoc) return false;
   if (hub.artifactDocs && Object.keys(hub.artifactDocs).length > 0) return false;
   if (hub.seed) return false;
+  if (hub.demoContexts && hub.demoContexts.length > 0) return false;
   const analysis = hub.analysis;
   if (analysis && (analysis.knowledge?.content.trim() || analysis.insights?.content.trim() || analysis.position)) return false;
   return true;
@@ -137723,12 +137738,45 @@ function ProductStructuredImportDialog(props) {
   );
 }
 
-// src/client/studios/restored/product-hub/views/ProductNewDraftResetDialog.tsx
+// src/client/studios/restored/product-hub/views/ProductDemoContext.tsx
+var import_react143 = require("react");
 var import_jsx_runtime221 = require("react/jsx-runtime");
+function ProductDemoContext({ contexts }) {
+  const [selectedId, setSelectedId] = (0, import_react143.useState)("");
+  if (!contexts || contexts.length === 0) return null;
+  const current = contexts.find((item) => item.conversationId === selectedId) ?? contexts[0];
+  return /* @__PURE__ */ (0, import_jsx_runtime221.jsxs)("section", { className: "ph-demoContext", "data-product-demo-context": "", "aria-label": "\u4EA7\u54C1\u6587\u6863\u793A\u4F8B\u4E0A\u4E0B\u6587\uFF08\u53EA\u8BFB\u56DE\u653E\uFF09", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductDemoContext.tsx:13:5:section", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime221.jsxs)("div", { className: "ph-demoHead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductDemoContext.tsx:14:7:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime221.jsx)("p", { className: "ph-demoTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductDemoContext.tsx:15:9:p", children: "\u793A\u4F8B\u4E0A\u4E0B\u6587 \xB7 \u53EA\u8BFB\u56DE\u653E" }),
+      /* @__PURE__ */ (0, import_jsx_runtime221.jsx)("span", { className: "ph-demoPill", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductDemoContext.tsx:16:9:span", children: "\u6587\u6863\u5BFC\u5165" })
+    ] }),
+    /* @__PURE__ */ (0, import_jsx_runtime221.jsx)("p", { className: "ph-hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductDemoContext.tsx:18:7:p", children: "\u6839\u636E\u7528\u6237\u63D0\u4F9B\u7684 Word \u6587\u6863\u6574\u7406\u7684\u6F14\u793A\u4E0A\u4E0B\u6587\uFF0C\u4E0D\u662F\u539F\u59CB\u4F1A\u8BDD\u9010\u5B57\u8BB0\u5F55\uFF0C\u4E5F\u4E0D\u662F\u5B98\u65B9 DSH \u4F1A\u8BDD\uFF1B\u6CA1\u6709 sessionId\uFF0C\u4E0D\u80FD\u4ECE\u8FD9\u91CC\u201C\u7EE7\u7EED\u5BF9\u8BDD\u201D\u3002" }),
+    /* @__PURE__ */ (0, import_jsx_runtime221.jsx)("div", { className: "ph-demoTabs", role: "group", "aria-label": "\u5207\u6362\u4EA7\u54C1\u6587\u6863\u793A\u4F8B\u4E0A\u4E0B\u6587", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductDemoContext.tsx:21:7:div", children: contexts.map((item) => /* @__PURE__ */ (0, import_jsx_runtime221.jsx)(
+      Pressable3,
+      {
+        type: "button",
+        className: `ph-demoTab${item.conversationId === current.conversationId ? " is-active" : ""}`,
+        "aria-pressed": item.conversationId === current.conversationId,
+        "data-product-demo-work": item.conversationId,
+        onClick: () => setSelectedId(item.conversationId),
+        children: item.title.replace(/^简易上下文\s*·\s*/, "")
+      },
+      item.conversationId
+    )) }),
+    /* @__PURE__ */ (0, import_jsx_runtime221.jsx)("div", { className: "ph-demoMessages", "data-product-demo-messages": current.messages.length, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductDemoContext.tsx:35:7:div", children: current.messages.map((message, index) => /* @__PURE__ */ (0, import_jsx_runtime221.jsxs)("div", { className: "ph-demoMessage", "data-product-demo-message": message.role, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductDemoContext.tsx:37:11:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime221.jsx)("span", { className: "ph-demoRole", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductDemoContext.tsx:38:13:span", children: message.role === "user" ? "\u7528\u6237\uFF08\u6D3E\u751F\uFF09" : "\u52A9\u624B\u8BF4\u660E\uFF08\u975E\u7CFB\u7EDF\u7ED3\u679C\uFF09" }),
+      /* @__PURE__ */ (0, import_jsx_runtime221.jsx)("p", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductDemoContext.tsx:39:13:p", children: message.text })
+    ] }, `${current.conversationId}-${index}`)) }),
+    /* @__PURE__ */ (0, import_jsx_runtime221.jsx)("p", { className: "ph-hint", "data-product-demo-session": "not-provided", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductDemoContext.tsx:43:7:p", children: "\u539F\u4F1A\u8BDD\u672A\u63D0\u4F9B\u3002\u5B8C\u6574 Markdown\uFF0F\u786E\u8BA4\u56DE\u6267\u672A\u968F\u672C\u793A\u4F8B\u63D0\u4F9B\uFF1B\u8FD9\u91CC\u7684\u6587\u5B57\u662F\u6587\u6863\u8BF4\u660E\u6458\u8981\uFF0C\u771F\u5B9E\u7EED\u804A\u8BF7\u65B0\u5EFA\u5B98\u65B9\u4F1A\u8BDD\u3002" })
+  ] });
+}
+
+// src/client/studios/restored/product-hub/views/ProductNewDraftResetDialog.tsx
+var import_jsx_runtime222 = require("react/jsx-runtime");
 function ProductNewDraftResetDialog(props) {
   const { openStage, onCancel, onConfirm } = props;
   if (openStage === null) return null;
-  return /* @__PURE__ */ (0, import_jsx_runtime221.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime222.jsxs)(
     Dialog2,
     {
       open: true,
@@ -137736,9 +137784,9 @@ function ProductNewDraftResetDialog(props) {
       onClose: onCancel,
       closeLabel: "\u5173\u95ED\u65B0\u5EFA\u8349\u7A3F\u91CD\u7F6E\u786E\u8BA4",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime221.jsx)("p", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductNewDraftResetDialog.tsx:22:7:p", children: "\u672C\u5730\u300C\u65B0\u5EFA\u4EA7\u54C1\u300D\u53EA\u6709 1 \u4EFD\u8349\u7A3F\u69FD\u4F4D\uFF0C\u5DF2\u6709\u65B0\u5EFA\u8349\u7A3F\u5185\u5BB9\u3002\u7EE7\u7EED\u4F1A\u91CD\u7F6E\u8FD9 1 \u4EFD\u65B0\u5EFA\u8349\u7A3F\u5E76\u5199\u5165\u5F53\u524D\u8F93\u5165\uFF1B \u5176\u4ED6\u4EA7\u54C1\u7684\u8349\u7A3F\u53EA\u5728\u672C\u6B21\u9875\u9762\u4F1A\u8BDD\u4FDD\u7559\uFF0C\u5237\u65B0\u540E\u4EC5\u6062\u590D\u8FD9 1 \u4EFD\u672C\u5730\u5355\u7A3F\u3002" }),
-        /* @__PURE__ */ (0, import_jsx_runtime221.jsxs)("div", { className: "ph-stageActions ph-dialogActions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductNewDraftResetDialog.tsx:26:7:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime221.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime222.jsx)("p", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductNewDraftResetDialog.tsx:22:7:p", children: "\u672C\u5730\u300C\u65B0\u5EFA\u4EA7\u54C1\u300D\u53EA\u6709 1 \u4EFD\u8349\u7A3F\u69FD\u4F4D\uFF0C\u5DF2\u6709\u65B0\u5EFA\u8349\u7A3F\u5185\u5BB9\u3002\u7EE7\u7EED\u4F1A\u91CD\u7F6E\u8FD9 1 \u4EFD\u65B0\u5EFA\u8349\u7A3F\u5E76\u5199\u5165\u5F53\u524D\u8F93\u5165\uFF1B \u5176\u4ED6\u4EA7\u54C1\u7684\u8349\u7A3F\u53EA\u5728\u672C\u6B21\u9875\u9762\u4F1A\u8BDD\u4FDD\u7559\uFF0C\u5237\u65B0\u540E\u4EC5\u6062\u590D\u8FD9 1 \u4EFD\u672C\u5730\u5355\u7A3F\u3002" }),
+        /* @__PURE__ */ (0, import_jsx_runtime222.jsxs)("div", { className: "ph-stageActions ph-dialogActions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub/views/ProductNewDraftResetDialog.tsx:26:7:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
             Button3,
             {
               variant: "secondary",
@@ -137747,7 +137795,7 @@ function ProductNewDraftResetDialog(props) {
               children: "\u53D6\u6D88\uFF08\u4FDD\u7559\u73B0\u6709\u8349\u7A3F\uFF09"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime221.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
             Button3,
             {
               variant: "primary",
@@ -137763,10 +137811,10 @@ function ProductNewDraftResetDialog(props) {
 }
 
 // src/client/studios/restored/product-hub.tsx
-var import_jsx_runtime222 = require("react/jsx-runtime");
+var import_jsx_runtime223 = require("react/jsx-runtime");
 function RestoredProductHubStudio({ context, actions, injectStyle = true }) {
-  const titleId = (0, import_react143.useId)();
-  (0, import_react143.useEffect)(() => acquireSharedStyle(), []);
+  const titleId = (0, import_react144.useId)();
+  (0, import_react144.useEffect)(() => acquireSharedStyle(), []);
   useRestoredStyle(
     "product-hub",
     injectStyle === false ? "" : `${restored_default}
@@ -137775,28 +137823,28 @@ ${shared_controls_default}
 ${product_hub_default}
 ${product_hub_redesign_default}`
   );
-  const scopeKey = (0, import_react143.useMemo)(
+  const scopeKey = (0, import_react144.useMemo)(
     () => studioScopeKey("product-hub", { spaceId: context?.spaceId, projectId: context?.projectId }),
     [context?.spaceId, context?.projectId]
   );
-  const [view, setView] = (0, import_react143.useState)("work");
+  const [view, setView] = (0, import_react144.useState)("work");
   useStudioDeliveryHistoryFocus("product-hub", () => setView("history"));
-  const [query, setQuery] = (0, import_react143.useState)("");
-  const [notice, setNotice] = (0, import_react143.useState)("");
-  const [runState, setRunState] = (0, import_react143.useState)("idle");
-  const [targetHandoffBusy, setTargetHandoffBusy] = (0, import_react143.useState)(false);
-  const [runMessage, setRunMessage] = (0, import_react143.useState)("");
-  const [runStep, setRunStep] = (0, import_react143.useState)(null);
-  const [composing, setComposing] = (0, import_react143.useState)(false);
-  const [stageOpen, setStageOpen] = (0, import_react143.useState)(false);
-  const [supplementOpen, setSupplementOpen] = (0, import_react143.useState)(false);
-  const [sourceOpen, setSourceOpen] = (0, import_react143.useState)(false);
-  const nameInputRef = (0, import_react143.useRef)(null);
-  const handoffBusyRef = (0, import_react143.useRef)(false);
-  const runStateRef = (0, import_react143.useRef)(runState);
+  const [query, setQuery] = (0, import_react144.useState)("");
+  const [notice, setNotice] = (0, import_react144.useState)("");
+  const [runState, setRunState] = (0, import_react144.useState)("idle");
+  const [targetHandoffBusy, setTargetHandoffBusy] = (0, import_react144.useState)(false);
+  const [runMessage, setRunMessage] = (0, import_react144.useState)("");
+  const [runStep, setRunStep] = (0, import_react144.useState)(null);
+  const [composing, setComposing] = (0, import_react144.useState)(false);
+  const [stageOpen, setStageOpen] = (0, import_react144.useState)(false);
+  const [supplementOpen, setSupplementOpen] = (0, import_react144.useState)(false);
+  const [sourceOpen, setSourceOpen] = (0, import_react144.useState)(false);
+  const nameInputRef = (0, import_react144.useRef)(null);
+  const handoffBusyRef = (0, import_react144.useRef)(false);
+  const runStateRef = (0, import_react144.useRef)(runState);
   runStateRef.current = runState;
-  const mountedRef = (0, import_react143.useRef)(true);
-  (0, import_react143.useEffect)(() => {
+  const mountedRef = (0, import_react144.useRef)(true);
+  (0, import_react144.useEffect)(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
@@ -137832,13 +137880,13 @@ ${product_hub_redesign_default}`
   const knowledgeDoc = knowledgeDocOf(form);
   const verifiedRel = knowledgeDoc?.rel ?? "";
   const validation = validateProduct(form);
-  const analysis = (0, import_react143.useMemo)(() => normalizeAnalysisState(snapshot.analysis), [snapshot]);
-  const pointsStatus = (0, import_react143.useMemo)(() => sellingPointsStatusOf(snapshot, analysis), [snapshot, analysis]);
-  const artifacts = (0, import_react143.useMemo)(
+  const analysis = (0, import_react144.useMemo)(() => normalizeAnalysisState(snapshot.analysis), [snapshot]);
+  const pointsStatus = (0, import_react144.useMemo)(() => sellingPointsStatusOf(snapshot, analysis), [snapshot, analysis]);
+  const artifacts = (0, import_react144.useMemo)(
     () => buildProductArtifacts(snapshot, selectedProductRef),
     [snapshot, selectedProductRef]
   );
-  const draftSummary = (0, import_react143.useMemo)(
+  const draftSummary = (0, import_react144.useMemo)(
     () => buildDraftSummaryText(form, analysis, pointsStatus, verifiedRel),
     [form, verifiedRel, analysis, pointsStatus]
   );
@@ -137858,7 +137906,7 @@ ${product_hub_redesign_default}`
     missingReferenceIds: missingMaterialRefIds,
     setNotice
   });
-  const extractionStateRef = (0, import_react143.useRef)(extraction.extractState);
+  const extractionStateRef = (0, import_react144.useRef)(extraction.extractState);
   extractionStateRef.current = extraction.extractState;
   const docRun = useProductDocRun({
     context,
@@ -137905,7 +137953,7 @@ ${product_hub_redesign_default}`
     currentKeyRef,
     missingReferenceIds: missingMaterialRefIds
   });
-  const applyDraft = (0, import_react143.useCallback)((raw) => {
+  const applyDraft = (0, import_react144.useCallback)((raw) => {
     extraction.resetExtraction();
     selling.setCandidates([]);
     selling.setPointsExpanded(false);
@@ -138026,11 +138074,11 @@ ${product_hub_redesign_default}`
     confirmOverwriteCreate,
     closeCreate
   } = createFlow;
-  const searchableProducts = (0, import_react143.useMemo)(
+  const searchableProducts = (0, import_react144.useMemo)(
     () => [...hostProducts, ...seedImport.seedDraftRefs],
     [hostProducts, seedImport.seedDraftRefs]
   );
-  const filteredProducts = (0, import_react143.useMemo)(() => {
+  const filteredProducts = (0, import_react144.useMemo)(() => {
     const q = query.trim().toLowerCase();
     if (!q) return searchableProducts;
     return searchableProducts.filter((product) => {
@@ -138060,7 +138108,7 @@ ${product_hub_redesign_default}`
     },
     clearDocConflict: docRun.clearDocConflict
   });
-  const openSupplement = (0, import_react143.useCallback)(() => {
+  const openSupplement = (0, import_react144.useCallback)(() => {
     setSupplementOpen(true);
     if (typeof requestAnimationFrame === "function") {
       requestAnimationFrame(() => nameInputRef.current?.focus());
@@ -138254,22 +138302,22 @@ ${product_hub_redesign_default}`
   const runPrefix = runPrefixOf(runState);
   const libraryEmpty = searchableProducts.length === 0;
   const currentProductName = form.name.trim() || selectedProductRef?.label || currentRow?.label || "\u672A\u547D\u540D\u4EA7\u54C1";
-  return /* @__PURE__ */ (0, import_jsx_runtime222.jsxs)(RestoredRoot, { pageId: "product-hub", className: "wb-ui ph-studio", labelledBy: titleId, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)(RestoredRoot, { pageId: "product-hub", className: "wb-ui ph-studio", labelledBy: titleId, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
       RestoredHeader,
       {
         title: "\u4EA7\u54C1\u4E2D\u5FC3",
         titleId,
         aiStatus: docRun.connected ? "ready" : "unavailable",
         aiStatusTitle: docRun.connected ? "\u5DF2\u8FDE\u63A5 AI \u6267\u884C" : docRun.aiReason,
-        leading: /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(StudioViewSwitch, { view, onChange: setView, historyCount: history.entries.length, ariaLabel: "\u4EA7\u54C1\u4E2D\u5FC3\u89C6\u56FE" }),
-        compact: /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(StudioViewCompactSelect, { view, onChange: setView, historyCount: history.entries.length, ariaLabel: "\u4EA7\u54C1\u4E2D\u5FC3\u89C6\u56FE" }),
-        actions: view === "history" ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(Button3, { variant: "secondary", size: "sm", onClick: startNewProduct, children: "+ \u65B0\u5EFA\u4EA7\u54C1" }) : void 0,
+        leading: /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(StudioViewSwitch, { view, onChange: setView, historyCount: history.entries.length, ariaLabel: "\u4EA7\u54C1\u4E2D\u5FC3\u89C6\u56FE" }),
+        compact: /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(StudioViewCompactSelect, { view, onChange: setView, historyCount: history.entries.length, ariaLabel: "\u4EA7\u54C1\u4E2D\u5FC3\u89C6\u56FE" }),
+        actions: view === "history" ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(Button3, { variant: "secondary", size: "sm", onClick: startNewProduct, children: "+ \u65B0\u5EFA\u4EA7\u54C1" }) : void 0,
         onBack: actions?.onBack
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime222.jsxs)(RestoredBody, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)(RestoredBody, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
         StudioToastStack,
         {
           items: context?.studioStorage && (history.conflict || history.error && history.status !== "unavailable") ? [{
@@ -138283,18 +138331,18 @@ ${product_hub_redesign_default}`
           }] : []
         }
       ),
-      /* @__PURE__ */ (0, import_jsx_runtime222.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)(
         "div",
         {
           className: "ph-wrap",
           "data-redesign-page": "product-hub",
           onCompositionStart: () => setComposing(true),
           onCompositionEnd: () => setComposing(false),
-          "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:657:9:div",
+          "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:658:9:div",
           children: [
-            view === "history" ? /* @__PURE__ */ (0, import_jsx_runtime222.jsxs)(import_jsx_runtime222.Fragment, { children: [
-              /* @__PURE__ */ (0, import_jsx_runtime222.jsx)("p", { className: "ph-hint", "data-product-history-scope": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:665:15:p", children: "\u5386\u53F2\u7248\u672C\u6309\u5F53\u524D\u9875\u9762\u4F5C\u7528\u57DF\u4FDD\u5B58\uFF08\u4E0D\u6309\u4EA7\u54C1\u9694\u79BB\uFF09\uFF1B\u6062\u590D/\u91C7\u7528\u4F1A\u5199\u5165\u5F53\u524D\u9009\u4E2D\u4EA7\u54C1\u7684\u672C\u5730\u5355\u4EFD\u8349\u7A3F\uFF0C\u539F\u5386\u53F2\u7248\u672C\u4E0D\u53D8\u3002" }),
-              /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+            view === "history" ? /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)(import_jsx_runtime223.Fragment, { children: [
+              /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "ph-hint", "data-product-history-scope": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:666:15:p", children: "\u5386\u53F2\u7248\u672C\u6309\u5F53\u524D\u9875\u9762\u4F5C\u7528\u57DF\u4FDD\u5B58\uFF08\u4E0D\u6309\u4EA7\u54C1\u9694\u79BB\uFF09\uFF1B\u6062\u590D/\u91C7\u7528\u4F1A\u5199\u5165\u5F53\u524D\u9009\u4E2D\u4EA7\u54C1\u7684\u672C\u5730\u5355\u4EFD\u8349\u7A3F\uFF0C\u539F\u5386\u53F2\u7248\u672C\u4E0D\u53D8\u3002" }),
+              /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
                 StudioHistoryView,
                 {
                   pageId: "product-hub",
@@ -138314,8 +138362,8 @@ ${product_hub_redesign_default}`
                   onClear: () => void historyActions.handleClearHistory()
                 }
               )
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime222.jsxs)("div", { className: "ph-work", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:687:13:div", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "ph-work", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:688:13:div", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
                 ProductStudioHero,
                 {
                   libraryEmpty,
@@ -138331,7 +138379,7 @@ ${product_hub_redesign_default}`
                   onNewProduct: startNewProduct
                 }
               ),
-              libraryEmpty ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+              libraryEmpty ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
                 ProductStartPanel,
                 {
                   pendingSeedCount: seedImport.pendingSeedCount,
@@ -138341,7 +138389,7 @@ ${product_hub_redesign_default}`
                   onOpenStructuredImport: structuredImport.openDialog
                 }
               ) : null,
-              /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
                 ProductListPanel,
                 {
                   hostCount: hostProducts.length,
@@ -138362,7 +138410,7 @@ ${product_hub_redesign_default}`
                   }
                 }
               ),
-              /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
                 ProductProfilePanel,
                 {
                   form,
@@ -138381,11 +138429,12 @@ ${product_hub_redesign_default}`
                   onRemoveMissingMaterial: toggleMaterial
                 }
               ),
-              notice ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)("p", { className: "ph-notice", role: "status", "aria-live": "polite", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:744:25:p", children: notice }) : null,
-              /* @__PURE__ */ (0, import_jsx_runtime222.jsxs)(StudioActionBar, { className: "ph-actionBar", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime222.jsx)("span", { className: "ph-hint ph-actionHint", "data-product-ai-state": docRun.connected ? "ready" : "unavailable", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:746:17:span", children: docRun.connected ? form.analysis?.knowledge?.meta.demo || form.analysis?.insights?.meta.demo ? "\u5F53\u524D\u8349\u7A3F\u542B\u6587\u6863\u793A\u4F8B\u6458\u8981\uFF08\u975E\u771F\u5B9E AI \u751F\u6210\uFF09\uFF1B\u5B98\u65B9\u6267\u884C\u53EF\u7528\uFF0C\u4F46\u793A\u4F8B\u4E0D\u8BA1\u4E3A\u4F1A\u8BDD\u7ED3\u679C\u3002" : "AI \u6267\u884C\u5DF2\u5C31\u7EEA\uFF1A\u4E09\u9636\u6BB5\u7ED3\u679C\u5747\u7531\u5F53\u524D\u7A7A\u95F4\u5B98\u65B9\u4F1A\u8BDD\u771F\u5B9E\u751F\u6210\u5E76\u56DE\u586B\uFF0C\u672C\u9875\u4E0D\u4F2A\u9020\u6A21\u578B\u8F93\u51FA\u3002" : docRun.aiReason }),
-                /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(Button3, { variant: "primary", onClick: () => handleSaveClick(), children: "\u4FDD\u5B58\u4E3A\u5386\u53F2\u7248\u672C" }),
-                actions?.bringToConversation ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(ProductDemoContext, { contexts: form.demoContexts }),
+              notice ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "ph-notice", role: "status", "aria-live": "polite", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:746:25:p", children: notice }) : null,
+              /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)(StudioActionBar, { className: "ph-actionBar", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "ph-hint ph-actionHint", "data-product-ai-state": docRun.connected ? "ready" : "unavailable", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:748:17:span", children: docRun.connected ? form.analysis?.knowledge?.meta.demo || form.analysis?.insights?.meta.demo ? "\u5F53\u524D\u8349\u7A3F\u542B\u6587\u6863\u793A\u4F8B\u6458\u8981\uFF08\u975E\u771F\u5B9E AI \u751F\u6210\uFF09\uFF1B\u5B98\u65B9\u6267\u884C\u53EF\u7528\uFF0C\u4F46\u793A\u4F8B\u4E0D\u8BA1\u4E3A\u4F1A\u8BDD\u7ED3\u679C\u3002" : "AI \u6267\u884C\u5DF2\u5C31\u7EEA\uFF1A\u4E09\u9636\u6BB5\u7ED3\u679C\u5747\u7531\u5F53\u524D\u7A7A\u95F4\u5B98\u65B9\u4F1A\u8BDD\u771F\u5B9E\u751F\u6210\u5E76\u56DE\u586B\uFF0C\u672C\u9875\u4E0D\u4F2A\u9020\u6A21\u578B\u8F93\u51FA\u3002" : docRun.aiReason }),
+                /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(Button3, { variant: "primary", onClick: () => handleSaveClick(), children: "\u4FDD\u5B58\u4E3A\u5386\u53F2\u7248\u672C" }),
+                actions?.bringToConversation ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
                   Button3,
                   {
                     variant: "secondary",
@@ -138395,10 +138444,10 @@ ${product_hub_redesign_default}`
                     children: targetHandoffBusy ? "\u6B63\u5728\u5E26\u5165\u2026" : "\u4EC5\u5E26\u5230 AI \u5BF9\u8BDD"
                   }
                 ) : null,
-                runState === "running" ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(Button3, { variant: "secondary", onClick: cancelRun, children: "\u53D6\u6D88\u6267\u884C" }) : null
+                runState === "running" ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(Button3, { variant: "secondary", onClick: cancelRun, children: "\u53D6\u6D88\u6267\u884C" }) : null
               ] })
             ] }),
-            supplementOpen ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+            supplementOpen ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
               ProductSupplementDialog,
               {
                 form,
@@ -138432,7 +138481,7 @@ ${product_hub_redesign_default}`
                 onClose: () => setSupplementOpen(false)
               }
             ) : null,
-            createOpen ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+            createOpen ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
               CreateProductDialog,
               {
                 createText,
@@ -138449,7 +138498,7 @@ ${product_hub_redesign_default}`
                 onClose: closeCreate
               }
             ) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
               ProductNewDraftResetDialog,
               {
                 openStage: pendingCreateOverwrite,
@@ -138457,7 +138506,7 @@ ${product_hub_redesign_default}`
                 onConfirm: confirmOverwriteCreate
               }
             ),
-            structuredImport.open ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+            structuredImport.open ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
               ProductStructuredImportDialog,
               {
                 text: structuredImport.text,
@@ -138472,7 +138521,7 @@ ${product_hub_redesign_default}`
                 onCancel: structuredImport.closeDialog
               }
             ) : null,
-            sourceOpen ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+            sourceOpen ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
               ProductSourceDialog,
               {
                 selectedProductRef,
@@ -138488,7 +138537,7 @@ ${product_hub_redesign_default}`
                 }
               }
             ) : null,
-            stageOpen ? /* @__PURE__ */ (0, import_jsx_runtime222.jsxs)(
+            stageOpen ? /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)(
               Dialog2,
               {
                 open: true,
@@ -138496,7 +138545,7 @@ ${product_hub_redesign_default}`
                 onClose: () => setStageOpen(false),
                 closeLabel: "\u5173\u95ED\u9636\u6BB5\u8BE6\u60C5",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
                     StudioSteps,
                     {
                       steps: ANALYSIS_STEP_LABELS,
@@ -138504,7 +138553,7 @@ ${product_hub_redesign_default}`
                       onSelect: selectAnalysisStep
                     }
                   ),
-                  runState !== "idle" || runMessage ? /* @__PURE__ */ (0, import_jsx_runtime222.jsxs)(
+                  runState !== "idle" || runMessage ? /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)(
                     "p",
                     {
                       className: "ph-run",
@@ -138512,14 +138561,14 @@ ${product_hub_redesign_default}`
                       "aria-live": "polite",
                       "data-product-extract-state": runState,
                       "data-product-run-step": runStep ?? "",
-                      "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:878:17:p",
+                      "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/product-hub.tsx:880:17:p",
                       children: [
                         runPrefix,
                         runMessage
                       ]
                     }
                   ) : null,
-                  analysis.activeStep === 0 ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+                  analysis.activeStep === 0 ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
                     ProductDocStage,
                     {
                       step: 0,
@@ -138544,7 +138593,7 @@ ${product_hub_redesign_default}`
                       onKeepConflict: () => void docRun.resolveDocConflict("keep")
                     }
                   ) : null,
-                  analysis.activeStep === 1 ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+                  analysis.activeStep === 1 ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
                     ProductDocStage,
                     {
                       step: 1,
@@ -138569,7 +138618,7 @@ ${product_hub_redesign_default}`
                       onKeepConflict: () => void docRun.resolveDocConflict("keep")
                     }
                   ) : null,
-                  analysis.activeStep === 2 ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+                  analysis.activeStep === 2 ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
                     ProductSellingPointsStage,
                     {
                       form,
@@ -138605,7 +138654,7 @@ ${product_hub_redesign_default}`
                 ]
               }
             ) : null,
-            archive.archiveOpen ? /* @__PURE__ */ (0, import_jsx_runtime222.jsx)(
+            archive.archiveOpen ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
               ProductArchiveDialog,
               {
                 archiveTarget: archive.archiveTarget,
@@ -138632,7 +138681,7 @@ ${product_hub_redesign_default}`
 }
 
 // src/client/studios/restored/copy-studio.tsx
-var import_react145 = require("react");
+var import_react146 = require("react");
 
 // src/client/studios/restored/copy/copy-workspace.css
 var copy_workspace_default = "/*\n * \u7206\u6B3E\u6587\u6848\u5DE5\u4F5C\u53F0 \u2014 page-owned editorial desk stylesheet.\n *\n * Every selector is scoped under `.no996-restored .cp-workspace`, so none of\n * this leaks into other studios. Controls keep their shared skin from\n * `shared/workbench-ui`; this file only owns layout, typography of the\n * manuscript and the warm-paper surface. Colours bridge to the shared\n * `--wb-*` / `--slr-*` semantic tokens and the host's dual dark markers.\n */\n\n.no996-restored .cp-workspace {\n  --slr-display: 'Noto Serif SC', 'Source Han Serif SC', 'Source Han Serif CN', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;\n  --cp-sans: var(--wb-font);\n  --cp-paper: color-mix(in srgb, var(--wb-surface) 91%, #e7d5b9);\n  --cp-sheet: color-mix(in srgb, var(--wb-surface) 96.5%, #d8b98f);\n  --cp-rule: color-mix(in srgb, var(--wb-fg) 20%, transparent);\n  --cp-rule-soft: color-mix(in srgb, var(--wb-fg) 10%, transparent);\n  --cp-rule-faint: color-mix(in srgb, var(--wb-fg) 6%, transparent);\n  --cp-accent-ink: color-mix(in srgb, var(--wb-accent) 84%, var(--wb-fg));\n\n  display: flex;\n  flex-direction: column;\n  gap: clamp(18px, 2vw, 26px);\n  width: 100%;\n  min-width: 0;\n  box-sizing: border-box;\n  color: var(--wb-fg);\n  font-family: var(--cp-sans);\n}\n\nbody[data-ds-dark-theme] .no996-restored .cp-workspace,\nhtml.dark .no996-restored .cp-workspace {\n  --cp-paper: #171512;\n  --cp-sheet: #201c18;\n  --cp-rule: color-mix(in srgb, var(--wb-fg) 26%, transparent);\n  --cp-rule-soft: color-mix(in srgb, var(--wb-fg) 13%, transparent);\n  --cp-rule-faint: color-mix(in srgb, var(--wb-fg) 8%, transparent);\n}\n\n/* Warm, full-bleed desk band for the working view; history keeps its own page. */\n.no996-restored .cp-workspace:not(.is-history) {\n  width: calc(100% + 2 * var(--restored-gutter, 24px));\n  margin-inline: calc(-1 * var(--restored-gutter, 24px));\n  flex: 0 0 auto;\n  padding: clamp(22px, 2.6vw, 40px) var(--restored-gutter, 24px) clamp(30px, 3.4vw, 52px);\n  background: var(--cp-paper);\n  border-top: 1px solid var(--cp-rule-soft);\n  border-bottom: 1px solid var(--cp-rule-soft);\n}\n\n.no996-restored .cp-workspace.is-history {\n  width: 100%;\n  flex: 0 0 auto;\n}\n\n/* ------------------------------------------------------------------ */\n/* Masthead / hero                                                     */\n/* ------------------------------------------------------------------ */\n\n.no996-restored .cp-workspace .cp-hero {\n  position: relative;\n  display: grid;\n  grid-template-columns: minmax(0, 1.32fr) minmax(300px, 0.78fr);\n  gap: clamp(24px, 4vw, 64px);\n  align-items: end;\n  padding-bottom: clamp(22px, 2.6vw, 34px);\n  border-bottom: 1px solid var(--cp-rule);\n}\n\n.no996-restored .cp-workspace .cp-hero::after {\n  content: '';\n  position: absolute;\n  left: 0;\n  bottom: -1px;\n  width: 64px;\n  height: 2px;\n  background: var(--wb-accent);\n}\n\n.no996-restored .cp-workspace .cp-kicker {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin: 0;\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.16em;\n  text-transform: uppercase;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-kickerBar {\n  flex: none;\n  width: 28px;\n  height: 2px;\n  background: var(--wb-accent);\n}\n\n.no996-restored .cp-workspace .cp-heroTitle {\n  max-width: 15em;\n  margin: 18px 0 0;\n  font-family: var(--slr-display);\n  font-size: clamp(28px, 3.6vw, 48px);\n  font-weight: 700;\n  line-height: 1.2;\n  letter-spacing: -0.025em;\n  color: var(--wb-fg);\n  text-wrap: balance;\n}\n\n.no996-restored .cp-workspace .cp-heroAccent {\n  margin: 0 0.06em;\n  font-style: normal;\n  color: var(--cp-accent-ink);\n}\n\n.no996-restored .cp-workspace .cp-heroLead {\n  max-width: 41em;\n  margin: 16px 0 0;\n  font-size: clamp(13.5px, 1.08vw, 15.5px);\n  line-height: 1.9;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-heroMeta {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  margin: 0;\n  border-top: 1px solid var(--cp-rule);\n  border-left: 1px solid var(--cp-rule-soft);\n}\n\n.no996-restored .cp-workspace .cp-heroMetaItem {\n  min-width: 0;\n  padding: 14px 16px 14px 18px;\n  border-right: 1px solid var(--cp-rule-soft);\n  border-bottom: 1px solid var(--cp-rule-soft);\n}\n\n.no996-restored .cp-workspace .cp-heroMetaItem dt {\n  margin: 0;\n  font-size: 11px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.12em;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-heroMetaItem dd {\n  margin: 6px 0 0;\n  font-size: 15px;\n  font-weight: 650;\n  line-height: 1.5;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .cp-workspace .cp-heroStatus {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  font-weight: 650;\n}\n\n.no996-restored .cp-workspace .cp-heroStatusDot {\n  flex: none;\n  width: 8px;\n  height: 8px;\n  border-radius: 50%;\n  background: var(--wb-muted);\n}\n\n.no996-restored .cp-workspace .cp-heroStatus.is-ready .cp-heroStatusDot,\n.no996-restored .cp-workspace .cp-heroStatus.is-done .cp-heroStatusDot,\n.no996-restored .cp-workspace .cp-heroStatus.is-draft .cp-heroStatusDot {\n  background: var(--wb-ok);\n}\n\n.no996-restored .cp-workspace .cp-heroStatus.is-running .cp-heroStatusDot {\n  background: var(--wb-accent);\n  animation: cp-dot-breathe 1.4s ease-in-out infinite;\n}\n\n.no996-restored .cp-workspace .cp-heroStatus.is-pending .cp-heroStatusDot,\n.no996-restored .cp-workspace .cp-heroStatus.is-cancelled .cp-heroStatusDot {\n  background: var(--wb-warn);\n}\n\n.no996-restored .cp-workspace .cp-heroStatus.is-error .cp-heroStatusDot {\n  background: var(--wb-danger);\n}\n\n/* ------------------------------------------------------------------ */\n/* The desk: compact brief left, manuscript stage right                */\n/* ------------------------------------------------------------------ */\n\n.no996-restored .cp-workspace .cp-desk {\n  display: flex;\n  align-items: stretch;\n  gap: 0;\n  width: 100%;\n  min-width: 0;\n}\n\n.no996-restored .cp-workspace .cp-brief {\n  display: flex;\n  flex-direction: column;\n  flex: 0 0 var(--cp-brief-width, 35%);\n  gap: 14px;\n  min-width: 0;\n  max-width: 520px;\n  padding-right: clamp(10px, 1.2vw, 18px);\n  box-sizing: border-box;\n}\n\n.no996-restored .cp-workspace .cp-desk > [data-no996-col-divider] {\n  width: 16px;\n}\n\n.no996-restored .cp-workspace .cp-briefHead {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  padding-top: 12px;\n  border-top: 2px solid var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-sectionNo {\n  flex: none;\n  margin-top: 1px;\n  font-family: var(--slr-display);\n  font-size: 30px;\n  font-weight: 700;\n  line-height: 1;\n  letter-spacing: -0.04em;\n  color: var(--wb-accent);\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-restored .cp-workspace .cp-sectionBody {\n  flex: 1 1 auto;\n  min-width: 0;\n}\n\n.no996-restored .cp-workspace .cp-eyebrow {\n  margin: 0;\n  font-size: 10.5px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.16em;\n  text-transform: uppercase;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-sectionTitle {\n  margin: 4px 0 0;\n  font-family: var(--slr-display);\n  font-size: 21px;\n  font-weight: 700;\n  line-height: 1.3;\n  letter-spacing: -0.01em;\n  color: var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-sectionLead {\n  margin: 8px 0 0;\n  font-size: 12.5px;\n  line-height: 1.75;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-briefBody {\n  display: flex;\n  flex-direction: column;\n  gap: 14px;\n  min-width: 0;\n  container-type: inline-size;\n}\n\n.no996-restored .cp-workspace .cp-fields {\n  display: flex;\n  flex-direction: column;\n  gap: 13px;\n  min-width: 0;\n}\n\n.no996-restored .cp-workspace .cp-field {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  min-width: 0;\n}\n\n.no996-restored .cp-workspace .cp-fieldRow {\n  display: grid;\n  grid-template-columns: repeat(2, minmax(0, 1fr));\n  gap: 12px;\n  min-width: 0;\n}\n\n.no996-restored .cp-workspace .cp-label {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  font-size: 12px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.015em;\n  color: var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-labelReq {\n  margin-left: 3px;\n  font-weight: 700;\n  color: var(--cp-accent-ink);\n}\n\n.no996-restored .cp-workspace .cp-labelHint {\n  font-size: 11px;\n  font-weight: 500;\n  letter-spacing: 0;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-notices {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 0;\n}\n\n.no996-restored .cp-workspace .cp-note {\n  margin: 0;\n  padding: 9px 12px;\n  border-left: 2px solid var(--cp-rule);\n  background: color-mix(in srgb, var(--wb-fg) 3%, transparent);\n  font-size: 12px;\n  line-height: 1.7;\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .cp-workspace .cp-note--alert {\n  border-left-color: var(--wb-danger);\n  color: var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-actions {\n  display: flex;\n  flex-direction: column;\n  gap: 10px;\n  padding-top: 15px;\n  border-top: 1px solid var(--cp-rule-soft);\n  min-width: 0;\n}\n\n.no996-restored .cp-workspace .cp-primarySlot {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr);\n  gap: 8px;\n  width: 100%;\n}\n\n.no996-restored .cp-workspace .cp-primarySlot > * {\n  justify-self: stretch;\n  width: 100%;\n}\n\n.no996-restored .cp-workspace .cp-secondaryActions {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 8px;\n}\n\n.no996-restored .cp-workspace .cp-actionNote {\n  margin: 2px 0 0;\n  font-size: 11.5px;\n  line-height: 1.75;\n  color: var(--wb-fg-2);\n}\n\n/* ------------------------------------------------------------------ */\n/* Stage header, context strip and run feedback                        */\n/* ------------------------------------------------------------------ */\n\n.no996-restored .cp-workspace .cp-stage {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 0;\n  gap: 0;\n  min-width: 0;\n  padding-left: clamp(4px, 0.8vw, 12px);\n  box-sizing: border-box;\n}\n\n.no996-restored .cp-workspace .cp-stageBar {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px 18px;\n  flex-wrap: wrap;\n  padding-top: 12px;\n  border-top: 2px solid var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-stageHead {\n  display: flex;\n  align-items: flex-start;\n  gap: 12px;\n  min-width: 0;\n}\n\n.no996-restored .cp-workspace .cp-stageTitle {\n  display: flex;\n  align-items: baseline;\n  flex-wrap: wrap;\n  gap: 6px 10px;\n  margin: 4px 0 0;\n  font-family: var(--slr-display);\n  font-size: 21px;\n  font-weight: 700;\n  line-height: 1.3;\n  letter-spacing: -0.01em;\n  color: var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-stageCount {\n  font-family: var(--cp-sans);\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1.5;\n  letter-spacing: 0;\n  color: var(--wb-fg-2);\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-restored .cp-workspace .cp-stageTools {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-left: auto;\n  padding-top: 2px;\n}\n\n.no996-restored .cp-workspace .cp-toolNote {\n  font-size: 11.5px;\n  line-height: 1.5;\n  color: var(--wb-fg-2);\n  white-space: nowrap;\n}\n\n.no996-restored .cp-workspace .cp-contextBar {\n  display: flex;\n  align-items: stretch;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 0;\n  margin-top: 14px;\n  border-top: 1px solid var(--cp-rule-soft);\n  border-bottom: 1px solid var(--cp-rule);\n  background: color-mix(in srgb, var(--wb-fg) 2.5%, transparent);\n}\n\n.no996-restored .cp-workspace .cp-contextGroup {\n  display: flex;\n  flex-wrap: wrap;\n  align-items: stretch;\n  min-width: 0;\n}\n\n.no996-restored .cp-workspace .cp-contextItem {\n  display: flex;\n  align-items: baseline;\n  gap: 8px;\n  padding: 10px 16px;\n  border-right: 1px solid var(--cp-rule-soft);\n  white-space: nowrap;\n}\n\n.no996-restored .cp-workspace .cp-contextKey {\n  font-size: 10.5px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.13em;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-contextVal {\n  font-size: 13px;\n  font-weight: 650;\n  line-height: 1.5;\n  color: var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-runSlot {\n  display: flex;\n  align-items: center;\n  padding: 8px 14px;\n  margin-left: auto;\n}\n\n.no996-restored .cp-workspace .cp-runChip {\n  display: inline-flex;\n  align-items: center;\n  gap: 8px;\n  font-size: 12.5px;\n  font-weight: 650;\n  line-height: 1.6;\n  letter-spacing: 0.01em;\n  color: var(--wb-fg);\n  white-space: nowrap;\n}\n\n.no996-restored .cp-workspace .cp-runDot {\n  flex: none;\n  width: 7px;\n  height: 7px;\n  border-radius: 50%;\n  background: var(--wb-muted);\n}\n\n.no996-restored .cp-workspace .cp-runChip.is-running .cp-runDot {\n  background: var(--wb-accent);\n  animation: cp-dot-breathe 1.4s ease-in-out infinite;\n}\n\n.no996-restored .cp-workspace .cp-runChip.is-done .cp-runDot,\n.no996-restored .cp-workspace .cp-runChip.is-draft .cp-runDot {\n  background: var(--wb-ok);\n}\n\n.no996-restored .cp-workspace .cp-runChip.is-pending .cp-runDot,\n.no996-restored .cp-workspace .cp-runChip.is-cancelled .cp-runDot {\n  background: var(--wb-warn);\n}\n\n.no996-restored .cp-workspace .cp-runChip.is-error .cp-runDot {\n  background: var(--wb-danger);\n}\n\n.no996-restored .cp-workspace .cp-runMessage {\n  margin: 12px 0 0;\n  padding: 10px 14px;\n  border-left: 3px solid var(--cp-rule);\n  background: color-mix(in srgb, var(--wb-fg) 3%, transparent);\n  font-size: 12.5px;\n  line-height: 1.7;\n  color: var(--wb-fg-2);\n  overflow-wrap: anywhere;\n}\n\n.no996-restored .cp-workspace .cp-runMessage.is-error {\n  border-left-color: var(--wb-danger);\n  background: color-mix(in srgb, var(--wb-danger) 7%, transparent);\n  color: var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-runMessage.is-done {\n  border-left-color: var(--wb-ok);\n  color: var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-runMessage.is-running {\n  border-left-color: var(--wb-accent);\n  color: var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-runMessage.is-pending,\n.no996-restored .cp-workspace .cp-runMessage.is-cancelled {\n  border-left-color: var(--wb-warn);\n  color: var(--wb-fg);\n}\n\n/* ------------------------------------------------------------------ */\n/* The manuscript sheet                                                */\n/* ------------------------------------------------------------------ */\n\n.no996-restored .cp-workspace .cp-sheet {\n  position: relative;\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: clamp(400px, 48vh, 580px);\n  margin-top: 18px;\n  padding: clamp(26px, 3.1vw, 46px) clamp(22px, 3.2vw, 48px) clamp(20px, 2.4vw, 32px);\n  background: var(--cp-sheet);\n  border: 1px solid var(--cp-rule-soft);\n  border-top: 3px solid var(--wb-fg);\n  border-radius: 2px;\n  box-sizing: border-box;\n}\n\n/* Existing output element keeps its class as a stable selection/copy hook. */\n.no996-restored .cp-workspace .cp-sheet .rv-outputPre {\n  max-height: min(58vh, 620px);\n  margin: 0;\n  padding: 0 8px 0 0;\n  overflow-y: auto;\n  background: transparent;\n  border: 0;\n  border-radius: 0;\n  white-space: pre-wrap;\n  word-break: break-word;\n  font-family: var(--cp-sans);\n  font-size: clamp(15px, 1.1vw, 16.5px);\n  font-weight: 400;\n  line-height: 1.98;\n  letter-spacing: 0.012em;\n  color: var(--wb-fg);\n  scrollbar-width: thin;\n  scrollbar-color: color-mix(in srgb, var(--wb-fg) 24%, transparent) transparent;\n}\n\n.no996-restored .cp-workspace .cp-sheet .rv-outputPre::first-line {\n  font-size: 1.2em;\n  font-weight: 700;\n  line-height: 1.7;\n  letter-spacing: -0.005em;\n}\n\n.no996-restored .cp-workspace .cp-sheetFoot {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  margin-top: clamp(22px, 2.8vw, 36px);\n  padding-top: 14px;\n  border-top: 1px solid var(--cp-rule-soft);\n}\n\n.no996-restored .cp-workspace .cp-sheetFootRule {\n  flex: none;\n  width: 22px;\n  height: 2px;\n  background: var(--wb-accent);\n}\n\n.no996-restored .cp-workspace .cp-sheetFootNote {\n  font-size: 11.5px;\n  line-height: 1.7;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-targetNote {\n  margin: 16px 0 0;\n  padding: 10px 13px;\n  border-left: 2px solid var(--wb-accent);\n  background: color-mix(in srgb, var(--wb-accent) 6%, transparent);\n  font-size: 12.5px;\n  line-height: 1.75;\n  color: var(--wb-fg);\n  overflow-wrap: anywhere;\n}\n\n/* ------------------------------------------------------------------ */\n/* Empty / running / pending manuscript states                         */\n/* ------------------------------------------------------------------ */\n\n.no996-restored .cp-workspace .cp-blank {\n  display: flex;\n  flex-direction: column;\n  flex: 1 1 auto;\n  min-height: 0;\n}\n\n.no996-restored .cp-workspace .cp-blankTop {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  flex-wrap: wrap;\n  gap: 10px 16px;\n  padding-bottom: 16px;\n  border-bottom: 1px solid var(--cp-rule-soft);\n}\n\n.no996-restored .cp-workspace .cp-blankKicker {\n  font-size: 10.5px;\n  font-weight: 600;\n  line-height: 1.5;\n  letter-spacing: 0.16em;\n  text-transform: uppercase;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-blankBody {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  justify-content: center;\n  flex: 1 1 auto;\n  max-width: 35em;\n  padding: clamp(30px, 4.2vw, 56px) 0;\n}\n\n.no996-restored .cp-workspace .cp-blankMark {\n  display: block;\n  height: 0.46em;\n  margin-bottom: 20px;\n  font-family: Georgia, 'Times New Roman', serif;\n  font-size: clamp(64px, 6.4vw, 92px);\n  font-weight: 700;\n  line-height: 0.8;\n  color: var(--cp-accent-ink);\n  user-select: none;\n}\n\n.no996-restored .cp-workspace .cp-idleTitle {\n  margin: 0;\n  font-family: var(--slr-display);\n  font-size: clamp(26px, 2.5vw, 35px);\n  font-weight: 700;\n  line-height: 1.28;\n  letter-spacing: -0.02em;\n  color: var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-idleDesc {\n  max-width: 36em;\n  margin: 14px 0 0;\n  font-size: 14px;\n  line-height: 1.9;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-blankRule {\n  width: 40px;\n  height: 2px;\n  margin: 22px 0 16px;\n  background: var(--wb-accent);\n}\n\n.no996-restored .cp-workspace .cp-blankGuide {\n  margin: 0;\n  font-size: 12.5px;\n  line-height: 1.8;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-blankGuide strong {\n  font-weight: 650;\n  color: var(--wb-fg);\n}\n\n.no996-restored .cp-workspace .cp-idlePills {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 6px;\n}\n\n.no996-restored .cp-workspace .cp-idlePill {\n  padding: 3px 10px;\n  border: 1px solid var(--cp-rule);\n  border-radius: 2px;\n  background: color-mix(in srgb, var(--wb-fg) 2.5%, transparent);\n  font-size: 11.5px;\n  font-weight: 600;\n  line-height: 1.7;\n  letter-spacing: 0.02em;\n  color: var(--wb-fg-2);\n}\n\n.no996-restored .cp-workspace .cp-idleCanvas {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  justify-content: center;\n  flex: 1 1 auto;\n  min-height: 280px;\n  padding: clamp(28px, 5vw, 64px) 0;\n}\n\n.no996-restored .cp-workspace .cp-idleCanvas .cp-idleMark {\n  display: block;\n  margin-bottom: 16px;\n  font-family: var(--slr-display);\n  font-size: clamp(34px, 4vw, 52px);\n  font-weight: 700;\n  line-height: 1;\n  color: var(--cp-accent-ink);\n  user-select: none;\n}\n\n.no996-restored .cp-workspace .cp-runningRule {\n  display: block;\n  width: min(100%, 420px);\n  height: 2px;\n  margin-top: 24px;\n  background: var(--wb-accent);\n  transform-origin: left center;\n  animation: cp-running-rule 1.7s ease-in-out infinite;\n}\n\n@keyframes cp-running-rule {\n  0% {\n    opacity: 0.35;\n    transform: scaleX(0.15);\n  }\n  50% {\n    opacity: 1;\n    transform: scaleX(1);\n  }\n  100% {\n    opacity: 0.35;\n    transform: scaleX(0.15);\n  }\n}\n\n@keyframes cp-dot-breathe {\n  0%,\n  100% {\n    opacity: 1;\n  }\n  50% {\n    opacity: 0.35;\n  }\n}\n\n/* ------------------------------------------------------------------ */\n/* Narrow brief column (container) and page breakpoints                */\n/* ------------------------------------------------------------------ */\n\n@container (max-width: 340px) {\n  .no996-restored .cp-workspace .cp-fieldRow {\n    grid-template-columns: minmax(0, 1fr);\n  }\n}\n\n@media (max-width: 1120px) {\n  .no996-restored .cp-workspace .cp-hero {\n    grid-template-columns: minmax(0, 1fr);\n    gap: 24px;\n  }\n\n  .no996-restored .cp-workspace .cp-heroMeta {\n    grid-template-columns: repeat(4, minmax(0, 1fr));\n  }\n}\n\n@media (max-width: 960px) {\n  .no996-restored .cp-workspace:not(.is-history) {\n    gap: 22px;\n    padding-top: 22px;\n    padding-bottom: 32px;\n  }\n\n  .no996-restored .cp-workspace .cp-hero {\n    padding-bottom: 22px;\n  }\n\n  .no996-restored .cp-workspace .cp-heroTitle {\n    margin-top: 14px;\n    font-size: clamp(28px, 5vw, 42px);\n  }\n\n  .no996-restored .cp-workspace .cp-heroMeta {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n\n  .no996-restored .cp-workspace .cp-desk {\n    flex-direction: column;\n    gap: 26px;\n  }\n\n  .no996-restored .cp-workspace .cp-desk > [data-no996-col-divider] {\n    display: none;\n  }\n\n  .no996-restored .cp-workspace .cp-brief {\n    flex: none;\n    width: 100% !important;\n    max-width: none;\n    padding-right: 0;\n  }\n\n  .no996-restored .cp-workspace .cp-stage {\n    flex: none;\n    width: 100%;\n    padding-left: 0;\n  }\n\n  .no996-restored .cp-workspace .cp-sheet {\n    min-height: 360px;\n    margin-top: 16px;\n  }\n}\n\n@media (max-width: 560px) {\n  .no996-restored .cp-workspace:not(.is-history) {\n    gap: 18px;\n    padding-top: 18px;\n    padding-bottom: 26px;\n  }\n\n  .no996-restored .cp-workspace .cp-heroTitle {\n    font-size: clamp(27px, 8vw, 34px);\n  }\n\n  .no996-restored .cp-workspace .cp-heroMetaItem {\n    padding: 12px 12px 12px 13px;\n  }\n\n  .no996-restored .cp-workspace .cp-heroMetaItem dd {\n    font-size: 14px;\n  }\n\n  .no996-restored .cp-workspace .cp-fieldRow {\n    grid-template-columns: minmax(0, 1fr);\n  }\n\n  .no996-restored .cp-workspace .cp-sectionNo {\n    font-size: 26px;\n  }\n\n  .no996-restored .cp-workspace .cp-contextItem {\n    padding: 9px 12px;\n  }\n\n  .no996-restored .cp-workspace .cp-runSlot {\n    padding: 8px 12px;\n  }\n\n  .no996-restored .cp-workspace .cp-sheet {\n    min-height: 320px;\n    padding: 24px 17px 19px;\n  }\n\n  .no996-restored .cp-workspace .cp-blankBody {\n    padding: 30px 0;\n  }\n\n  .no996-restored .cp-workspace .cp-idleTitle {\n    font-size: 26px;\n  }\n\n  .no996-restored .cp-workspace .cp-idleDesc {\n    font-size: 13.5px;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-restored .cp-workspace .cp-runningRule,\n  .no996-restored .cp-workspace .cp-heroStatusDot,\n  .no996-restored .cp-workspace .cp-runDot {\n    animation: none;\n  }\n\n  .no996-restored .cp-workspace .cp-runningRule {\n    opacity: 0.7;\n    transform: none;\n  }\n}\n";
@@ -138731,8 +138780,8 @@ function scopeKeyOf3(context) {
 }
 
 // src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx
-var import_react144 = require("react");
-var import_jsx_runtime223 = require("react/jsx-runtime");
+var import_react145 = require("react");
+var import_jsx_runtime224 = require("react/jsx-runtime");
 function CopyTargetOutputPane({
   output: output2,
   running,
@@ -138744,21 +138793,21 @@ function CopyTargetOutputPane({
   onCopyNotice,
   onTarget
 }) {
-  const outputRef = (0, import_react144.useRef)(null);
-  const pendingSelectionRef = (0, import_react144.useRef)("");
-  const targetRequestRef = (0, import_react144.useRef)(0);
-  const mountedRef = (0, import_react144.useRef)(true);
-  const [targeting, setTargeting] = (0, import_react144.useState)(false);
-  const [targetNote, setTargetNote] = (0, import_react144.useState)("");
-  const [copyNote, setCopyNote] = (0, import_react144.useState)("");
-  (0, import_react144.useEffect)(() => {
+  const outputRef = (0, import_react145.useRef)(null);
+  const pendingSelectionRef = (0, import_react145.useRef)("");
+  const targetRequestRef = (0, import_react145.useRef)(0);
+  const mountedRef = (0, import_react145.useRef)(true);
+  const [targeting, setTargeting] = (0, import_react145.useState)(false);
+  const [targetNote, setTargetNote] = (0, import_react145.useState)("");
+  const [copyNote, setCopyNote] = (0, import_react145.useState)("");
+  (0, import_react145.useEffect)(() => {
     pendingSelectionRef.current = "";
     targetRequestRef.current += 1;
     setTargeting(false);
     setTargetNote("");
     setCopyNote("");
   }, [output2, running]);
-  (0, import_react144.useEffect)(() => {
+  (0, import_react145.useEffect)(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
@@ -138814,21 +138863,21 @@ function CopyTargetOutputPane({
   const stateKey = running ? "running" : runState === "error" ? "error" : runState === "pending" ? "pending" : runState === "cancelled" ? "cancelled" : runState === "done" ? "done" : output2.trim() ? "draft" : "idle";
   const stateLabel = stateKey === "running" ? "\u6B63\u5728\u751F\u6210" : stateKey === "pending" ? "\u7B49\u5F85\u4F1A\u8BDD\u56DE\u586B" : stateKey === "error" ? "\u6267\u884C\u672A\u5B8C\u6210" : stateKey === "cancelled" ? "\u5DF2\u53D6\u6D88 \xB7 \u8349\u7A3F\u4FDD\u7559" : stateKey === "done" ? output2.trim() ? "\u5DF2\u6210\u7A3F \xB7 \u5F85\u6821\u5BF9" : "\u6267\u884C\u5B8C\u6210 \xB7 \u5C1A\u65E0\u6B63\u6587" : stateKey === "draft" ? "\u8349\u7A3F\u5DF2\u5C31\u4F4D" : "\u7B49\u5F85\u843D\u7B14";
   const outputChars = output2.trim().length;
-  return /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("section", { className: "cp-stage", "aria-label": "\u5F53\u524D\u7A3F", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:144:5:section", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-stageBar", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:145:7:div", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-stageHead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:146:9:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-sectionNo", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:147:11:span", children: "02" }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-sectionBody", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:148:11:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "cp-eyebrow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:149:13:p", children: "CURRENT MANUSCRIPT" }),
-          /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("h3", { className: "cp-stageTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:150:13:h3", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:151:15:span", children: "\u5F53\u524D\u7A3F" }),
-            /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-stageCount", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:152:15:span", children: outputChars ? `${outputChars} \u5B57` : "\u5C1A\u65E0\u6B63\u6587" })
+  return /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("section", { className: "cp-stage", "aria-label": "\u5F53\u524D\u7A3F", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:144:5:section", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-stageBar", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:145:7:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-stageHead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:146:9:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-sectionNo", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:147:11:span", children: "02" }),
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-sectionBody", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:148:11:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-eyebrow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:149:13:p", children: "CURRENT MANUSCRIPT" }),
+          /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("h3", { className: "cp-stageTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:150:13:h3", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:151:15:span", children: "\u5F53\u524D\u7A3F" }),
+            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-stageCount", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:152:15:span", children: outputChars ? `${outputChars} \u5B57` : "\u5C1A\u65E0\u6B63\u6587" })
           ] })
         ] })
       ] }),
-      output2 ? /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-stageTools", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:157:11:div", children: [
-        copyNote ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-toolNote", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:158:25:span", children: copyNote }) : null,
-        onTarget ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
+      output2 ? /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-stageTools", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:157:11:div", children: [
+        copyNote ? /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-toolNote", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:158:25:span", children: copyNote }) : null,
+        onTarget ? /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
           Button3,
           {
             size: "sm",
@@ -138836,42 +138885,42 @@ function CopyTargetOutputPane({
             "data-copy-action": "target-pick",
             disabled: running || Boolean(targetDisabled) || targeting || !output2.trim(),
             title: "\u5148\u9009\u4E2D\u6587\u6848\u4E2D\u7684\u4E00\u5C0F\u6BB5\uFF0C\u6216\u5728\u672A\u9009\u4E2D\u65F6\u5E26\u6574\u7248\uFF1B\u53EA\u5E26\u4F4D\u7F6E\u548C\u8282\u9009\uFF0C\u4E0D\u81EA\u52A8\u53D1\u9001",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(WandSparkles, { size: 12, "aria-hidden": "true" }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(WandSparkles, { size: 12, "aria-hidden": "true" }),
             onMouseDown: rememberOutputSelection,
             onClick: () => void handleTarget(),
             children: targeting ? "\u6B63\u5728\u5E26\u5165\u2026" : "\u6307\u54EA\u6539"
           }
         ) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
           Button3,
           {
             size: "sm",
             variant: "secondary",
             "data-copy-action": "copy-output",
-            icon: /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(Copy, { size: 12, "aria-hidden": "true" }),
+            icon: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(Copy, { size: 12, "aria-hidden": "true" }),
             onClick: () => void handleCopy(),
             children: "\u590D\u5236"
           }
         )
       ] }) : null
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-contextBar", "data-copy-context": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:186:7:div", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-contextGroup", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:187:9:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-contextItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:188:11:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-contextKey", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:189:13:span", children: "\u5E73\u53F0" }),
-          /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-contextVal", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:190:13:span", children: platformLabel })
+    /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-contextBar", "data-copy-context": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:186:7:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-contextGroup", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:187:9:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-contextItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:188:11:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-contextKey", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:189:13:span", children: "\u5E73\u53F0" }),
+          /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-contextVal", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:190:13:span", children: platformLabel })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-contextItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:192:11:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-contextKey", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:193:13:span", children: "\u98CE\u683C" }),
-          /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-contextVal", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:194:13:span", children: styleLabel })
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-contextItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:192:11:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-contextKey", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:193:13:span", children: "\u98CE\u683C" }),
+          /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-contextVal", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:194:13:span", children: styleLabel })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("div", { className: "cp-runSlot", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:197:9:div", children: /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("span", { className: `cp-runChip is-${stateKey}`, "data-copy-run-chip": stateKey, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:198:11:span", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-runDot", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:199:13:span" }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:200:13:span", children: stateLabel })
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("div", { className: "cp-runSlot", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:197:9:div", children: /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("span", { className: `cp-runChip is-${stateKey}`, "data-copy-run-chip": stateKey, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:198:11:span", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-runDot", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:199:13:span" }),
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:200:13:span", children: stateLabel })
       ] }) })
     ] }),
-    runState !== "idle" && runMessage ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
+    runState !== "idle" && runMessage ? /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
       "p",
       {
         className: `cp-runMessage is-${runState}`,
@@ -138882,13 +138931,13 @@ function CopyTargetOutputPane({
         children: runMessage
       }
     ) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("div", { className: "cp-sheet", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:216:7:div", children: running ? /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-idleCanvas cp-idleCanvas--running", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:218:11:div", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-idleMark", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:219:13:span", children: "\u2026" }),
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "cp-idleTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:220:13:p", children: "\u6B63\u5728\u751F\u6210\u6587\u6848\u2026" }),
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "cp-idleDesc", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:221:13:p", children: "\u6B63\u5728\u901A\u8FC7\u5F53\u524D\u7A7A\u95F4\u5B98\u65B9\u4F1A\u8BDD\u5904\u7406\u4E2D\uFF0C\u8BF7\u7A0D\u5019\u3002" }),
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-runningRule", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:222:13:span" })
-    ] }) : output2 ? /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)(import_jsx_runtime223.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("div", { className: "cp-sheet", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:216:7:div", children: running ? /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-idleCanvas cp-idleCanvas--running", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:218:11:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-idleMark", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:219:13:span", children: "\u2026" }),
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-idleTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:220:13:p", children: "\u6B63\u5728\u751F\u6210\u6587\u6848\u2026" }),
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-idleDesc", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:221:13:p", children: "\u6B63\u5728\u901A\u8FC7\u5F53\u524D\u7A7A\u95F4\u5B98\u65B9\u4F1A\u8BDD\u5904\u7406\u4E2D\uFF0C\u8BF7\u7A0D\u5019\u3002" }),
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-runningRule", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:222:13:span" })
+    ] }) : output2 ? /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)(import_jsx_runtime224.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
         "pre",
         {
           ref: outputRef,
@@ -138899,43 +138948,43 @@ function CopyTargetOutputPane({
           children: output2
         }
       ),
-      targetNote ? /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "cp-targetNote", role: "status", "data-copy-target-note": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:235:15:p", children: targetNote }) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-sheetFoot", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:237:13:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-sheetFootRule", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:238:15:span" }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-sheetFootNote", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:239:15:span", children: onTarget ? "\u9009\u4E2D\u4EFB\u610F\u4E00\u53E5\uFF0C\u518D\u70B9\u300C\u6307\u54EA\u6539\u300D\uFF0C\u53EA\u6539\u8FD9\u4E00\u5904\u3002" : "\u6B63\u6587\u5DF2\u5C31\u4F4D\uFF0C\u53EF\u76F4\u63A5\u590D\u5236\u53D6\u7528\u3002" })
+      targetNote ? /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-targetNote", role: "status", "data-copy-target-note": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:235:15:p", children: targetNote }) : null,
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-sheetFoot", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:237:13:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-sheetFootRule", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:238:15:span" }),
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-sheetFootNote", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:239:15:span", children: onTarget ? "\u9009\u4E2D\u4EFB\u610F\u4E00\u53E5\uFF0C\u518D\u70B9\u300C\u6307\u54EA\u6539\u300D\uFF0C\u53EA\u6539\u8FD9\u4E00\u5904\u3002" : "\u6B63\u6587\u5DF2\u5C31\u4F4D\uFF0C\u53EF\u76F4\u63A5\u590D\u5236\u53D6\u7528\u3002" })
       ] })
-    ] }) : runState === "pending" ? /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-idleCanvas cp-idleCanvas--pending", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:245:11:div", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-idleMark", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:246:13:span", children: "\u2026" }),
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "cp-idleTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:247:13:p", children: "\u7B49\u5F85\u5B98\u65B9\u4F1A\u8BDD\u5904\u7406" }),
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "cp-idleDesc", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:248:13:p", children: runMessage || "\u5F53\u524D\u5C1A\u672A\u56DE\u586B\u7ED3\u679C\uFF0C\u53EF\u5728\u53F3\u4FA7\u5B98\u65B9\u4F1A\u8BDD\u67E5\u770B\u8FDB\u5EA6\u3002" })
-    ] }) : runState === "error" ? /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-blank cp-blank--error", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:251:11:div", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-blankTop", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:252:13:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-blankKicker", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:253:15:span", children: "LAST RUN \xB7 \u672A\u5B8C\u6210" }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-idlePills", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:254:15:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-idlePill", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:255:17:span", children: platformLabel }),
-          /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-idlePill", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:256:17:span", children: styleLabel })
+    ] }) : runState === "pending" ? /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-idleCanvas cp-idleCanvas--pending", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:245:11:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-idleMark", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:246:13:span", children: "\u2026" }),
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-idleTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:247:13:p", children: "\u7B49\u5F85\u5B98\u65B9\u4F1A\u8BDD\u5904\u7406" }),
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-idleDesc", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:248:13:p", children: runMessage || "\u5F53\u524D\u5C1A\u672A\u56DE\u586B\u7ED3\u679C\uFF0C\u53EF\u5728\u53F3\u4FA7\u5B98\u65B9\u4F1A\u8BDD\u67E5\u770B\u8FDB\u5EA6\u3002" })
+    ] }) : runState === "error" ? /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-blank cp-blank--error", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:251:11:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-blankTop", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:252:13:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-blankKicker", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:253:15:span", children: "LAST RUN \xB7 \u672A\u5B8C\u6210" }),
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-idlePills", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:254:15:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-idlePill", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:255:17:span", children: platformLabel }),
+          /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-idlePill", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:256:17:span", children: styleLabel })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-blankBody", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:259:13:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-blankMark", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:260:15:span", children: "\u2026" }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "cp-idleTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:261:15:p", children: "\u8FD9\u4E00\u7248\u8FD8\u6CA1\u843D\u7B14" }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "cp-idleDesc", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:262:15:p", children: "\u4E0A\u4E00\u6B21\u6267\u884C\u6CA1\u6709\u5E26\u56DE\u53EF\u7528\u6B63\u6587\u3002\u5DE6\u4FA7\u7B80\u62A5\u4E0E\u5DF2\u6709\u5185\u5BB9\u90FD\u8FD8\u5728\uFF1B\u8C03\u6574\u540E\u53EF\u4EE5\u518D\u6B21\u70B9\u300C\u7ACB\u5373\u751F\u6210\u300D\uFF0C\u6216\u6539\u7528\u300C\u4EC5\u5E26\u5230 AI \u5BF9\u8BDD\u300D\u3002" })
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-blankBody", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:259:13:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-blankMark", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:260:15:span", children: "\u2026" }),
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-idleTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:261:15:p", children: "\u8FD9\u4E00\u7248\u8FD8\u6CA1\u843D\u7B14" }),
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-idleDesc", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:262:15:p", children: "\u4E0A\u4E00\u6B21\u6267\u884C\u6CA1\u6709\u5E26\u56DE\u53EF\u7528\u6B63\u6587\u3002\u5DE6\u4FA7\u7B80\u62A5\u4E0E\u5DF2\u6709\u5185\u5BB9\u90FD\u8FD8\u5728\uFF1B\u8C03\u6574\u540E\u53EF\u4EE5\u518D\u6B21\u70B9\u300C\u7ACB\u5373\u751F\u6210\u300D\uFF0C\u6216\u6539\u7528\u300C\u4EC5\u5E26\u5230 AI \u5BF9\u8BDD\u300D\u3002" })
       ] })
-    ] }) : /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-blank", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:268:11:div", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-blankTop", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:269:13:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-blankKicker", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:270:15:span", children: runState === "cancelled" ? "CANCELLED \xB7 \u7A3F\u7EB8\u4ECD\u5728" : "TODAY'S MANUSCRIPT \xB7 \u5F85\u843D\u7B14" }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-idlePills", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:273:15:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-idlePill", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:274:17:span", children: platformLabel }),
-          /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-idlePill", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:275:17:span", children: styleLabel })
+    ] }) : /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-blank", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:268:11:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-blankTop", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:269:13:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-blankKicker", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:270:15:span", children: runState === "cancelled" ? "CANCELLED \xB7 \u7A3F\u7EB8\u4ECD\u5728" : "TODAY'S MANUSCRIPT \xB7 \u5F85\u843D\u7B14" }),
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-idlePills", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:273:15:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-idlePill", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:274:17:span", children: platformLabel }),
+          /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-idlePill", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:275:17:span", children: styleLabel })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("div", { className: "cp-blankBody", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:278:13:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-blankMark", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:279:15:span", children: "\u201C" }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "cp-idleTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:280:15:p", children: "\u51C6\u5907\u5C31\u7EEA" }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("p", { className: "cp-idleDesc", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:281:15:p", children: "\u5148\u5728\u5DE6\u4FA7\u5199\u4E0B\u4E3B\u9898\u4E0E\u5356\u70B9\uFF0C\u70B9\u51FB\u300C\u7ACB\u5373\u751F\u6210\u300D\u3002\u6210\u7A3F\u4F1A\u5B8C\u6574\u94FA\u5728\u8FD9\u5F20\u7A3F\u7EB8\u4E0A\uFF0C\u4F9B\u4F60\u9010\u53E5\u6821\u5BF9\uFF1B\u4E5F\u53EF\u4EE5\u5148\u9009\u6BB5\uFF0C\u518D\u70B9\u300C\u6307\u54EA\u6539\u300D\u3002" }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("span", { className: "cp-blankRule", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:284:15:span" }),
-        /* @__PURE__ */ (0, import_jsx_runtime223.jsxs)("p", { className: "cp-blankGuide", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:285:15:p", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime223.jsx)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:286:17:strong", children: "\u5DF2\u9009\u597D\u65B9\u5411\uFF1A" }),
+      /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-blankBody", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:278:13:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-blankMark", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:279:15:span", children: "\u201C" }),
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-idleTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:280:15:p", children: "\u51C6\u5907\u5C31\u7EEA" }),
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-idleDesc", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:281:15:p", children: "\u5148\u5728\u5DE6\u4FA7\u5199\u4E0B\u4E3B\u9898\u4E0E\u5356\u70B9\uFF0C\u70B9\u51FB\u300C\u7ACB\u5373\u751F\u6210\u300D\u3002\u6210\u7A3F\u4F1A\u5B8C\u6574\u94FA\u5728\u8FD9\u5F20\u7A3F\u7EB8\u4E0A\uFF0C\u4F9B\u4F60\u9010\u53E5\u6821\u5BF9\uFF1B\u4E5F\u53EF\u4EE5\u5148\u9009\u6BB5\uFF0C\u518D\u70B9\u300C\u6307\u54EA\u6539\u300D\u3002" }),
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-blankRule", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:284:15:span" }),
+        /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("p", { className: "cp-blankGuide", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:285:15:p", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy/components/CopyTargetOutputPane.tsx:286:17:strong", children: "\u5DF2\u9009\u597D\u65B9\u5411\uFF1A" }),
           platformLabel,
           " \xB7 ",
           styleLabel,
@@ -139019,65 +139068,65 @@ async function handoffCopyTarget(deps, platformLabel, styleLabel, excerpt, mode)
 }
 
 // src/client/studios/restored/copy-studio.tsx
-var import_jsx_runtime224 = require("react/jsx-runtime");
+var import_jsx_runtime225 = require("react/jsx-runtime");
 function RestoredCopyStudio(props) {
   const scopeKey = scopeKeyOf3(props.context);
-  return /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(CopySession, { ...props }, scopeKey);
+  return /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(CopySession, { ...props }, scopeKey);
 }
 function CopySession({ context, actions, injectStyle = true }) {
-  const titleId = (0, import_react145.useId)();
-  (0, import_react145.useEffect)(() => acquireSharedStyle(), []);
+  const titleId = (0, import_react146.useId)();
+  (0, import_react146.useEffect)(() => acquireSharedStyle(), []);
   useRestoredStyle("copy-studio", injectStyle ? `${restored_default}
 ${copy_workspace_default}` : "");
   const products2 = context?.products ?? [];
   const personas = context?.personas ?? [];
   const prefill = context?.prefill;
   const prefillParams2 = prefill?.params ?? {};
-  const [view, setView] = (0, import_react145.useState)("work");
+  const [view, setView] = (0, import_react146.useState)("work");
   useStudioDeliveryHistoryFocus("copy", () => setView("history"));
-  const [platform, setPlatform] = (0, import_react145.useState)(() => resolvePlatform2(prefill?.platform ?? prefillParams2.platform));
-  const [style, setStyle] = (0, import_react145.useState)(() => resolveStyle(prefillParams2.style));
-  const [goal, setGoal] = (0, import_react145.useState)(() => resolveGoal(prefill?.goal ?? prefillParams2.goal));
-  const [topic, setTopic] = (0, import_react145.useState)(
+  const [platform, setPlatform] = (0, import_react146.useState)(() => resolvePlatform2(prefill?.platform ?? prefillParams2.platform));
+  const [style, setStyle] = (0, import_react146.useState)(() => resolveStyle(prefillParams2.style));
+  const [goal, setGoal] = (0, import_react146.useState)(() => resolveGoal(prefill?.goal ?? prefillParams2.goal));
+  const [topic, setTopic] = (0, import_react146.useState)(
     () => typeof prefill?.topic === "string" ? prefill.topic : typeof prefillParams2.topic === "string" ? prefillParams2.topic : ""
   );
-  const [sellingPoints, setSellingPoints] = (0, import_react145.useState)(
+  const [sellingPoints, setSellingPoints] = (0, import_react146.useState)(
     () => typeof prefillParams2.sellingPoints === "string" ? prefillParams2.sellingPoints : typeof prefill?.productText === "string" ? prefill.productText : ""
   );
-  const [audience, setAudience] = (0, import_react145.useState)(
+  const [audience, setAudience] = (0, import_react146.useState)(
     () => typeof prefillParams2.audience === "string" ? prefillParams2.audience : typeof prefill?.personaText === "string" ? prefill.personaText : ""
   );
-  const [extra2, setExtra] = (0, import_react145.useState)(
+  const [extra2, setExtra] = (0, import_react146.useState)(
     () => typeof prefillParams2.extra === "string" ? prefillParams2.extra : typeof prefillParams2.constraints === "string" ? prefillParams2.constraints : ""
   );
-  const [productRefId, setProductRefId] = (0, import_react145.useState)(
+  const [productRefId, setProductRefId] = (0, import_react146.useState)(
     () => validRefId3(products2, prefill?.productRefId ?? prefillParams2.productRefId) || validRefId3(products2, context?.defaultProductId ?? void 0)
   );
-  const [personaRefId, setPersonaRefId] = (0, import_react145.useState)(
+  const [personaRefId, setPersonaRefId] = (0, import_react146.useState)(
     () => validRefId3(personas, prefill?.personaRefId ?? prefillParams2.personaRefId) || validRefId3(personas, context?.defaultPersonaId ?? void 0)
   );
-  const [output2, setOutput] = (0, import_react145.useState)("");
-  const [notice, setNotice] = (0, import_react145.useState)("");
-  const [runState, setRunState] = (0, import_react145.useState)("idle");
-  const [runMessage, setRunMessage] = (0, import_react145.useState)("");
-  const [handoffState, setHandoffState] = (0, import_react145.useState)("idle");
-  const [targetHandoffBusy, setTargetHandoffBusy] = (0, import_react145.useState)(false);
-  const [composing, setComposing] = (0, import_react145.useState)(false);
+  const [output2, setOutput] = (0, import_react146.useState)("");
+  const [notice, setNotice] = (0, import_react146.useState)("");
+  const [runState, setRunState] = (0, import_react146.useState)("idle");
+  const [runMessage, setRunMessage] = (0, import_react146.useState)("");
+  const [handoffState, setHandoffState] = (0, import_react146.useState)("idle");
+  const [targetHandoffBusy, setTargetHandoffBusy] = (0, import_react146.useState)(false);
+  const [composing, setComposing] = (0, import_react146.useState)(false);
   const history = useStudioHistory(context, "copy");
-  const abortRef = (0, import_react145.useRef)(null);
-  const hydratedRef = (0, import_react145.useRef)(false);
-  const lastSavedJsonRef = (0, import_react145.useRef)("");
-  const historyRef = (0, import_react145.useRef)(history);
-  const savePendingRef = (0, import_react145.useRef)(false);
-  const queuedSnapshotRef = (0, import_react145.useRef)(null);
+  const abortRef = (0, import_react146.useRef)(null);
+  const hydratedRef = (0, import_react146.useRef)(false);
+  const lastSavedJsonRef = (0, import_react146.useRef)("");
+  const historyRef = (0, import_react146.useRef)(history);
+  const savePendingRef = (0, import_react146.useRef)(false);
+  const queuedSnapshotRef = (0, import_react146.useRef)(null);
   historyRef.current = history;
-  const handoffBusyRef = (0, import_react145.useRef)(false);
-  const outputRef = (0, import_react145.useRef)(output2);
+  const handoffBusyRef = (0, import_react146.useRef)(false);
+  const outputRef = (0, import_react146.useRef)(output2);
   outputRef.current = output2;
-  const runStateRef = (0, import_react145.useRef)(runState);
+  const runStateRef = (0, import_react146.useRef)(runState);
   runStateRef.current = runState;
-  const mountedRef = (0, import_react145.useRef)(true);
-  (0, import_react145.useEffect)(() => {
+  const mountedRef = (0, import_react146.useRef)(true);
+  (0, import_react146.useEffect)(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
@@ -139086,11 +139135,11 @@ ${copy_workspace_default}` : "");
   const adapterStatus = context?.execution?.status() ?? null;
   const connected = adapterStatus?.state === "ready";
   const adapterReason = !context?.execution ? "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B AI \u6267\u884C\u5165\u53E3\uFF0C\u53EF\u5148\u624B\u5199\u6587\u6848\u6216\u4EC5\u628A\u8349\u7A3F\u5E26\u5230 AI \u5BF9\u8BDD\u3002" : adapterStatus?.reason || "\u5F53\u524D\u7A7A\u95F4\u5C1A\u672A\u914D\u7F6E\u53EF\u7528\u6A21\u578B\u3002";
-  const selectedProduct = (0, import_react145.useMemo)(
+  const selectedProduct = (0, import_react146.useMemo)(
     () => products2.find((product) => product.id === productRefId) ?? null,
     [products2, productRefId]
   );
-  const selectedPersona = (0, import_react145.useMemo)(
+  const selectedPersona = (0, import_react146.useMemo)(
     () => personas.find((persona2) => persona2.id === personaRefId) ?? null,
     [personas, personaRefId]
   );
@@ -139111,7 +139160,7 @@ ${copy_workspace_default}` : "");
       label: `${persona2.label}${persona2.version ? `\uFF08${persona2.version}\uFF09` : ""}`
     }))
   ];
-  const promptPreview = (0, import_react145.useMemo)(() => {
+  const promptPreview = (0, import_react146.useMemo)(() => {
     return [
       `\u5E73\u53F0/\u573A\u666F\uFF1A${platformLabel}`,
       `\u8868\u8FBE\u98CE\u683C\uFF1A${styleLabel}`,
@@ -139124,7 +139173,7 @@ ${copy_workspace_default}` : "");
       extra2.trim() ? `\u8865\u5145\u8981\u6C42\uFF1A${extra2.trim()}` : ""
     ].filter(Boolean).join("\n");
   }, [platformLabel, styleLabel, goalLabel, selectedProduct, selectedPersona, topic, sellingPoints, audience, extra2]);
-  const snapshot = (0, import_react145.useMemo)(
+  const snapshot = (0, import_react146.useMemo)(
     () => ({
       topic,
       sellingPoints,
@@ -139139,11 +139188,11 @@ ${copy_workspace_default}` : "");
     }),
     [topic, sellingPoints, audience, extra2, platform, style, productRefId, personaRefId, goal, output2]
   );
-  const snapshotJson = (0, import_react145.useMemo)(() => JSON.stringify(snapshot), [snapshot]);
-  const initialSnapshotJsonRef = (0, import_react145.useRef)(snapshotJson);
-  const snapshotRef = (0, import_react145.useRef)(snapshot);
+  const snapshotJson = (0, import_react146.useMemo)(() => JSON.stringify(snapshot), [snapshot]);
+  const initialSnapshotJsonRef = (0, import_react146.useRef)(snapshotJson);
+  const snapshotRef = (0, import_react146.useRef)(snapshot);
   snapshotRef.current = snapshot;
-  const sanitizeCopyDraft = (0, import_react145.useCallback)(
+  const sanitizeCopyDraft = (0, import_react146.useCallback)(
     (raw) => {
       const next = normalizeCopyDraft(raw);
       return {
@@ -139154,7 +139203,7 @@ ${copy_workspace_default}` : "");
     },
     [products2, personas]
   );
-  const applyDraft = (0, import_react145.useCallback)(
+  const applyDraft = (0, import_react146.useCallback)(
     (raw) => {
       const next = sanitizeCopyDraft(raw);
       setTopic(next.topic);
@@ -139175,7 +139224,7 @@ ${copy_workspace_default}` : "");
     },
     [sanitizeCopyDraft]
   );
-  (0, import_react145.useEffect)(() => {
+  (0, import_react146.useEffect)(() => {
     if (hydratedRef.current || history.status !== "ready") return;
     const remote = history.draft?.data;
     if (remote && snapshotJson === initialSnapshotJsonRef.current) {
@@ -139187,7 +139236,7 @@ ${copy_workspace_default}` : "");
     }
     hydratedRef.current = true;
   }, [history.status, history.draft, snapshotJson, applyDraft]);
-  const persistSnapshot = (0, import_react145.useCallback)(
+  const persistSnapshot = (0, import_react146.useCallback)(
     async (json2, data, source) => {
       if (savePendingRef.current) {
         queuedSnapshotRef.current = { json: json2, data, source };
@@ -139228,7 +139277,7 @@ ${copy_workspace_default}` : "");
     },
     []
   );
-  (0, import_react145.useEffect)(() => {
+  (0, import_react146.useEffect)(() => {
     if (!context?.studioStorage || history.status !== "ready" || !hydratedRef.current) return void 0;
     if (history.conflict || composing || snapshotJson === lastSavedJsonRef.current) return void 0;
     const timer = setTimeout(() => {
@@ -139237,7 +139286,7 @@ ${copy_workspace_default}` : "");
     }, 1e3);
     return () => clearTimeout(timer);
   }, [snapshotJson, snapshot, history.status, history.conflict, composing, context?.studioStorage, persistSnapshot]);
-  const saveCurrentVersion = (0, import_react145.useCallback)(async () => {
+  const saveCurrentVersion = (0, import_react146.useCallback)(async () => {
     const saved = await historyRef.current.save(
       copyTitleOf(snapshot),
       snapshot,
@@ -139518,21 +139567,21 @@ ${generated}`)) {
   const trimmedOutput = output2.trim();
   const heroState = running ? { key: "running", label: "\u6B63\u5728\u751F\u6210" } : runState === "pending" ? { key: "pending", label: "\u7B49\u5F85\u4F1A\u8BDD\u56DE\u586B" } : runState === "error" ? { key: "error", label: "\u4E0A\u6B21\u6267\u884C\u672A\u5B8C\u6210" } : runState === "cancelled" ? { key: "cancelled", label: "\u672C\u6B21\u5DF2\u53D6\u6D88 \xB7 \u8349\u7A3F\u4FDD\u7559" } : runState === "done" ? { key: "done", label: trimmedOutput ? "\u5DF2\u6210\u7A3F \xB7 \u5F85\u6821\u5BF9" : "\u6267\u884C\u5B8C\u6210" } : trimmedOutput ? { key: "draft", label: connected ? "\u8349\u7A3F\u5DF2\u5C31\u4F4D \xB7 AI \u5C31\u7EEA" : "\u8349\u7A3F\u5DF2\u5C31\u4F4D \xB7 AI \u672A\u8FDE\u63A5" } : { key: connected ? "ready" : "offline", label: connected ? "AI \u5C31\u7EEA \xB7 \u7B49\u5F85\u843D\u7B14" : "\u672A\u8FDE\u63A5 AI \xB7 \u53EF\u5148\u5199\u7B80\u62A5" };
   const versionSummary = history.status === "loading" ? "\u6B63\u5728\u8BFB\u53D6\u7248\u672C" : history.entries.length > 0 ? `${history.entries.length} \u4E2A\u5386\u53F2\u7248\u672C` : "\u5C1A\u65E0\u5386\u53F2\u7248\u672C";
-  return /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)(RestoredRoot, { pageId: "copy", labelledBy: titleId, children: [
-    /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(RestoredRoot, { pageId: "copy", labelledBy: titleId, children: [
+    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
       RestoredHeader,
       {
         title: "\u7206\u6B3E\u6587\u6848",
         titleId,
         aiStatus: connected ? "ready" : "unavailable",
         aiStatusTitle: connected ? "\u5DF2\u8FDE\u63A5 AI \u6267\u884C" : adapterReason || "\u672A\u8FDE\u63A5 AI \u6267\u884C",
-        leading: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(StudioViewSwitch, { view, onChange: setView, historyCount: history.entries.length, ariaLabel: "\u7206\u6B3E\u6587\u6848\u89C6\u56FE" }),
-        compact: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(StudioViewCompactSelect, { view, onChange: setView, historyCount: history.entries.length, ariaLabel: "\u7206\u6B3E\u6587\u6848\u89C6\u56FE" }),
-        actions: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(Button3, { variant: "secondary", disabled: history.saving, onClick: () => void saveCurrentVersion(), children: history.saving ? "\u6B63\u5728\u4FDD\u5B58\u2026" : "\u4FDD\u5B58\u7248\u672C" }),
+        leading: /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(StudioViewSwitch, { view, onChange: setView, historyCount: history.entries.length, ariaLabel: "\u7206\u6B3E\u6587\u6848\u89C6\u56FE" }),
+        compact: /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(StudioViewCompactSelect, { view, onChange: setView, historyCount: history.entries.length, ariaLabel: "\u7206\u6B3E\u6587\u6848\u89C6\u56FE" }),
+        actions: /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(Button3, { variant: "secondary", disabled: history.saving, onClick: () => void saveCurrentVersion(), children: history.saving ? "\u6B63\u5728\u4FDD\u5B58\u2026" : "\u4FDD\u5B58\u7248\u672C" }),
         onBack: actions?.onBack
       }
     ),
-    /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(RestoredBody, { defaultWidth: 1320, children: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("div", { className: `cp-workspace${view === "history" ? " is-history" : ""}`, "data-copy-workspace": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:688:9:div", children: view === "history" ? /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(RestoredBody, { defaultWidth: 1320, children: /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("div", { className: `cp-workspace${view === "history" ? " is-history" : ""}`, "data-copy-workspace": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:688:9:div", children: view === "history" ? /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
       StudioHistoryView,
       {
         pageLabel: "\u7206\u6B3E\u6587\u6848",
@@ -139550,44 +139599,44 @@ ${generated}`)) {
         onDelete: (id) => void handleDeleteEntry(id),
         onClear: () => void handleClearHistory()
       }
-    ) : /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)(import_jsx_runtime224.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("header", { className: "cp-hero", "data-copy-hero": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:708:15:header", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-heroCopy", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:709:17:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("p", { className: "cp-kicker", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:710:19:p", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-kickerBar", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:711:21:span" }),
-            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:712:21:span", children: "COPY DESK \xB7 \u7206\u6B3E\u6587\u6848\u5DE5\u4F5C\u53F0" })
+    ) : /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("header", { className: "cp-hero", "data-copy-hero": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:708:15:header", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-heroCopy", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:709:17:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("p", { className: "cp-kicker", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:710:19:p", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { className: "cp-kickerBar", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:711:21:span" }),
+            /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:712:21:span", children: "COPY DESK \xB7 \u7206\u6B3E\u6587\u6848\u5DE5\u4F5C\u53F0" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("h2", { className: "cp-heroTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:714:19:h2", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("h2", { className: "cp-heroTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:714:19:h2", children: [
             "\u628A\u5356\u70B9\uFF0C\u5199\u6210\u8BA9\u4EBA",
-            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-heroAccent", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:715:29:span", children: "\u8BFB\u5B8C" }),
+            /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { className: "cp-heroAccent", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:715:29:span", children: "\u8BFB\u5B8C" }),
             "\u7684\u90A3\u4E00\u6BB5\u3002"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-heroLead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:717:19:p", children: "\u5DE6\u8FB9\u628A\u5E73\u53F0\u3001\u53D7\u4F17\u4E0E\u5356\u70B9\u8BB2\u6E05\u695A\uFF0C\u53F3\u8FB9\u5C31\u662F\u4F60\u7684\u6210\u7A3F\u684C\u9762\u3002AI \u751F\u6210\u7684\u6587\u6848\u56DE\u5230\u7A3F\u7EB8\u4E0A\uFF0C\u53EF\u4EE5\u76F4\u63A5\u6821\u5BF9\u3001\u590D\u5236\uFF1B\u9009\u4E2D\u4E00\u53E5\u518D\u70B9\u300C\u6307\u54EA\u6539\u300D\uFF0C\u53EA\u6539\u90A3\u4E00\u5904\u3002" })
+          /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("p", { className: "cp-heroLead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:717:19:p", children: "\u5DE6\u8FB9\u628A\u5E73\u53F0\u3001\u53D7\u4F17\u4E0E\u5356\u70B9\u8BB2\u6E05\u695A\uFF0C\u53F3\u8FB9\u5C31\u662F\u4F60\u7684\u6210\u7A3F\u684C\u9762\u3002AI \u751F\u6210\u7684\u6587\u6848\u56DE\u5230\u7A3F\u7EB8\u4E0A\uFF0C\u53EF\u4EE5\u76F4\u63A5\u6821\u5BF9\u3001\u590D\u5236\uFF1B\u9009\u4E2D\u4E00\u53E5\u518D\u70B9\u300C\u6307\u54EA\u6539\u300D\uFF0C\u53EA\u6539\u90A3\u4E00\u5904\u3002" })
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("dl", { className: "cp-heroMeta", "aria-label": "\u5F53\u524D\u521B\u4F5C\u6982\u89C8", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:721:17:dl", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-heroMetaItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:722:19:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:723:21:dt", children: "\u5F53\u524D\u72B6\u6001" }),
-            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:724:21:dd", children: /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("span", { className: `cp-heroStatus is-${heroState.key}`, "data-copy-hero-state": heroState.key, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:725:23:span", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-heroStatusDot", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:726:25:span" }),
+        /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("dl", { className: "cp-heroMeta", "aria-label": "\u5F53\u524D\u521B\u4F5C\u6982\u89C8", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:721:17:dl", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-heroMetaItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:722:19:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:723:21:dt", children: "\u5F53\u524D\u72B6\u6001" }),
+            /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:724:21:dd", children: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("span", { className: `cp-heroStatus is-${heroState.key}`, "data-copy-hero-state": heroState.key, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:725:23:span", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { className: "cp-heroStatusDot", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:726:25:span" }),
               heroState.label
             ] }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-heroMetaItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:731:19:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:732:21:dt", children: "\u5199\u4F5C\u76EE\u6807" }),
-            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:733:21:dd", children: goalLabel })
+          /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-heroMetaItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:731:19:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:732:21:dt", children: "\u5199\u4F5C\u76EE\u6807" }),
+            /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:733:21:dd", children: goalLabel })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-heroMetaItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:735:19:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:736:21:dt", children: "\u5386\u53F2\u7248\u672C" }),
-            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:737:21:dd", children: versionSummary })
+          /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-heroMetaItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:735:19:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:736:21:dt", children: "\u5386\u53F2\u7248\u672C" }),
+            /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:737:21:dd", children: versionSummary })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-heroMetaItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:739:19:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:740:21:dt", children: "\u5F53\u524D\u7A3F" }),
-            /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:741:21:dd", children: trimmedOutput ? `${trimmedOutput.length} \u5B57` : "\u5C1A\u672A\u6210\u7A3F" })
+          /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-heroMetaItem", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:739:19:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:740:21:dt", children: "\u5F53\u524D\u7A3F" }),
+            /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:741:21:dd", children: trimmedOutput ? `${trimmedOutput.length} \u5B57` : "\u5C1A\u672A\u6210\u7A3F" })
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-desk", "data-copy-desk": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:746:15:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)(
+      /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-desk", "data-copy-desk": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:746:15:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(
           "aside",
           {
             className: "cp-brief",
@@ -139596,20 +139645,20 @@ ${generated}`)) {
             onCompositionEnd: () => setComposing(false),
             "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:747:17:aside",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-briefHead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:753:19:div", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-sectionNo", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:754:21:span", children: "01" }),
-                /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-sectionBody", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:755:21:div", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-eyebrow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:756:23:p", children: "THE BRIEF" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("h2", { className: "cp-sectionTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:757:23:h2", children: "\u7B80\u62A5\u4E0E\u9700\u6C42" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-sectionLead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:758:23:p", children: "\u5148\u9009\u5E73\u53F0\u4E0E\u8C03\u6027\uFF0C\u518D\u4EA4\u4EE3\u7ED9\u8C01\u770B\u3001\u8981\u8BA9\u4ED6\u505A\u4EC0\u4E48\u3002\u5356\u70B9\u8D8A\u5177\u4F53\uFF0C\u6210\u7A3F\u8D8A\u51C6\u3002" })
+              /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-briefHead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:753:19:div", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { className: "cp-sectionNo", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:754:21:span", children: "01" }),
+                /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-sectionBody", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:755:21:div", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("p", { className: "cp-eyebrow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:756:23:p", children: "THE BRIEF" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("h2", { className: "cp-sectionTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:757:23:h2", children: "\u7B80\u62A5\u4E0E\u9700\u6C42" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("p", { className: "cp-sectionLead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:758:23:p", children: "\u5148\u9009\u5E73\u53F0\u4E0E\u8C03\u6027\uFF0C\u518D\u4EA4\u4EE3\u7ED9\u8C01\u770B\u3001\u8981\u8BA9\u4ED6\u505A\u4EC0\u4E48\u3002\u5356\u70B9\u8D8A\u5177\u4F53\uFF0C\u6210\u7A3F\u8D8A\u51C6\u3002" })
                 ] })
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-briefBody", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:763:19:div", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-fields", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:764:21:div", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-fieldRow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:765:23:div", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:766:25:div", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-platform`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:767:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:767:87:span", children: "\u53D1\u5E03\u5E73\u53F0" }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-briefBody", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:763:19:div", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-fields", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:764:21:div", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-fieldRow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:765:23:div", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:766:25:div", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-platform`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:767:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:767:87:span", children: "\u53D1\u5E03\u5E73\u53F0" }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
                         Select,
                         {
                           id: `${titleId}-platform`,
@@ -139621,9 +139670,9 @@ ${generated}`)) {
                         }
                       )
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:777:25:div", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-style`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:778:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:778:84:span", children: "\u8868\u8FBE\u98CE\u683C" }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:777:25:div", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-style`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:778:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:778:84:span", children: "\u8868\u8FBE\u98CE\u683C" }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
                         Select,
                         {
                           id: `${titleId}-style`,
@@ -139636,15 +139685,15 @@ ${generated}`)) {
                       )
                     ] })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:789:23:div", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("label", { className: "cp-label", htmlFor: `${titleId}-topic`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:790:25:label", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:791:27:span", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:789:23:div", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("label", { className: "cp-label", htmlFor: `${titleId}-topic`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:790:25:label", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:791:27:span", children: [
                         "\u4E3B\u9898 / \u4EA7\u54C1\u540D\u79F0",
-                        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-labelReq", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:791:42:span", children: "*" })
+                        /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { className: "cp-labelReq", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:791:42:span", children: "*" })
                       ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-labelHint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:792:27:span", children: "\u5FC5\u586B" })
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { className: "cp-labelHint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:792:27:span", children: "\u5FC5\u586B" })
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
                       Input3,
                       {
                         id: `${titleId}-topic`,
@@ -139658,12 +139707,12 @@ ${generated}`)) {
                       }
                     )
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:805:23:div", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("label", { className: "cp-label", htmlFor: `${titleId}-selling`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:806:25:label", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:807:27:span", children: "\u6838\u5FC3\u5356\u70B9" }),
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { className: "cp-labelHint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:808:27:span", children: "2\u20134 \u4E2A\u5BA2\u89C2\u5356\u70B9" })
+                  /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:805:23:div", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("label", { className: "cp-label", htmlFor: `${titleId}-selling`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:806:25:label", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:807:27:span", children: "\u6838\u5FC3\u5356\u70B9" }),
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { className: "cp-labelHint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:808:27:span", children: "2\u20134 \u4E2A\u5BA2\u89C2\u5356\u70B9" })
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
                       TextArea3,
                       {
                         id: `${titleId}-selling`,
@@ -139676,10 +139725,10 @@ ${generated}`)) {
                       }
                     )
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-fieldRow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:820:23:div", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:821:25:div", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-audience`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:822:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:822:87:span", children: "\u76EE\u6807\u4EBA\u7FA4" }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-fieldRow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:820:23:div", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:821:25:div", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-audience`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:822:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:822:87:span", children: "\u76EE\u6807\u4EBA\u7FA4" }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
                         Input3,
                         {
                           id: `${titleId}-audience`,
@@ -139693,9 +139742,9 @@ ${generated}`)) {
                         }
                       )
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:834:25:div", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-extra`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:835:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:835:84:span", children: "\u8865\u5145\u8981\u6C42" }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:834:25:div", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-extra`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:835:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:835:84:span", children: "\u8865\u5145\u8981\u6C42" }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
                         Input3,
                         {
                           id: `${titleId}-extra`,
@@ -139710,10 +139759,10 @@ ${generated}`)) {
                       )
                     ] })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-fieldRow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:848:23:div", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:849:25:div", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-product`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:850:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:850:86:span", children: "\u5173\u8054\u4EA7\u54C1" }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-fieldRow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:848:23:div", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:849:25:div", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-product`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:850:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:850:86:span", children: "\u5173\u8054\u4EA7\u54C1" }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
                         Select,
                         {
                           id: `${titleId}-product`,
@@ -139728,9 +139777,9 @@ ${generated}`)) {
                         }
                       )
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:863:25:div", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-persona`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:864:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:864:86:span", children: "\u5173\u8054\u4EBA\u8BBE" }) }),
-                      /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:863:25:div", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-persona`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:864:27:label", children: /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:864:86:span", children: "\u5173\u8054\u4EBA\u8BBE" }) }),
+                      /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
                         Select,
                         {
                           id: `${titleId}-persona`,
@@ -139746,9 +139795,9 @@ ${generated}`)) {
                       )
                     ] })
                   ] }),
-                  /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:878:23:div", children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-goal`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:879:25:label", children: /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:879:81:span", children: "\u5199\u4F5C\u76EE\u6807" }) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+                  /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-field", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:878:23:div", children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("label", { className: "cp-label", htmlFor: `${titleId}-goal`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:879:25:label", children: /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:879:81:span", children: "\u5199\u4F5C\u76EE\u6807" }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
                       Select,
                       {
                         id: `${titleId}-goal`,
@@ -139764,17 +139813,17 @@ ${generated}`)) {
                     )
                   ] })
                 ] }),
-                context?.studioStorage && (history.conflict || history.error && history.status !== "unavailable") ? /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("div", { className: "cp-notices", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:894:23:div", children: /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("p", { className: "cp-note cp-note--alert", role: "alert", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:895:25:p", children: [
+                context?.studioStorage && (history.conflict || history.error && history.status !== "unavailable") ? /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("div", { className: "cp-notices", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:894:23:div", children: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("p", { className: "cp-note cp-note--alert", role: "alert", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:895:25:p", children: [
                   "\u8349\u7A3F\u4FDD\u5B58\u72B6\u6001\uFF1A",
                   history.conflict ? "\u8349\u7A3F\u5DF2\u5728\u5176\u4ED6\u7A97\u53E3\u66F4\u65B0\uFF0C\u5F53\u524D\u9875\u9762\u4FEE\u6539\u672A\u8986\u76D6\u5B83\uFF1B\u8BF7\u5148\u4FDD\u5B58\u4E3A\u5386\u53F2\u7248\u672C\u6216\u91CD\u8F7D\u3002" : history.error
                 ] }) }) : null,
-                !connected || notice || handoffState !== "idle" ? /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-notices", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:901:23:div", children: [
-                  !connected ? /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-note", role: "note", "data-copy-adapter-reason": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:903:27:p", children: adapterReason }) : null,
-                  notice ? /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-note", role: "status", "aria-live": "polite", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:907:35:p", children: notice }) : null,
-                  handoffState !== "idle" ? /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-note", role: "status", "aria-live": "polite", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:909:27:p", children: handoffState === "sending" ? "\u6B63\u5728\u6253\u5F00\u5B98\u65B9 AI \u5BF9\u8BDD\u5E76\u5E26\u5165\u8349\u7A3F\u2026" : handoffState === "done" ? "\u5DF2\u628A\u8349\u7A3F\u5E26\u5230\u5B98\u65B9 AI \u5BF9\u8BDD\uFF1B\u662F\u5426\u53D1\u9001\u7531\u4F60\u5728\u5B98\u65B9\u8F93\u5165\u6846\u4E2D\u786E\u8BA4\u3002" : "\u672A\u80FD\u5E26\u5165 AI \u5BF9\u8BDD\uFF0C\u672C\u5730\u8349\u7A3F\u5DF2\u4FDD\u7559\uFF0C\u53EF\u7A0D\u540E\u91CD\u8BD5\u3002" }) : null
+                !connected || notice || handoffState !== "idle" ? /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-notices", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:901:23:div", children: [
+                  !connected ? /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("p", { className: "cp-note", role: "note", "data-copy-adapter-reason": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:903:27:p", children: adapterReason }) : null,
+                  notice ? /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("p", { className: "cp-note", role: "status", "aria-live": "polite", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:907:35:p", children: notice }) : null,
+                  handoffState !== "idle" ? /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("p", { className: "cp-note", role: "status", "aria-live": "polite", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:909:27:p", children: handoffState === "sending" ? "\u6B63\u5728\u6253\u5F00\u5B98\u65B9 AI \u5BF9\u8BDD\u5E76\u5E26\u5165\u8349\u7A3F\u2026" : handoffState === "done" ? "\u5DF2\u628A\u8349\u7A3F\u5E26\u5230\u5B98\u65B9 AI \u5BF9\u8BDD\uFF1B\u662F\u5426\u53D1\u9001\u7531\u4F60\u5728\u5B98\u65B9\u8F93\u5165\u6846\u4E2D\u786E\u8BA4\u3002" : "\u672A\u80FD\u5E26\u5165 AI \u5BF9\u8BDD\uFF0C\u672C\u5730\u8349\u7A3F\u5DF2\u4FDD\u7559\uFF0C\u53EF\u7A0D\u540E\u91CD\u8BD5\u3002" }) : null
                 ] }) : null,
-                /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:919:21:div", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("div", { className: "cp-primarySlot", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:920:23:div", children: /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)(
+                /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:919:21:div", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("div", { className: "cp-primarySlot", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:920:23:div", children: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(
                     Button3,
                     {
                       variant: "primary",
@@ -139783,14 +139832,14 @@ ${generated}`)) {
                       title: connected ? "\u901A\u8FC7\u5F53\u524D\u7A7A\u95F4\u7684\u5B98\u65B9 AI \u4F1A\u8BDD\u751F\u6210\u6587\u6848" : adapterReason,
                       onClick: () => void handleGenerate(),
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(Sparkles, { size: 14, "aria-hidden": "true" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:929:27:span", children: running ? "\u751F\u6210\u4E2D\u2026" : "\u7ACB\u5373\u751F\u6210" })
+                        /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(Sparkles, { size: 14, "aria-hidden": "true" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:929:27:span", children: running ? "\u751F\u6210\u4E2D\u2026" : "\u7ACB\u5373\u751F\u6210" })
                       ]
                     }
                   ) }),
-                  running || actions?.bringToConversation ? /* @__PURE__ */ (0, import_jsx_runtime224.jsxs)("div", { className: "cp-secondaryActions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:933:25:div", children: [
-                    running ? /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(Button3, { type: "button", variant: "secondary", onClick: () => abortRef.current?.abort(), children: "\u53D6\u6D88\u6267\u884C" }) : null,
-                    actions?.bringToConversation ? /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+                  running || actions?.bringToConversation ? /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)("div", { className: "cp-secondaryActions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:933:25:div", children: [
+                    running ? /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(Button3, { type: "button", variant: "secondary", onClick: () => abortRef.current?.abort(), children: "\u53D6\u6D88\u6267\u884C" }) : null,
+                    actions?.bringToConversation ? /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
                       Button3,
                       {
                         variant: "secondary",
@@ -139801,13 +139850,13 @@ ${generated}`)) {
                       }
                     ) : null
                   ] }) : null,
-                  /* @__PURE__ */ (0, import_jsx_runtime224.jsx)("p", { className: "cp-actionNote", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:951:23:p", children: "\u53EA\u6709\u5B98\u65B9\u4F1A\u8BDD\u6838\u9A8C\u5B8C\u6210\u540E\uFF0C\u7ED3\u679C\u624D\u4F1A\u56DE\u586B\u7A3F\u7EB8\uFF1B\u53D6\u6D88\u6216\u5931\u8D25\u65F6\uFF0C\u8F93\u5165\u4E0E\u73B0\u6709\u7A3F\u4EF6\u4FDD\u6301\u539F\u6837\u3002\u4E5F\u53EF\u4EE5\u53EA\u628A\u7B80\u62A5\u5E26\u5230\u5BF9\u8BDD\u4E2D\uFF0C\u7531\u4F60\u786E\u8BA4\u662F\u5426\u53D1\u9001\u3002" })
+                  /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("p", { className: "cp-actionNote", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/restored/copy-studio.tsx:951:23:p", children: "\u53EA\u6709\u5B98\u65B9\u4F1A\u8BDD\u6838\u9A8C\u5B8C\u6210\u540E\uFF0C\u7ED3\u679C\u624D\u4F1A\u56DE\u586B\u7A3F\u7EB8\uFF1B\u53D6\u6D88\u6216\u5931\u8D25\u65F6\uFF0C\u8F93\u5165\u4E0E\u73B0\u6709\u7A3F\u4EF6\u4FDD\u6301\u539F\u6837\u3002\u4E5F\u53EF\u4EE5\u53EA\u628A\u7B80\u62A5\u5E26\u5230\u5BF9\u8BDD\u4E2D\uFF0C\u7531\u4F60\u786E\u8BA4\u662F\u5426\u53D1\u9001\u3002" })
                 ] })
               ] })
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
           RestoredColumnDivider,
           {
             label: "\u62D6\u52A8\u8C03\u6574\u7B80\u62A5\u4E0E\u7A3F\u7EB8\u7684\u6BD4\u4F8B",
@@ -139819,7 +139868,7 @@ ${generated}`)) {
             minMainWidth: 440
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime224.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
           CopyTargetOutputPane,
           {
             output: output2,
@@ -139839,89 +139888,89 @@ ${generated}`)) {
 }
 
 // src/client/studios/icons.tsx
-var import_jsx_runtime225 = require("react/jsx-runtime");
+var import_jsx_runtime226 = require("react/jsx-runtime");
 var ICONS = {
-  persona: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("circle", { cx: "10", cy: "7", r: "2.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:8:7:circle" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M5 16.2c.6-2.6 2.4-3.9 5-3.9s4.4 1.3 5 3.9", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:9:7:path" })
+  persona: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("circle", { cx: "10", cy: "7", r: "2.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:8:7:circle" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M5 16.2c.6-2.6 2.4-3.9 5-3.9s4.4 1.3 5 3.9", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:9:7:path" })
   ] }),
-  product: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M4 7.2 10 4l6 3.2v5.6L10 16l-6-3.2z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:14:7:path" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M4 7.2 10 10.4l6-3.2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:15:7:path" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M10 10.4V16", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:16:7:path" })
+  product: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M4 7.2 10 4l6 3.2v5.6L10 16l-6-3.2z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:14:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M4 7.2 10 10.4l6-3.2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:15:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M10 10.4V16", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:16:7:path" })
   ] }),
-  image: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("rect", { x: "3.5", y: "4.5", width: "13", height: "11", rx: "2.4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:21:7:rect" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("circle", { cx: "7.6", cy: "8.4", r: "1.2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:22:7:circle" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M4.5 14l3.6-3.4 2.6 2.4 2-1.8 3 2.8", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:23:7:path" })
+  image: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("rect", { x: "3.5", y: "4.5", width: "13", height: "11", rx: "2.4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:21:7:rect" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("circle", { cx: "7.6", cy: "8.4", r: "1.2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:22:7:circle" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M4.5 14l3.6-3.4 2.6 2.4 2-1.8 3 2.8", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:23:7:path" })
   ] }),
-  poster: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("rect", { x: "4.5", y: "3.5", width: "11", height: "13", rx: "1.8", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:28:7:rect" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M7.2 7h5.6M7.2 10h5.6M7.2 13h3.4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:29:7:path" })
+  poster: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("rect", { x: "4.5", y: "3.5", width: "11", height: "13", rx: "1.8", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:28:7:rect" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M7.2 7h5.6M7.2 10h5.6M7.2 13h3.4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:29:7:path" })
   ] }),
-  remake: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("rect", { x: "3", y: "5", width: "9", height: "9", rx: "2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:34:7:rect" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("circle", { cx: "6.4", cy: "8.2", r: "1", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:35:7:circle" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M3.8 12.6 6.2 10.4l1.8 1.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:36:7:path" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M13 6.6h3.2l-1.3-1.3M16.2 13.4H13l1.3 1.3", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:37:7:path" })
+  remake: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("rect", { x: "3", y: "5", width: "9", height: "9", rx: "2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:34:7:rect" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("circle", { cx: "6.4", cy: "8.2", r: "1", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:35:7:circle" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M3.8 12.6 6.2 10.4l1.8 1.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:36:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M13 6.6h3.2l-1.3-1.3M16.2 13.4H13l1.3 1.3", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:37:7:path" })
   ] }),
-  detail: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("rect", { x: "3.5", y: "4", width: "13", height: "12", rx: "2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:42:7:rect" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M9.5 4v12M11.6 7.6h2.9M11.6 10h2.9M11.6 12.4h1.9", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:43:7:path" })
+  detail: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("rect", { x: "3.5", y: "4", width: "13", height: "12", rx: "2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:42:7:rect" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M9.5 4v12M11.6 7.6h2.9M11.6 10h2.9M11.6 12.4h1.9", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:43:7:path" })
   ] }),
-  position: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("circle", { cx: "10", cy: "10", r: "5.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:48:7:circle" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("circle", { cx: "10", cy: "10", r: "1.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:49:7:circle" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M10 2.8v2.4M10 14.8v2.4M2.8 10h2.4M14.8 10h2.4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:50:7:path" })
+  position: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("circle", { cx: "10", cy: "10", r: "5.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:48:7:circle" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("circle", { cx: "10", cy: "10", r: "1.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:49:7:circle" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M10 2.8v2.4M10 14.8v2.4M2.8 10h2.4M14.8 10h2.4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:50:7:path" })
   ] }),
-  titles: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M3.8 6.2h7.4M7.5 6.2v8", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:55:7:path" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M14.7 4.6l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:56:7:path" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M12.8 14.8h4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:57:7:path" })
+  titles: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M3.8 6.2h7.4M7.5 6.2v8", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:55:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M14.7 4.6l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:56:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M12.8 14.8h4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:57:7:path" })
   ] }),
-  video: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("rect", { x: "3.5", y: "5", width: "13", height: "10", rx: "2.2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:62:7:rect" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M8.5 8l4 2-4 2z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:63:7:path" })
+  video: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("rect", { x: "3.5", y: "5", width: "13", height: "10", rx: "2.2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:62:7:rect" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M8.5 8l4 2-4 2z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:63:7:path" })
   ] }),
-  live: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("circle", { cx: "10", cy: "10", r: "2.1", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:68:7:circle" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M6.5 6.5a5 5 0 0 0 0 7M13.5 6.5a5 5 0 0 1 0 7", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:69:7:path" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M4.2 4.2a8.2 8.2 0 0 0 0 11.6M15.8 4.2a8.2 8.2 0 0 1 0 11.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:70:7:path" })
+  live: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("circle", { cx: "10", cy: "10", r: "2.1", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:68:7:circle" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M6.5 6.5a5 5 0 0 0 0 7M13.5 6.5a5 5 0 0 1 0 7", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:69:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M4.2 4.2a8.2 8.2 0 0 0 0 11.6M15.8 4.2a8.2 8.2 0 0 1 0 11.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:70:7:path" })
   ] }),
-  xiaohongshu: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("rect", { x: "4", y: "3.5", width: "12", height: "13", rx: "2.4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:75:7:rect" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M7 7.4h6M7 10.4h6M7 13.4h4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:76:7:path" })
+  xiaohongshu: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("rect", { x: "4", y: "3.5", width: "12", height: "13", rx: "2.4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:75:7:rect" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M7 7.4h6M7 10.4h6M7 13.4h4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:76:7:path" })
   ] }),
-  wechat: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("rect", { x: "4", y: "3.5", width: "12", height: "13", rx: "2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:81:7:rect" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M7.2 7.4h5.6M7.2 10.4h5.6M7.2 13.4h3.4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:82:7:path" })
+  wechat: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("rect", { x: "4", y: "3.5", width: "12", height: "13", rx: "2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:81:7:rect" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M7.2 7.4h5.6M7.2 10.4h5.6M7.2 13.4h3.4", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:82:7:path" })
   ] }),
-  moments: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M4 6.2c0-1 .8-1.8 1.8-1.8h8.4c1 0 1.8.8 1.8 1.8v5c0 1-.8 1.8-1.8 1.8H9l-3.2 2.6v-2.6h-.2C4.7 13 4 12.2 4 11.2z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:87:7:path" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("circle", { cx: "7.6", cy: "9.1", r: ".9", fill: "currentColor", stroke: "none", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:88:7:circle" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("circle", { cx: "10", cy: "9.1", r: ".9", fill: "currentColor", stroke: "none", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:89:7:circle" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("circle", { cx: "12.4", cy: "9.1", r: ".9", fill: "currentColor", stroke: "none", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:90:7:circle" })
+  moments: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M4 6.2c0-1 .8-1.8 1.8-1.8h8.4c1 0 1.8.8 1.8 1.8v5c0 1-.8 1.8-1.8 1.8H9l-3.2 2.6v-2.6h-.2C4.7 13 4 12.2 4 11.2z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:87:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("circle", { cx: "7.6", cy: "9.1", r: ".9", fill: "currentColor", stroke: "none", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:88:7:circle" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("circle", { cx: "10", cy: "9.1", r: ".9", fill: "currentColor", stroke: "none", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:89:7:circle" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("circle", { cx: "12.4", cy: "9.1", r: ".9", fill: "currentColor", stroke: "none", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:90:7:circle" })
   ] }),
-  copy: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M4.5 5.5h11M4.5 9h8M4.5 12.5h5.5", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:95:7:path" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M12.6 12.2l3.2 0-.6 3.2-2.6-3.2z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:96:7:path" })
+  copy: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M4.5 5.5h11M4.5 9h8M4.5 12.5h5.5", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:95:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M12.6 12.2l3.2 0-.6 3.2-2.6-3.2z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:96:7:path" })
   ] }),
-  voice: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("rect", { x: "8", y: "3.5", width: "4", height: "7", rx: "2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:101:7:rect" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M5.5 9.5a4.5 4.5 0 0 0 9 0M10 14v2.5M7.5 16.5h5", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:102:7:path" })
+  voice: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("rect", { x: "8", y: "3.5", width: "4", height: "7", rx: "2", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:101:7:rect" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M5.5 9.5a4.5 4.5 0 0 0 9 0M10 14v2.5M7.5 16.5h5", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:102:7:path" })
   ] }),
-  avatar: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("circle", { cx: "9.4", cy: "7.2", r: "2.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:107:7:circle" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M4.4 16.2c.6-2.6 2.4-3.9 5-3.9s4.4 1.3 5 3.9", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:108:7:path" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("circle", { cx: "15.2", cy: "5.4", r: "1", fill: "currentColor", stroke: "none", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:109:7:circle" })
+  avatar: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("circle", { cx: "9.4", cy: "7.2", r: "2.6", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:107:7:circle" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M4.4 16.2c.6-2.6 2.4-3.9 5-3.9s4.4 1.3 5 3.9", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:108:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("circle", { cx: "15.2", cy: "5.4", r: "1", fill: "currentColor", stroke: "none", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:109:7:circle" })
   ] }),
-  materials: /* @__PURE__ */ (0, import_jsx_runtime225.jsxs)(import_jsx_runtime225.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M3.5 6.2c0-.8.6-1.4 1.4-1.4h3l1.4 1.6h5.8c.8 0 1.4.6 1.4 1.4v6.2c0 .8-.6 1.4-1.4 1.4H4.9c-.8 0-1.4-.6-1.4-1.4z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:114:7:path" }),
-    /* @__PURE__ */ (0, import_jsx_runtime225.jsx)("path", { d: "M6.4 11.4l2-1.8 1.8 1.6 1.4-1.2 2 1.8", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:115:7:path" })
+  materials: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M3.5 6.2c0-.8.6-1.4 1.4-1.4h3l1.4 1.6h5.8c.8 0 1.4.6 1.4 1.4v6.2c0 .8-.6 1.4-1.4 1.4H4.9c-.8 0-1.4-.6-1.4-1.4z", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:114:7:path" }),
+    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("path", { d: "M6.4 11.4l2-1.8 1.8 1.6 1.4-1.2 2 1.8", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/icons.tsx:115:7:path" })
   ] })
 };
 function StudioIcon({ name: name2, size = 20 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime225.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(
     "svg",
     {
       className: "no996-studio__glyph",
@@ -139943,14 +139992,14 @@ function StudioIcon({ name: name2, size = 20 }) {
 }
 
 // src/client/studios/StudioHost.tsx
-var import_jsx_runtime226 = require("react/jsx-runtime");
+var import_jsx_runtime227 = require("react/jsx-runtime");
 function StudioDirectory({ actions, injectStyle = true }) {
   useStudioStyle(injectStyle);
-  const titleId = (0, import_react146.useId)();
+  const titleId = (0, import_react147.useId)();
   const ready = STUDIO_NAV_PAGES.filter((page) => page.status === "ready");
   const planned = STUDIO_NAV_PAGES.filter((page) => page.status === "planned");
   const groups = [...STUDIO_GROUPS].sort((a, b) => a.order - b.order);
-  return /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime227.jsxs)(
     "section",
     {
       className: "no996-studio no996-studio__directory",
@@ -139961,21 +140010,21 @@ function StudioDirectory({ actions, injectStyle = true }) {
       "aria-labelledby": titleId,
       "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:43:5:section",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)("header", { className: "no996-studio__head", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:51:7:header", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)("div", { className: "no996-studio__headMain", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:52:9:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("span", { className: "no996-studio__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:53:11:span", children: /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(StudioIcon, { name: "titles", size: 22 }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)("div", { className: "no996-studio__headText", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:56:11:div", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("span", { className: "no996-studio__eyebrow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:57:13:span", children: "\u521B\u4F5C\u5DE5\u5177" }),
-              /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("h1", { className: "no996-studio__title", id: titleId, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:58:13:h1", children: "\u521B\u4F5C\u9875" }),
-              /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("p", { className: "no996-studio__sub", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:61:13:p", children: planned.length === 0 ? `\u5171 ${STUDIO_NAV_PAGES.length} \u4E2A\u521B\u4F5C\u9875\uFF0C\u5747\u5DF2\u88C5\u914D\u672C\u5730\u8349\u7A3F\uFF1B\u672A\u8FDE\u63A5\u771F\u5B9E\u6267\u884C\u65F6\u53EA\u505A\u672C\u5730\u8F93\u5165\u4E0E\u5B98\u65B9\u5BF9\u8BDD\u4EA4\u63A5\uFF0C\u4E0D\u4F1A\u4F2A\u9020\u7ED3\u679C\u3001\u767B\u5F55\u3001\u4FDD\u5B58\u6B63\u5F0F\u6570\u636E\u6216\u53D1\u5E03\u5185\u5BB9\u3002` : `\u5171 ${STUDIO_NAV_PAGES.length} \u4E2A\u521B\u4F5C\u9875\uFF1A${ready.length} \u4E2A\u5DF2\u53EF\u7528\uFF0C${planned.length} \u4E2A\u4E3A\u5360\u4F4D\u3002\u6240\u6709\u9875\u9762\u90FD\u4E0D\u4F1A\u76F4\u63A5\u8C03\u7528\u6A21\u578B\u3001\u767B\u5F55\u3001\u4FDD\u5B58\u6B63\u5F0F\u6570\u636E\u6216\u53D1\u5E03\u5185\u5BB9\u3002` })
+        /* @__PURE__ */ (0, import_jsx_runtime227.jsxs)("header", { className: "no996-studio__head", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:51:7:header", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime227.jsxs)("div", { className: "no996-studio__headMain", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:52:9:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("span", { className: "no996-studio__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:53:11:span", children: /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(StudioIcon, { name: "titles", size: 22 }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime227.jsxs)("div", { className: "no996-studio__headText", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:56:11:div", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("span", { className: "no996-studio__eyebrow", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:57:13:span", children: "\u521B\u4F5C\u5DE5\u5177" }),
+              /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("h1", { className: "no996-studio__title", id: titleId, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:58:13:h1", children: "\u521B\u4F5C\u9875" }),
+              /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("p", { className: "no996-studio__sub", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:61:13:p", children: planned.length === 0 ? `\u5171 ${STUDIO_NAV_PAGES.length} \u4E2A\u521B\u4F5C\u9875\uFF0C\u5747\u5DF2\u88C5\u914D\u672C\u5730\u8349\u7A3F\uFF1B\u672A\u8FDE\u63A5\u771F\u5B9E\u6267\u884C\u65F6\u53EA\u505A\u672C\u5730\u8F93\u5165\u4E0E\u5B98\u65B9\u5BF9\u8BDD\u4EA4\u63A5\uFF0C\u4E0D\u4F1A\u4F2A\u9020\u7ED3\u679C\u3001\u767B\u5F55\u3001\u4FDD\u5B58\u6B63\u5F0F\u6570\u636E\u6216\u53D1\u5E03\u5185\u5BB9\u3002` : `\u5171 ${STUDIO_NAV_PAGES.length} \u4E2A\u521B\u4F5C\u9875\uFF1A${ready.length} \u4E2A\u5DF2\u53EF\u7528\uFF0C${planned.length} \u4E2A\u4E3A\u5360\u4F4D\u3002\u6240\u6709\u9875\u9762\u90FD\u4E0D\u4F1A\u76F4\u63A5\u8C03\u7528\u6A21\u578B\u3001\u767B\u5F55\u3001\u4FDD\u5B58\u6B63\u5F0F\u6570\u636E\u6216\u53D1\u5E03\u5185\u5BB9\u3002` })
             ] })
           ] }),
-          actions?.onBack ? /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("div", { className: "no996-studio__headSide", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:69:11:div", children: /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(Pressable3, { className: "no996-studio__back", "data-studio-back": "", onClick: actions.onBack, children: "\u8FD4\u56DE" }) }) : null
+          actions?.onBack ? /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("div", { className: "no996-studio__headSide", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:69:11:div", children: /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(Pressable3, { className: "no996-studio__back", "data-studio-back": "", onClick: actions.onBack, children: "\u8FD4\u56DE" }) }) : null
         ] }),
         groups.map((group) => {
           const entries = STUDIO_NAV_PAGES.filter((page) => page.group === group.id);
           if (entries.length === 0) return null;
-          return /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(
+          return /* @__PURE__ */ (0, import_jsx_runtime227.jsxs)(
             "section",
             {
               className: "no996-studio__group",
@@ -139983,17 +140032,17 @@ function StudioDirectory({ actions, injectStyle = true }) {
               "aria-label": group.label,
               "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:81:11:section",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("h2", { className: "no996-studio__groupTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:87:13:h2", children: group.label }),
-                /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("ul", { className: "no996-studio__pageList", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:88:13:ul", children: entries.map((page) => {
-                  const content = /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)(import_jsx_runtime226.Fragment, { children: [
-                    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("span", { className: "no996-studio__pageEntryIcon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:92:21:span", children: /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(StudioIcon, { name: page.icon, size: 18 }) }),
-                    /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)("span", { className: "no996-studio__pageEntryText", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:95:21:span", children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("span", { className: "no996-studio__pageEntryTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:96:23:span", children: page.label }),
-                      /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("span", { className: "no996-studio__pageEntrySummary", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:97:23:span", children: page.summary })
+                /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("h2", { className: "no996-studio__groupTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:87:13:h2", children: group.label }),
+                /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("ul", { className: "no996-studio__pageList", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:88:13:ul", children: entries.map((page) => {
+                  const content = /* @__PURE__ */ (0, import_jsx_runtime227.jsxs)(import_jsx_runtime227.Fragment, { children: [
+                    /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("span", { className: "no996-studio__pageEntryIcon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:92:21:span", children: /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(StudioIcon, { name: page.icon, size: 18 }) }),
+                    /* @__PURE__ */ (0, import_jsx_runtime227.jsxs)("span", { className: "no996-studio__pageEntryText", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:95:21:span", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("span", { className: "no996-studio__pageEntryTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:96:23:span", children: page.label }),
+                      /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("span", { className: "no996-studio__pageEntrySummary", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:97:23:span", children: page.summary })
                     ] }),
-                    /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("span", { className: `no996-studio__entryBadge is-${page.status}`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:99:21:span", children: page.status === "ready" ? "\u5DF2\u53EF\u7528" : "\u5360\u4F4D" })
+                    /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("span", { className: `no996-studio__entryBadge is-${page.status}`, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:99:21:span", children: page.status === "ready" ? "\u5DF2\u53EF\u7528" : "\u5360\u4F4D" })
                   ] });
-                  return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("li", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:105:19:li", children: actions?.onSelectPage ? /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("li", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:105:19:li", children: actions?.onSelectPage ? /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(
                     Pressable3,
                     {
                       className: "no996-studio__pageEntry",
@@ -140002,7 +140051,7 @@ function StudioDirectory({ actions, injectStyle = true }) {
                       onClick: () => actions.onSelectPage?.(page.pageId),
                       children: content
                     }
-                  ) : /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(
+                  ) : /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(
                     "div",
                     {
                       className: "no996-studio__pageEntry",
@@ -140018,7 +140067,7 @@ function StudioDirectory({ actions, injectStyle = true }) {
             group.id
           );
         }),
-        /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("p", { className: "no996-studio__directoryFoot", "data-studio-directory-foot": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:132:7:p", children: planned.length === 0 ? `\u5168\u90E8 ${STUDIO_NAV_PAGES.length} \u4E2A\u521B\u4F5C\u9875\u5DF2\u88C5\u914D\uFF1A${ready.map((page) => page.label).join("\u3001")}\u3002\u6240\u6709\u9875\u9762\u53EA\u4FDD\u5B58\u672C\u5730\u5185\u5B58\u8349\u7A3F\uFF0C\u4E0D\u81EA\u52A8\u751F\u6210\u3001\u63D0\u4EA4\u6216\u53D1\u5E03\u3002` : `\u5DF2\u53EF\u7528\uFF1A${ready.map((page) => page.label).join("\u3001")}\u3002\u5176\u4F59 ${planned.length} \u9875\u53EA\u4FDD\u7559\u5165\u53E3\u4E0E\u5360\u4F4D\u8BF4\u660E\uFF0C\u5C1A\u672A\u5B9E\u73B0\u4E1A\u52A1\u4EA4\u4E92\u3002` })
+        /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("p", { className: "no996-studio__directoryFoot", "data-studio-directory-foot": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:132:7:p", children: planned.length === 0 ? `\u5168\u90E8 ${STUDIO_NAV_PAGES.length} \u4E2A\u521B\u4F5C\u9875\u5DF2\u88C5\u914D\uFF1A${ready.map((page) => page.label).join("\u3001")}\u3002\u6240\u6709\u9875\u9762\u53EA\u4FDD\u5B58\u672C\u5730\u5185\u5B58\u8349\u7A3F\uFF0C\u4E0D\u81EA\u52A8\u751F\u6210\u3001\u63D0\u4EA4\u6216\u53D1\u5E03\u3002` : `\u5DF2\u53EF\u7528\uFF1A${ready.map((page) => page.label).join("\u3001")}\u3002\u5176\u4F59 ${planned.length} \u9875\u53EA\u4FDD\u7559\u5165\u53E3\u4E0E\u5360\u4F4D\u8BF4\u660E\uFF0C\u5C1A\u672A\u5B9E\u73B0\u4E1A\u52A1\u4EA4\u4E92\u3002` })
       ]
     }
   );
@@ -140029,8 +140078,8 @@ function StudioMissing({
   injectStyle = true
 }) {
   useStudioStyle(injectStyle);
-  const titleId = (0, import_react146.useId)();
-  return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(
+  const titleId = (0, import_react147.useId)();
+  return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(
     "section",
     {
       className: "no996-studio",
@@ -140038,95 +140087,95 @@ function StudioMissing({
       "data-studio-missing": "",
       "aria-labelledby": titleId,
       "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:153:5:section",
-      children: /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)("div", { className: "no996-studio__missing", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:159:7:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("span", { className: "no996-studio__placeholderBadge", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:160:9:span", children: "\u672A\u627E\u5230\u521B\u4F5C\u9875" }),
-        /* @__PURE__ */ (0, import_jsx_runtime226.jsxs)("h1", { className: "no996-studio__title", id: titleId, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:161:9:h1", children: [
+      children: /* @__PURE__ */ (0, import_jsx_runtime227.jsxs)("div", { className: "no996-studio__missing", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:159:7:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("span", { className: "no996-studio__placeholderBadge", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:160:9:span", children: "\u672A\u627E\u5230\u521B\u4F5C\u9875" }),
+        /* @__PURE__ */ (0, import_jsx_runtime227.jsxs)("h1", { className: "no996-studio__title", id: titleId, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:161:9:h1", children: [
           "\u6CA1\u6709\u540D\u4E3A\u300C",
           rawId,
           "\u300D\u7684\u521B\u4F5C\u9875"
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime226.jsx)("p", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:164:9:p", children: "\u8BF7\u4ECE\u521B\u4F5C\u9875\u6E05\u5355\u9009\u62E9\u5DF2\u767B\u8BB0\u7684\u9875\u9762\uFF1B\u672C\u9875\u4E0D\u4F1A\u52A0\u8F7D\u6216\u4F2A\u9020\u4EFB\u4F55\u5185\u5BB9\u3002" }),
-        actions?.onBack ? /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(Pressable3, { className: "no996-studio__btn no996-studio__btn--small", "data-studio-back": "", onClick: actions.onBack, children: "\u8FD4\u56DE" }) : null
+        /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("p", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioHost.tsx:164:9:p", children: "\u8BF7\u4ECE\u521B\u4F5C\u9875\u6E05\u5355\u9009\u62E9\u5DF2\u767B\u8BB0\u7684\u9875\u9762\uFF1B\u672C\u9875\u4E0D\u4F1A\u52A0\u8F7D\u6216\u4F2A\u9020\u4EFB\u4F55\u5185\u5BB9\u3002" }),
+        actions?.onBack ? /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(Pressable3, { className: "no996-studio__btn no996-studio__btn--small", "data-studio-back": "", onClick: actions.onBack, children: "\u8FD4\u56DE" }) : null
       ] })
     }
   );
 }
 function StudioHost({ pageId, context, actions, injectStyle = true, aiAssistant, runSnapshot }) {
   if (pageId === null) {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(StudioDirectory, { actions, injectStyle });
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(StudioDirectory, { actions, injectStyle });
   }
   const page = findStudioPage(String(pageId));
   if (!page) {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(StudioMissing, { rawId: String(pageId), actions, injectStyle });
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(StudioMissing, { rawId: String(pageId), actions, injectStyle });
   }
   const restoredScopeKey = `${page.pageId}:${context?.spaceId ?? ""}:${context?.projectId ?? ""}:${context?.documentId ?? ""}`;
   if (page.pageId === "titles") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredTitlesStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredTitlesStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "moments") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredMomentsStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredMomentsStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "voice") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredVoiceStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredVoiceStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "digital-human") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredDigitalHumanStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredDigitalHumanStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "extension") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredExtensionStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredExtensionStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "persona") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredPersonaStudio, { context, actions, injectStyle, aiAssistant }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredPersonaStudio, { context, actions, injectStyle, aiAssistant }, restoredScopeKey);
   }
   if (page.pageId === "product-hub") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredProductHubStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredProductHubStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "position") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredProductHubStudio, { context, actions, injectStyle }, `${restoredScopeKey}:merged`);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredProductHubStudio, { context, actions, injectStyle }, `${restoredScopeKey}:merged`);
   }
   if (page.pageId === "product-images") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredProductImagesStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredProductImagesStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "posters") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredPostersStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredPostersStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "poster-remake") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredPosterRemakeStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredPosterRemakeStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "detail-page") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredDetailPageStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredDetailPageStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "video-script") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredVideoScriptStudio, { context, actions, injectStyle, runSnapshot }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredVideoScriptStudio, { context, actions, injectStyle, runSnapshot }, restoredScopeKey);
   }
   if (page.pageId === "live-script") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredLiveScriptStudio, { context, actions, injectStyle, runSnapshot }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredLiveScriptStudio, { context, actions, injectStyle, runSnapshot }, restoredScopeKey);
   }
   if (page.pageId === "xiaohongshu") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredXiaohongshuStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredXiaohongshuStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "wechat-article") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredWechatStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredWechatStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
   if (page.pageId === "copy") {
-    return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(RestoredCopyStudio, { context, actions, injectStyle }, restoredScopeKey);
+    return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(RestoredCopyStudio, { context, actions, injectStyle }, restoredScopeKey);
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime226.jsx)(StudioMissing, { rawId: page.pageId, actions, injectStyle });
+  return /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(StudioMissing, { rawId: page.pageId, actions, injectStyle });
 }
 
 // src/client/studio-main.tsx
-var import_react150 = require("react");
+var import_react151 = require("react");
 
 // src/client/studio-persona-assistant.tsx
-var import_react147 = require("react");
-var import_jsx_runtime227 = require("react/jsx-runtime");
+var import_react148 = require("react");
+var import_jsx_runtime228 = require("react/jsx-runtime");
 function PersonaAssistantHost({ bridge }) {
-  const run = (0, import_react147.useSyncExternalStore)(bridge.subscribe, bridge.getSnapshot, bridge.getSnapshot);
-  const [opening, setOpening] = (0, import_react147.useState)(false);
-  const [error63, setError] = (0, import_react147.useState)("");
-  const conversation = (0, import_react147.useRef)(null);
-  const pending4 = (0, import_react147.useRef)(null);
-  (0, import_react147.useEffect)(() => () => {
+  const run = (0, import_react148.useSyncExternalStore)(bridge.subscribe, bridge.getSnapshot, bridge.getSnapshot);
+  const [opening, setOpening] = (0, import_react148.useState)(false);
+  const [error63, setError] = (0, import_react148.useState)("");
+  const conversation = (0, import_react148.useRef)(null);
+  const pending4 = (0, import_react148.useRef)(null);
+  (0, import_react148.useEffect)(() => () => {
     pending4.current?.abort();
   }, [bridge]);
   async function open2() {
@@ -140153,8 +140202,8 @@ function PersonaAssistantHost({ bridge }) {
       setOpening(false);
     }
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime227.jsxs)(import_jsx_runtime227.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime227.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)(import_jsx_runtime228.Fragment, { children: [
+    /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(
       Button3,
       {
         variant: "secondary",
@@ -140165,12 +140214,12 @@ function PersonaAssistantHost({ bridge }) {
         children: opening ? "\u6253\u5F00\u4E2D\u2026" : "AI \u5BF9\u8BDD"
       }
     ),
-    error63 && /* @__PURE__ */ (0, import_jsx_runtime227.jsx)("span", { role: "alert", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-persona-assistant.tsx:44:15:span", children: error63 })
+    error63 && /* @__PURE__ */ (0, import_jsx_runtime228.jsx)("span", { role: "alert", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-persona-assistant.tsx:44:15:span", children: error63 })
   ] });
 }
 
 // src/client/studios/StudioRunStatusBar.tsx
-var import_react148 = require("react");
+var import_react149 = require("react");
 
 // src/client/studios/studio-run-recovery.ts
 function pickStudioRunRecovery(runs, livePhase, options = {}) {
@@ -140199,7 +140248,7 @@ function pickStudioRunRecovery(runs, livePhase, options = {}) {
 }
 
 // src/client/studios/StudioRunStatusBar.tsx
-var import_jsx_runtime228 = require("react/jsx-runtime");
+var import_jsx_runtime229 = require("react/jsx-runtime");
 function formatElapsed(ms) {
   const totalSec = Math.max(0, Math.floor(ms / 1e3));
   const min = Math.floor(totalSec / 60);
@@ -140233,24 +140282,24 @@ function stepSourceLabel(source) {
   }
 }
 function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
-  const [snap, setSnap] = (0, import_react148.useState)(() => bridge.getSnapshot());
-  const [now, setNow] = (0, import_react148.useState)(() => Date.now());
-  const [recovery, setRecovery] = (0, import_react148.useState)(null);
-  const [dismissedRunId, setDismissedRunId] = (0, import_react148.useState)(null);
-  const [inspection, setInspection] = (0, import_react148.useState)(null);
-  const [inspectNonce, setInspectNonce] = (0, import_react148.useState)(0);
-  const [stepsOpen, setStepsOpen] = (0, import_react148.useState)(false);
-  (0, import_react148.useEffect)(() => {
+  const [snap, setSnap] = (0, import_react149.useState)(() => bridge.getSnapshot());
+  const [now, setNow] = (0, import_react149.useState)(() => Date.now());
+  const [recovery, setRecovery] = (0, import_react149.useState)(null);
+  const [dismissedRunId, setDismissedRunId] = (0, import_react149.useState)(null);
+  const [inspection, setInspection] = (0, import_react149.useState)(null);
+  const [inspectNonce, setInspectNonce] = (0, import_react149.useState)(0);
+  const [stepsOpen, setStepsOpen] = (0, import_react149.useState)(false);
+  (0, import_react149.useEffect)(() => {
     setSnap(bridge.getSnapshot());
     return bridge.subscribe(() => setSnap(bridge.getSnapshot()));
   }, [bridge]);
-  (0, import_react148.useEffect)(() => {
+  (0, import_react149.useEffect)(() => {
     if (snap.phase !== "running") return void 0;
     setNow(Date.now());
     const timer = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(timer);
   }, [snap.phase, snap.startedAt]);
-  (0, import_react148.useEffect)(() => {
+  (0, import_react149.useEffect)(() => {
     if (!storage || !pageId) {
       setRecovery(null);
       return void 0;
@@ -140272,7 +140321,7 @@ function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
       active = false;
     };
   }, [storage, pageId, projectId]);
-  (0, import_react148.useEffect)(() => {
+  (0, import_react149.useEffect)(() => {
     if (snap.phase !== "idle" || !recovery?.sessionId || recovery.unstored || dismissedRunId === recovery.runId) {
       setInspection(null);
       return void 0;
@@ -140307,7 +140356,7 @@ function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
     const checkedTime = checked2 ? new Date(checked2.checkedAt).toLocaleTimeString("zh-CN", { hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
     const cursorText = checked2 && checked2.cursor !== null ? `\uFF0C\u6E38\u6807 ${checked2.cursor}` : "";
     const inspectionText = !recovery.sessionId ? "\u6CA1\u6709\u53EF\u67E5\u8BE2\u7684\u539F\u4F1A\u8BDD\u3002" : !checked2 ? "\u6B63\u5728\u6838\u5BF9\u5B98\u65B9\u4F1A\u8BDD\u5F53\u524D\u72B6\u6001\u2026" : !checked2.reachable ? `\u6682\u65F6\u65E0\u6CD5\u6838\u5BF9\u5B98\u65B9\u4F1A\u8BDD\u72B6\u6001${checked2.message ? `\uFF1A${checked2.message}` : "\u3002"}` : checked2.running ? `\u5DF2\u6838\u5BF9\uFF1A\u5B98\u65B9\u4F1A\u8BDD\u5F53\u524D\u4ECD\u5728\u8FD0\u884C\uFF08\u81EA\u52A8\u53EA\u8BFB\u6838\u5BF9\uFF0C\u6700\u8FD1 ${checkedTime}${cursorText}\uFF09\u3002` : checked2.waitingInput ? `\u5DF2\u6838\u5BF9\uFF1A\u5B98\u65B9\u4F1A\u8BDD\u6B63\u5728\u7B49\u5F85\u4F60\u786E\u8BA4\u6216\u8865\u5145\uFF08\u6700\u8FD1 ${checkedTime}${cursorText}\uFF09\uFF1B\u8BF7\u6253\u5F00\u539F\u4F1A\u8BDD\u5904\u7406\uFF0C\u5237\u65B0\u4E0D\u4F1A\u81EA\u52A8\u56DE\u586B\u3002` : `\u5DF2\u6838\u5BF9\uFF1A\u5B98\u65B9\u4F1A\u8BDD\u5F53\u524D\u672A\u5728\u8FD0\u884C${checked2.active ? "\uFF08\u4F1A\u8BDD\u4ECD\u4FDD\u7559\uFF09" : ""}\uFF08\u6700\u8FD1 ${checkedTime}${cursorText}\uFF09\uFF0C\u53EF\u80FD\u5DF2\u5B8C\u6210\u3001\u5931\u8D25\u6216\u7B49\u5F85\u5904\u7406\uFF1B\u5237\u65B0\u4E0D\u4F1A\u81EA\u52A8\u56DE\u586B\uFF0C\u8BF7\u6253\u5F00\u539F\u4F1A\u8BDD\u6838\u9A8C\u3002`;
-    return /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)(
       "div",
       {
         className: "no996-runBar is-processing",
@@ -140317,26 +140366,26 @@ function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
         "aria-live": "polite",
         "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:152:7:div",
         children: [
-          /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)("div", { className: "no996-runBar__main", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:159:9:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime228.jsx)("span", { className: "no996-runBar__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:160:11:span", children: /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(CircleAlert, { size: 14 }) }),
-            /* @__PURE__ */ (0, import_jsx_runtime228.jsx)("span", { className: "no996-runBar__text", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:163:11:span", children: isActiveRun ? /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)(import_jsx_runtime228.Fragment, { children: [
+          /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)("div", { className: "no996-runBar__main", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:159:9:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime229.jsx)("span", { className: "no996-runBar__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:160:11:span", children: /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(CircleAlert, { size: 14 }) }),
+            /* @__PURE__ */ (0, import_jsx_runtime229.jsx)("span", { className: "no996-runBar__text", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:163:11:span", children: isActiveRun ? /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)(import_jsx_runtime229.Fragment, { children: [
               "\u4E0A\u6B21\u4E1A\u52A1\u8BB0\u5F55\uFF1A",
               statusLabel,
               "\u3002\u5237\u65B0\u4E0D\u4F1A\u91CD\u53D1\u4EFB\u52A1\uFF1B\u5B98\u65B9\u4F1A\u8BDD\u53EF\u80FD\u5DF2\u7EE7\u7EED\u6216\u7ED3\u675F\uFF0C\u8BF7\u6253\u5F00\u6838\u5BF9\u5B9E\u9645\u8FDB\u5EA6\u3002",
               recovery.message ? ` ${recovery.message}` : "",
-              /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)("span", { "data-run-recovery-inspection": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:168:17:span", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)("span", { "data-run-recovery-inspection": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:168:17:span", children: [
                 " ",
                 inspectionText
               ] })
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)(import_jsx_runtime228.Fragment, { children: [
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)(import_jsx_runtime229.Fragment, { children: [
               "\u4E0A\u6B21\u8FD0\u884C\u8BB0\u5F55\uFF1A",
               statusLabel,
               "\uFF0C\u4F46\u8FD9\u6B21\u7ED3\u679C\u5C1A\u672A\u4FDD\u5B58\u4E3A\u4E1A\u52A1\u8349\u7A3F\u6216\u5386\u53F2\u7248\u672C\u3002\u5237\u65B0\u4E0D\u4F1A\u56DE\u586B\u7ED3\u679C\uFF0C\u8BF7\u6253\u5F00\u539F\u4F1A\u8BDD\u67E5\u770B\u5F53\u65F6\u5185\u5BB9\u3002",
               recovery.message ? ` ${recovery.message}` : ""
             ] }) })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)("div", { className: "no996-runBar__actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:178:9:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)("div", { className: "no996-runBar__actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:178:9:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)(
               Pressable3,
               {
                 className: "no996-runBar__btn",
@@ -140346,12 +140395,12 @@ function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
                   if (recovery.sessionId) bridge.openSession(recovery.sessionId, "\u4E0A\u6B21\u8FD0\u884C\u4F1A\u8BDD");
                 },
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(PanelRightOpen, { size: 13, "aria-hidden": "true" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime228.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:188:13:span", children: recovery.sessionId ? "\u67E5\u770B\u4E0A\u6B21\u4F1A\u8BDD" : "\u6682\u65E0\u4F1A\u8BDD" })
+                  /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(PanelRightOpen, { size: 13, "aria-hidden": "true" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime229.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:188:13:span", children: recovery.sessionId ? "\u67E5\u770B\u4E0A\u6B21\u4F1A\u8BDD" : "\u6682\u65E0\u4F1A\u8BDD" })
                 ]
               }
             ),
-            recovery.sessionId && isActiveRun ? /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(
+            recovery.sessionId && isActiveRun ? /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(
               Pressable3,
               {
                 className: "no996-runBar__btn",
@@ -140360,13 +140409,13 @@ function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
                 children: "\u91CD\u65B0\u6838\u5BF9"
               }
             ) : null,
-            /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(
               Pressable3,
               {
                 className: "no996-runBar__cancel",
                 "aria-label": "\u5173\u95ED\u6062\u590D\u63D0\u793A",
                 onClick: () => setDismissedRunId(recovery.runId),
-                children: /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(X, { size: 13, "aria-hidden": "true" })
+                children: /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(X, { size: 13, "aria-hidden": "true" })
               }
             )
           ] })
@@ -140375,7 +140424,7 @@ function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
     );
   }
   const elapsedMs = snap.startedAt ? (snap.phase === "running" ? now : snap.finishedAt ?? now) - snap.startedAt : 0;
-  return /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)(
     "div",
     {
       className: `no996-runBar is-${snap.phase}`,
@@ -140386,21 +140435,21 @@ function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
       style: { flexDirection: "column", alignItems: "stretch" },
       "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:216:5:div",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", minWidth: 0 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:224:7:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)("div", { className: "no996-runBar__main", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:225:9:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)("span", { className: "no996-runBar__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:226:11:span", children: [
-              snap.phase === "running" ? /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(LoaderCircle, { size: 14, className: "no996-runBar__spin" }) : null,
-              snap.phase === "completed" ? /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(CircleCheck, { size: 14 }) : null,
-              snap.phase === "failed" || snap.phase === "cancelled" || snap.phase === "processing" ? /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(CircleAlert, { size: 14 }) : null
+        /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)("div", { style: { display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", minWidth: 0 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:224:7:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)("div", { className: "no996-runBar__main", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:225:9:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)("span", { className: "no996-runBar__icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:226:11:span", children: [
+              snap.phase === "running" ? /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(LoaderCircle, { size: 14, className: "no996-runBar__spin" }) : null,
+              snap.phase === "completed" ? /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(CircleCheck, { size: 14 }) : null,
+              snap.phase === "failed" || snap.phase === "cancelled" || snap.phase === "processing" ? /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(CircleAlert, { size: 14 }) : null
             ] }),
-            /* @__PURE__ */ (0, import_jsx_runtime228.jsx)("span", { className: "no996-runBar__text", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:231:11:span", children: snap.message || `\u6B63\u5728\u6309\u300C${snap.presetLabel}\u300D\u6267\u884C\u2026` }),
-            snap.startedAt ? /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)("span", { className: "no996-runBar__meta", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:233:13:span", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime229.jsx)("span", { className: "no996-runBar__text", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:231:11:span", children: snap.message || `\u6B63\u5728\u6309\u300C${snap.presetLabel}\u300D\u6267\u884C\u2026` }),
+            snap.startedAt ? /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)("span", { className: "no996-runBar__meta", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:233:13:span", children: [
               formatElapsed(elapsedMs),
               snap.phase === "running" ? ` \xB7 \u53C2\u8003 ${snap.estimatedRange}` : ""
             ] }) : null
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)("div", { className: "no996-runBar__actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:239:9:div", children: [
-            snap.steps.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)("div", { className: "no996-runBar__actions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:239:9:div", children: [
+            snap.steps.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)(
               Pressable3,
               {
                 className: "no996-runBar__btn",
@@ -140410,37 +140459,37 @@ function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
                 title: "\u5C55\u5F00\u6216\u6536\u8D77\u672C\u6B21\u6267\u884C\u7684\u771F\u5B9E\u6B65\u9AA4\u8BB0\u5F55",
                 onClick: () => setStepsOpen((value2) => !value2),
                 children: [
-                  stepsOpen ? /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(ChevronUp, { size: 13, "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(ChevronDown, { size: 13, "aria-hidden": "true" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:250:15:span", children: [
+                  stepsOpen ? /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(ChevronUp, { size: 13, "aria-hidden": "true" }) : /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(ChevronDown, { size: 13, "aria-hidden": "true" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:250:15:span", children: [
                     "\u8FC7\u7A0B \xB7 ",
                     snap.steps.length
                   ] })
                 ]
               }
             ) : null,
-            snap.sessionId && pageId !== "persona" && /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)(
+            snap.sessionId && pageId !== "persona" && /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)(
               Pressable3,
               {
                 className: "no996-runBar__btn",
                 onClick: () => bridge.openProcess("dock"),
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(PanelRightOpen, { size: 13, "aria-hidden": "true" }),
-                  /* @__PURE__ */ (0, import_jsx_runtime228.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:258:13:span", children: "AI \u5BF9\u8BDD" })
+                  /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(PanelRightOpen, { size: 13, "aria-hidden": "true" }),
+                  /* @__PURE__ */ (0, import_jsx_runtime229.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:258:13:span", children: "AI \u5BF9\u8BDD" })
                 ]
               }
             ),
-            snap.phase === "running" ? /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(
+            snap.phase === "running" ? /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(
               Pressable3,
               {
                 className: "no996-runBar__cancel",
                 "aria-label": "\u53D6\u6D88\u6267\u884C",
                 onClick: () => bridge.cancelActive(),
-                children: /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(X, { size: 13, "aria-hidden": "true" })
+                children: /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(X, { size: 13, "aria-hidden": "true" })
               }
             ) : null
           ] })
         ] }),
-        snap.context ? /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)(
+        snap.context ? /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)(
           "div",
           {
             "data-no996-run-context": "",
@@ -140461,7 +140510,7 @@ function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
             ]
           }
         ) : null,
-        stepsOpen && snap.steps.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime228.jsx)(
+        stepsOpen && snap.steps.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(
           "ol",
           {
             id: "no996-run-steps",
@@ -140480,7 +140529,7 @@ function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
               color: "var(--dsw-alias-label-secondary, #6b7280)"
             },
             "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:289:9:ol",
-            children: snap.steps.map((step) => /* @__PURE__ */ (0, import_jsx_runtime228.jsxs)(
+            children: snap.steps.map((step) => /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)(
               "li",
               {
                 "data-run-step": "",
@@ -140491,9 +140540,9 @@ function StudioRunStatusBar({ bridge, storage, pageId, projectId = null }) {
                 style: { display: "flex", alignItems: "baseline", gap: "8px", minWidth: 0 },
                 "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:307:13:li",
                 children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime228.jsx)("span", { style: { flex: "0 0 auto", fontVariantNumeric: "tabular-nums", color: "var(--dsw-alias-label-tertiary, #9ca3af)" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:316:15:span", children: formatClock2(step.at) }),
-                  /* @__PURE__ */ (0, import_jsx_runtime228.jsx)("span", { style: { flex: "1 1 auto", minWidth: 0, color: "var(--dsw-alias-label-primary, #111827)", overflowWrap: "anywhere" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:319:15:span", children: step.message }),
-                  /* @__PURE__ */ (0, import_jsx_runtime228.jsx)("span", { style: { flex: "0 0 auto", color: "var(--dsw-alias-label-tertiary, #9ca3af)" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:322:15:span", children: stepSourceLabel(step.source) })
+                  /* @__PURE__ */ (0, import_jsx_runtime229.jsx)("span", { style: { flex: "0 0 auto", fontVariantNumeric: "tabular-nums", color: "var(--dsw-alias-label-tertiary, #9ca3af)" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:316:15:span", children: formatClock2(step.at) }),
+                  /* @__PURE__ */ (0, import_jsx_runtime229.jsx)("span", { style: { flex: "1 1 auto", minWidth: 0, color: "var(--dsw-alias-label-primary, #111827)", overflowWrap: "anywhere" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:319:15:span", children: step.message }),
+                  /* @__PURE__ */ (0, import_jsx_runtime229.jsx)("span", { style: { flex: "0 0 auto", color: "var(--dsw-alias-label-tertiary, #9ca3af)" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studios/StudioRunStatusBar.tsx:322:15:span", children: stepSourceLabel(step.source) })
                 ]
               },
               step.id
@@ -140878,7 +140927,7 @@ async function referenceResultInOfficialChat(options) {
 }
 
 // src/client/studio-knowledge/use-knowledge-picker.ts
-var import_react149 = require("react");
+var import_react150 = require("react");
 
 // src/client/studio-knowledge/refs-config.ts
 var KNOWLEDGE_REFERENCE_CATEGORY_LABELS = {
@@ -141517,31 +141566,31 @@ function useStudioKnowledgePicker({
   defaultOpen = false,
   compact: compact2 = false
 }) {
-  const uid = (0, import_react149.useId)();
+  const uid = (0, import_react150.useId)();
   const panelId = `${uid}-knowledge-panel`;
-  const triggerRef = (0, import_react149.useRef)(null);
-  const panelRef = (0, import_react149.useRef)(null);
-  const aliveRef = (0, import_react149.useRef)(true);
-  const seqRef = (0, import_react149.useRef)(0);
-  const [open2, setOpen] = (0, import_react149.useState)(Boolean(defaultOpen));
-  const [entries, setEntries] = (0, import_react149.useState)(null);
-  const [selected, setSelected] = (0, import_react149.useState)({});
-  const [categories2, setCategories] = (0, import_react149.useState)({});
-  const [phase, setPhase] = (0, import_react149.useState)("idle");
-  const [error63, setError] = (0, import_react149.useState)(null);
-  const [notice, setNotice] = (0, import_react149.useState)(null);
-  const [receipt, setReceipt] = (0, import_react149.useState)(null);
-  const [localLoaded, setLocalLoaded] = (0, import_react149.useState)(null);
-  const [failures, setFailures] = (0, import_react149.useState)([]);
-  const [rechecking, setRechecking] = (0, import_react149.useState)(false);
-  (0, import_react149.useEffect)(() => {
+  const triggerRef = (0, import_react150.useRef)(null);
+  const panelRef = (0, import_react150.useRef)(null);
+  const aliveRef = (0, import_react150.useRef)(true);
+  const seqRef = (0, import_react150.useRef)(0);
+  const [open2, setOpen] = (0, import_react150.useState)(Boolean(defaultOpen));
+  const [entries, setEntries] = (0, import_react150.useState)(null);
+  const [selected, setSelected] = (0, import_react150.useState)({});
+  const [categories2, setCategories] = (0, import_react150.useState)({});
+  const [phase, setPhase] = (0, import_react150.useState)("idle");
+  const [error63, setError] = (0, import_react150.useState)(null);
+  const [notice, setNotice] = (0, import_react150.useState)(null);
+  const [receipt, setReceipt] = (0, import_react150.useState)(null);
+  const [localLoaded, setLocalLoaded] = (0, import_react150.useState)(null);
+  const [failures, setFailures] = (0, import_react150.useState)([]);
+  const [rechecking, setRechecking] = (0, import_react150.useState)(false);
+  (0, import_react150.useEffect)(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
       seqRef.current += 1;
     };
   }, []);
-  (0, import_react149.useEffect)(() => {
+  (0, import_react150.useEffect)(() => {
     if (open2 && panelRef.current) panelRef.current.focus();
   }, [open2]);
   const loadedView = resolveLoadedKnowledgeView({
@@ -141854,7 +141903,7 @@ function useStudioKnowledgePicker({
 }
 
 // src/client/studio-knowledge/PickerTriggerRow.tsx
-var import_jsx_runtime229 = require("react/jsx-runtime");
+var import_jsx_runtime230 = require("react/jsx-runtime");
 function KnowledgePickerTriggerRow({
   compact: compact2,
   open: open2,
@@ -141867,8 +141916,8 @@ function KnowledgePickerTriggerRow({
 }) {
   const triggerLabel = loadedCount > 0 ? `\u77E5\u8BC6\u5E93\u8D44\u6599\uFF08\u5DF2\u8F7D\u5165 ${loadedCount} \u7BC7${problemCount > 0 ? `\uFF0C${problemCount} \u9879\u9700\u5904\u7406` : ""}\uFF09\uFF0C\u70B9\u51FB\u6253\u5F00\u6216\u6536\u8D77\u8D44\u6599\u9009\u62E9\u6E05\u5355` : "\u77E5\u8BC6\u5E93\u8D44\u6599\uFF0C\u70B9\u51FB\u6253\u5F00\u6216\u6536\u8D77\u8D44\u6599\u9009\u62E9\u6E05\u5355";
   const clearLabel = `\u6E05\u9664\u5DF2\u8F7D\u5165\u7684 ${loadedCount} \u7BC7\u8D44\u6599\u5F15\u7528\uFF08\u4EC5\u5F53\u524D\u4F1A\u8BDD\uFF0C\u4E0D\u5220\u9664\u77E5\u8BC6\u5E93\u539F\u4EF6\uFF09`;
-  return /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerTriggerRow.tsx:32:5:div", children: [
-    compact2 ? /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime230.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerTriggerRow.tsx:32:5:div", children: [
+    compact2 ? /* @__PURE__ */ (0, import_jsx_runtime230.jsx)(
       Button3,
       {
         ref: triggerRef,
@@ -141880,9 +141929,9 @@ function KnowledgePickerTriggerRow({
         "aria-label": triggerLabel,
         title: "\u6309\u9700\u9009\u62E9\u77E5\u8BC6\u5E93\u6587\u6863\uFF0C\u4EC5\u8F7D\u5165\u6240\u9009\u539F\u6587\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u8BFB\u53D6\u6574\u5E93\u6216\u5199\u5165\u6B63\u5F0F\u8BB0\u5FC6\u3002",
         onClick: onTriggerClick,
-        children: /* @__PURE__ */ (0, import_jsx_runtime229.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerTriggerRow.tsx:45:11:span", children: loadedCount > 0 ? `\u77E5\u8BC6\u5E93\u8D44\u6599 (${loadedCount})` : "\u77E5\u8BC6\u5E93\u8D44\u6599" })
+        children: /* @__PURE__ */ (0, import_jsx_runtime230.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerTriggerRow.tsx:45:11:span", children: loadedCount > 0 ? `\u77E5\u8BC6\u5E93\u8D44\u6599 (${loadedCount})` : "\u77E5\u8BC6\u5E93\u8D44\u6599" })
       }
-    ) : /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(
+    ) : /* @__PURE__ */ (0, import_jsx_runtime230.jsx)(
       Button3,
       {
         ref: triggerRef,
@@ -141894,11 +141943,11 @@ function KnowledgePickerTriggerRow({
         "aria-label": triggerLabel,
         title: "\u6309\u9700\u9009\u62E9\u77E5\u8BC6\u5E93\u6587\u6863\uFF0C\u4EC5\u8F7D\u5165\u6240\u9009\u539F\u6587\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u8BFB\u53D6\u6574\u5E93\u6216\u5199\u5165\u6B63\u5F0F\u8BB0\u5FC6\u3002",
         onClick: onTriggerClick,
-        children: /* @__PURE__ */ (0, import_jsx_runtime229.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerTriggerRow.tsx:59:11:span", children: "\u77E5\u8BC6\u5E93\u8D44\u6599" })
+        children: /* @__PURE__ */ (0, import_jsx_runtime230.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerTriggerRow.tsx:59:11:span", children: "\u77E5\u8BC6\u5E93\u8D44\u6599" })
       }
     ),
-    loadedCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)(import_jsx_runtime229.Fragment, { children: [
-      /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(
+    loadedCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime230.jsxs)(import_jsx_runtime230.Fragment, { children: [
+      /* @__PURE__ */ (0, import_jsx_runtime230.jsx)(
         "span",
         {
           className: "no996-studio__hint",
@@ -141909,7 +141958,7 @@ function KnowledgePickerTriggerRow({
           children: compact2 ? `\u5DF2\u8F7D\u5165 ${loadedCount} \u7BC7` : `\u5DF2\u8F7D\u5165 ${loadedCount} \u7BC7\u8D44\u6599\uFF08\u4EC5\u5F53\u524D\u521B\u4F5C\u4F1A\u8BDD\uFF09`
         }
       ),
-      problemCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime229.jsxs)(
+      problemCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime230.jsxs)(
         "span",
         {
           className: "no996-studio__hint",
@@ -141923,7 +141972,7 @@ function KnowledgePickerTriggerRow({
           ]
         }
       ) : null,
-      onClearLoaded ? /* @__PURE__ */ (0, import_jsx_runtime229.jsx)(
+      onClearLoaded ? /* @__PURE__ */ (0, import_jsx_runtime230.jsx)(
         Button3,
         {
           variant: "secondary",
@@ -141936,12 +141985,12 @@ function KnowledgePickerTriggerRow({
           children: compact2 ? "\u6E05\u9664" : "\u6E05\u9664\u5DF2\u8F7D\u5165\u8D44\u6599"
         }
       ) : null
-    ] }) : compact2 ? null : /* @__PURE__ */ (0, import_jsx_runtime229.jsx)("span", { className: "no996-studio__hint", "data-studio-knowledge-hint": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerTriggerRow.tsx:99:9:span", children: "\u6309\u9700\u9009\u62E9\u77E5\u8BC6\u5E93\u6587\u6863\uFF0C\u4EC5\u8F7D\u5165\u6240\u9009\u539F\u6587\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u8BFB\u53D6\u6574\u5E93\u6216\u5199\u5165\u6B63\u5F0F\u8BB0\u5FC6\u3002" })
+    ] }) : compact2 ? null : /* @__PURE__ */ (0, import_jsx_runtime230.jsx)("span", { className: "no996-studio__hint", "data-studio-knowledge-hint": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerTriggerRow.tsx:99:9:span", children: "\u6309\u9700\u9009\u62E9\u77E5\u8BC6\u5E93\u6587\u6863\uFF0C\u4EC5\u8F7D\u5165\u6240\u9009\u539F\u6587\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u8BFB\u53D6\u6574\u5E93\u6216\u5199\u5165\u6B63\u5F0F\u8BB0\u5FC6\u3002" })
   ] });
 }
 
 // src/client/studio-knowledge/PickerDocumentRow.tsx
-var import_jsx_runtime230 = require("react/jsx-runtime");
+var import_jsx_runtime231 = require("react/jsx-runtime");
 var CATEGORY_OPTIONS = KNOWLEDGE_REFERENCE_CATEGORIES.map((option) => ({
   value: option.key,
   label: option.label
@@ -141958,7 +142007,7 @@ function KnowledgePickerDocumentRow({
   onCategoryChange
 }) {
   const checkId = `${uid}-knowledge-doc-${index}`;
-  return /* @__PURE__ */ (0, import_jsx_runtime230.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
     "li",
     {
       "data-studio-knowledge-doc": entry.rel,
@@ -141974,7 +142023,7 @@ function KnowledgePickerDocumentRow({
       },
       "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerDocumentRow.tsx:40:5:li",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime230.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
           Checkbox3,
           {
             id: checkId,
@@ -141984,12 +142033,12 @@ function KnowledgePickerDocumentRow({
             onChange: () => onToggle(entry.rel)
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime230.jsxs)("label", { htmlFor: checkId, style: { flex: "1 1 220px", minWidth: 0, cursor: "pointer" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerDocumentRow.tsx:60:7:label", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime230.jsxs)("span", { style: { display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerDocumentRow.tsx:61:9:span", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime230.jsx)("span", { style: { fontWeight: 600 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerDocumentRow.tsx:62:11:span", children: entry.name }),
-            loaded ? /* @__PURE__ */ (0, import_jsx_runtime230.jsx)(Chip2, { tone: "neutral", title: "\u672C\u7A3F\u5DF2\u8F7D\u5165\u8BE5\u8D44\u6599\uFF1B\u52FE\u9009\u540E\u518D\u6B21\u8F7D\u5165\u4E0D\u4F1A\u91CD\u590D\u8BFB\u53D6\u3002", children: "\u5DF2\u5728\u672C\u7A3F\u5F15\u7528" }) : null
+        /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("label", { htmlFor: checkId, style: { flex: "1 1 220px", minWidth: 0, cursor: "pointer" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerDocumentRow.tsx:60:7:label", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("span", { style: { display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerDocumentRow.tsx:61:9:span", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("span", { style: { fontWeight: 600 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerDocumentRow.tsx:62:11:span", children: entry.name }),
+            loaded ? /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(Chip2, { tone: "neutral", title: "\u672C\u7A3F\u5DF2\u8F7D\u5165\u8BE5\u8D44\u6599\uFF1B\u52FE\u9009\u540E\u518D\u6B21\u8F7D\u5165\u4E0D\u4F1A\u91CD\u590D\u8BFB\u53D6\u3002", children: "\u5DF2\u5728\u672C\u7A3F\u5F15\u7528" }) : null
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime230.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
             "span",
             {
               className: "no996-studio__hint",
@@ -142003,7 +142052,7 @@ function KnowledgePickerDocumentRow({
             }
           )
         ] }),
-        /* @__PURE__ */ (0, import_jsx_runtime230.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
           Select,
           {
             size: "sm",
@@ -142021,7 +142070,7 @@ function KnowledgePickerDocumentRow({
 }
 
 // src/client/studio-knowledge/PickerPanel.tsx
-var import_jsx_runtime231 = require("react/jsx-runtime");
+var import_jsx_runtime232 = require("react/jsx-runtime");
 var loadedStateTone = (entry) => {
   if (entry.state === "loaded" || entry.state === "verified") return "ok";
   if (entry.state === "invalid") return "danger";
@@ -142062,7 +142111,7 @@ function KnowledgePickerPanel({
 }) {
   const effectiveLoadedCount = Math.max(loadedCount, loadedEntries.length);
   const loadedRels = new Set(loadedEntries.map((entry) => loadedReferenceRel(entry.reference)));
-  return /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(
     "div",
     {
       ref: panelRef,
@@ -142089,7 +142138,7 @@ function KnowledgePickerPanel({
       } : { marginTop: 10, padding: 14 },
       "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:103:5:div",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
+        /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(
           "div",
           {
             style: {
@@ -142101,8 +142150,8 @@ function KnowledgePickerPanel({
             },
             "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:127:7:div",
             children: [
-              /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:136:9:strong", children: "\u9009\u62E9\u8981\u5E26\u5165\u521B\u4F5C\u9875\u7684\u77E5\u8BC6\u5E93\u8D44\u6599" }),
-              /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("span", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:137:9:span", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:136:9:strong", children: "\u9009\u62E9\u8981\u5E26\u5165\u521B\u4F5C\u9875\u7684\u77E5\u8BC6\u5E93\u8D44\u6599" }),
+              /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("span", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:137:9:span", children: [
                 "\u6700\u591A\u9009 ",
                 MAX_KNOWLEDGE_REFERENCES,
                 " \u7BC7 \xB7 \u4EC5\u5F53\u524D\u521B\u4F5C\u4F1A\u8BDD\u5F15\u7528"
@@ -142110,9 +142159,9 @@ function KnowledgePickerPanel({
             ]
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("p", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:141:7:p", children: "\u53EA\u8BFB\u53D6\u4F60\u52FE\u9009\u7684\u6587\u6863\u5E76\u6821\u9A8C\u5185\u5BB9\u54C8\u5E0C\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u8F7D\u5165\u6574\u4E2A\u77E5\u8BC6\u5E93\u3001\u4E0D\u4F1A\u5199\u5165 MyBrain \u6B63\u5F0F\u8BB0\u5FC6\uFF0C\u4E5F\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u7ED9 AI\u3002" }),
-        /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:146:7:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("p", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:141:7:p", children: "\u53EA\u8BFB\u53D6\u4F60\u52FE\u9009\u7684\u6587\u6863\u5E76\u6821\u9A8C\u5185\u5BB9\u54C8\u5E0C\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u8F7D\u5165\u6574\u4E2A\u77E5\u8BC6\u5E93\u3001\u4E0D\u4F1A\u5199\u5165 MyBrain \u6B63\u5F0F\u8BB0\u5FC6\uFF0C\u4E5F\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u7ED9 AI\u3002" }),
+        /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginBottom: 8 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:146:7:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
             Pressable3,
             {
               className: "no996-studio__btn no996-studio__btn--small",
@@ -142122,7 +142171,7 @@ function KnowledgePickerPanel({
               children: "\u5237\u65B0\u76EE\u5F55"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
             Pressable3,
             {
               className: "no996-studio__btn no996-studio__btn--small",
@@ -142132,7 +142181,7 @@ function KnowledgePickerPanel({
               children: "\u6E05\u7A7A\u9009\u62E9"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(
             "span",
             {
               className: "no996-studio__hint",
@@ -142146,8 +142195,8 @@ function KnowledgePickerPanel({
               ]
             }
           ),
-          loadedCount > 0 && onClearLoaded ? /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(import_jsx_runtime231.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
+          loadedCount > 0 && onClearLoaded ? /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(import_jsx_runtime232.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(
               "span",
               {
                 className: "no996-studio__hint",
@@ -142160,7 +142209,7 @@ function KnowledgePickerPanel({
                 ]
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
               Button3,
               {
                 variant: "secondary",
@@ -142175,21 +142224,21 @@ function KnowledgePickerPanel({
             )
           ] }) : null
         ] }),
-        phase === "listing" ? /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("p", { role: "status", "aria-live": "polite", "data-studio-knowledge-loading": "list", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:193:9:p", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("span", { className: "no996-studio__spinner", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:194:11:span" }),
+        phase === "listing" ? /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("p", { role: "status", "aria-live": "polite", "data-studio-knowledge-loading": "list", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:193:9:p", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("span", { className: "no996-studio__spinner", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:194:11:span" }),
           " \u6B63\u5728\u8BFB\u53D6\u77E5\u8BC6\u5E93\u76EE\u5F55\u2026"
         ] }) : null,
-        phase === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("p", { role: "status", "aria-live": "polite", "data-studio-knowledge-loading": "refs", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:198:9:p", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("span", { className: "no996-studio__spinner", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:199:11:span" }),
+        phase === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("p", { role: "status", "aria-live": "polite", "data-studio-knowledge-loading": "refs", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:198:9:p", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("span", { className: "no996-studio__spinner", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:199:11:span" }),
           " \u6B63\u5728\u8BFB\u53D6\u6240\u9009\u8D44\u6599\u5E76\u6821\u9A8C\u5185\u5BB9\u2026"
         ] }) : null,
-        rechecking ? /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("p", { role: "status", "aria-live": "polite", "data-studio-knowledge-rechecking": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:203:9:p", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("span", { className: "no996-studio__spinner", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:204:11:span" }),
+        rechecking ? /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("p", { role: "status", "aria-live": "polite", "data-studio-knowledge-rechecking": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:203:9:p", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("span", { className: "no996-studio__spinner", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:204:11:span" }),
           " \u6B63\u5728\u91CD\u65B0\u6838\u5BF9\u5DF2\u8F7D\u5165\u8D44\u6599\u2026"
         ] }) : null,
-        error63 ? /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("p", { role: "alert", className: "no996-studio__statusLine is-error", "data-studio-knowledge-error": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:208:9:p", children: error63 }) : null,
-        notice ? /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("p", { role: "status", "aria-live": "polite", className: "no996-studio__hint", "data-studio-knowledge-notice": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:213:9:p", children: notice }) : null,
-        overLimit ? /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
+        error63 ? /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("p", { role: "alert", className: "no996-studio__statusLine is-error", "data-studio-knowledge-error": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:208:9:p", children: error63 }) : null,
+        notice ? /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("p", { role: "status", "aria-live": "polite", className: "no996-studio__hint", "data-studio-knowledge-notice": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:213:9:p", children: notice }) : null,
+        overLimit ? /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(
           "p",
           {
             role: "alert",
@@ -142203,14 +142252,14 @@ function KnowledgePickerPanel({
             ]
           }
         ) : null,
-        effectiveLoadedCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("section", { "data-studio-knowledge-loaded-section": "", style: { margin: "10px 0" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:228:9:section", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:229:11:strong", children: [
+        effectiveLoadedCount > 0 ? /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("section", { "data-studio-knowledge-loaded-section": "", style: { margin: "10px 0" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:228:9:section", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:229:11:strong", children: [
             "\u672C\u7A3F\u5DF2\u8F7D\u5165\u5F15\u7528\uFF08",
             effectiveLoadedCount,
             "\uFF09"
           ] }),
-          loadedEntries.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("p", { className: "no996-studio__hint", "data-studio-knowledge-loaded-unknown": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:231:13:p", children: loadedKnown ? "\u9010\u9879\u4FE1\u606F\u6682\u4E0D\u53EF\u7528\uFF1B\u53EF\u5148\u6E05\u9664\u5DF2\u8F7D\u5165\u540E\u91CD\u65B0\u9009\u62E9\u3002" : `\u5DF2\u8F7D\u5165 ${effectiveLoadedCount} \u7BC7\uFF0C\u4F46\u5F53\u524D\u53EA\u77E5\u9053\u6570\u91CF\u3001\u65E0\u6CD5\u8BFB\u53D6\u9010\u9879\u4FE1\u606F\u3002\u4E3A\u907F\u514D\u8986\u76D6\u5DF2\u6709\u5F15\u7528\uFF0C\u8FFD\u52A0\u3001\u79FB\u9664\u5355\u7BC7\u4E0E\u91CD\u65B0\u6838\u5BF9\u6682\u4E0D\u53EF\u7528\uFF1B\u53EF\u5148\u6E05\u9664\u5DF2\u8F7D\u5165\u540E\u91CD\u65B0\u9009\u62E9\u3002` }) : /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(import_jsx_runtime231.Fragment, { children: [
-            /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+          loadedEntries.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("p", { className: "no996-studio__hint", "data-studio-knowledge-loaded-unknown": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:231:13:p", children: loadedKnown ? "\u9010\u9879\u4FE1\u606F\u6682\u4E0D\u53EF\u7528\uFF1B\u53EF\u5148\u6E05\u9664\u5DF2\u8F7D\u5165\u540E\u91CD\u65B0\u9009\u62E9\u3002" : `\u5DF2\u8F7D\u5165 ${effectiveLoadedCount} \u7BC7\uFF0C\u4F46\u5F53\u524D\u53EA\u77E5\u9053\u6570\u91CF\u3001\u65E0\u6CD5\u8BFB\u53D6\u9010\u9879\u4FE1\u606F\u3002\u4E3A\u907F\u514D\u8986\u76D6\u5DF2\u6709\u5F15\u7528\uFF0C\u8FFD\u52A0\u3001\u79FB\u9664\u5355\u7BC7\u4E0E\u91CD\u65B0\u6838\u5BF9\u6682\u4E0D\u53EF\u7528\uFF1B\u53EF\u5148\u6E05\u9664\u5DF2\u8F7D\u5165\u540E\u91CD\u65B0\u9009\u62E9\u3002` }) : /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(import_jsx_runtime232.Fragment, { children: [
+            /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
               "ul",
               {
                 "data-studio-knowledge-loaded-list": "",
@@ -142222,7 +142271,7 @@ function KnowledgePickerPanel({
                   const stateLabel = loadedReferenceStateLabel(entry.state);
                   const problem = isLoadedReferenceProblem(entry.state);
                   const canAdopt = entry.state === "changed" && Boolean(entry.latestReference) && Boolean(onAdoptLatest);
-                  return /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
+                  return /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(
                     "li",
                     {
                       "data-studio-knowledge-loaded-item": rel,
@@ -142233,9 +142282,9 @@ function KnowledgePickerPanel({
                       },
                       "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:249:21:li",
                       children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:258:23:div", children: [
-                          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:259:25:strong", children: entry.reference.label || rel || "\u8D44\u6599" }),
-                          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+                        /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:258:23:div", children: [
+                          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:259:25:strong", children: entry.reference.label || rel || "\u8D44\u6599" }),
+                          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
                             Chip2,
                             {
                               tone: loadedStateTone(entry),
@@ -142243,9 +142292,9 @@ function KnowledgePickerPanel({
                               children: stateLabel
                             }
                           ),
-                          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("span", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:268:25:span", children: KNOWLEDGE_REFERENCE_CATEGORY_LABELS[entry.category] })
+                          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("span", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:268:25:span", children: KNOWLEDGE_REFERENCE_CATEGORY_LABELS[entry.category] })
                         ] }),
-                        /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
+                        /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(
                           "span",
                           {
                             className: "no996-studio__hint",
@@ -142257,7 +142306,7 @@ function KnowledgePickerPanel({
                             ]
                           }
                         ),
-                        problem && entry.reason ? /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
+                        problem && entry.reason ? /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(
                           "span",
                           {
                             role: "status",
@@ -142271,7 +142320,7 @@ function KnowledgePickerPanel({
                             ]
                           }
                         ) : null,
-                        entry.state === "changed" && entry.storedHash && entry.currentHash ? /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
+                        entry.state === "changed" && entry.storedHash && entry.currentHash ? /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(
                           "span",
                           {
                             className: "no996-studio__hint",
@@ -142287,8 +142336,8 @@ function KnowledgePickerPanel({
                             ]
                           }
                         ) : null,
-                        /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:297:23:div", children: [
-                          canAdopt ? /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+                        /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:297:23:div", children: [
+                          canAdopt ? /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
                             Button3,
                             {
                               variant: "secondary",
@@ -142300,7 +142349,7 @@ function KnowledgePickerPanel({
                               children: "\u6539\u7528\u6700\u65B0\u7248\u672C"
                             }
                           ) : null,
-                          onRemoveLoaded ? /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+                          onRemoveLoaded ? /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
                             Button3,
                             {
                               variant: "secondary",
@@ -142321,8 +142370,8 @@ function KnowledgePickerPanel({
                 })
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("p", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:328:15:p", children: "\u300C\u79FB\u9664\u300D\u53EA\u5F71\u54CD\u672C\u7A3F\u5DF2\u8F7D\u5165\u5F15\u7528\uFF0C\u4E0D\u5220\u9664\u77E5\u8BC6\u5E93\u539F\u4EF6\uFF1B\u82E5\u9875\u9762\u5DF2\u9009\u7528\u8BE5\u8D44\u6599\uFF0C\u8BF7\u5728\u9875\u9762\u91CD\u65B0\u9009\u62E9\u3002" }),
-            onRecheckLoaded ? /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("p", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:328:15:p", children: "\u300C\u79FB\u9664\u300D\u53EA\u5F71\u54CD\u672C\u7A3F\u5DF2\u8F7D\u5165\u5F15\u7528\uFF0C\u4E0D\u5220\u9664\u77E5\u8BC6\u5E93\u539F\u4EF6\uFF1B\u82E5\u9875\u9762\u5DF2\u9009\u7528\u8BE5\u8D44\u6599\uFF0C\u8BF7\u5728\u9875\u9762\u91CD\u65B0\u9009\u62E9\u3002" }),
+            onRecheckLoaded ? /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
               Button3,
               {
                 variant: "secondary",
@@ -142336,13 +142385,13 @@ function KnowledgePickerPanel({
             ) : null
           ] })
         ] }) : null,
-        failures.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("section", { "data-studio-knowledge-failures": "", style: { margin: "10px 0" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:349:9:section", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:350:11:strong", children: [
+        failures.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("section", { "data-studio-knowledge-failures": "", style: { margin: "10px 0" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:349:9:section", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:350:11:strong", children: [
             "\u672A\u8F7D\u5165\uFF08",
             failures.length,
             "\uFF09"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("ul", { style: { listStyle: "none", margin: "6px 0", padding: 0 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:351:11:ul", children: failures.map((failure3) => /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)(
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("ul", { style: { listStyle: "none", margin: "6px 0", padding: 0 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:351:11:ul", children: failures.map((failure3) => /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(
             "li",
             {
               "data-studio-knowledge-failure": failure3.rel,
@@ -142352,12 +142401,12 @@ function KnowledgePickerPanel({
               },
               "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:353:15:li",
               children: [
-                /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:361:17:div", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:362:19:strong", children: failure3.name || failure3.rel }),
-                  /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(Chip2, { tone: failure3.state === "invalid" ? "danger" : "warn", children: loadedReferenceStateLabel(failure3.state) })
+                /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("div", { style: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:361:17:div", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:362:19:strong", children: failure3.name || failure3.rel }),
+                  /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(Chip2, { tone: failure3.state === "invalid" ? "danger" : "warn", children: loadedReferenceStateLabel(failure3.state) })
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("span", { className: "no996-studio__hint", style: { display: "block", wordBreak: "break-all" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:367:17:span", children: failure3.rel }),
-                /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("span", { className: "no996-studio__hint", style: { display: "block", wordBreak: "break-all" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:367:17:span", children: failure3.rel }),
+                /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
                   "span",
                   {
                     role: "status",
@@ -142367,8 +142416,8 @@ function KnowledgePickerPanel({
                     children: failure3.reason
                   }
                 ),
-                /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:377:17:div", children: [
-                  onRetryFailure ? /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+                /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("div", { style: { display: "flex", gap: 6, flexWrap: "wrap", marginTop: 4 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:377:17:div", children: [
+                  onRetryFailure ? /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
                     Button3,
                     {
                       variant: "secondary",
@@ -142380,7 +142429,7 @@ function KnowledgePickerPanel({
                       children: "\u91CD\u8BD5"
                     }
                   ) : null,
-                  onRemoveFailure ? /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+                  onRemoveFailure ? /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
                     Button3,
                     {
                       variant: "secondary",
@@ -142399,14 +142448,14 @@ function KnowledgePickerPanel({
             failure3.rel
           )) })
         ] }) : null,
-        entries !== null && entries.length === 0 && phase !== "listing" ? /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("p", { className: "no996-studio__hint", "data-studio-knowledge-empty": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:411:9:p", children: "\u77E5\u8BC6\u5E93\u6682\u65E0\u53EF\u9009\u6587\u6863\u3002" }) : null,
-        entries !== null && entries.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+        entries !== null && entries.length === 0 && phase !== "listing" ? /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("p", { className: "no996-studio__hint", "data-studio-knowledge-empty": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:411:9:p", children: "\u77E5\u8BC6\u5E93\u6682\u65E0\u53EF\u9009\u6587\u6863\u3002" }) : null,
+        entries !== null && entries.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
           "ul",
           {
             style: { listStyle: "none", margin: "8px 0", padding: 0, maxHeight: 360, overflowY: "auto" },
             "data-studio-knowledge-list": "",
             "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:417:9:ul",
-            children: entries.map((entry, index) => /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+            children: entries.map((entry, index) => /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
               KnowledgePickerDocumentRow,
               {
                 entry,
@@ -142423,13 +142472,13 @@ function KnowledgePickerPanel({
             ))
           }
         ) : null,
-        entries !== null && entries.length >= MAX_KNOWLEDGE_DOCUMENT_OPTIONS ? /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("p", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:439:9:p", children: [
+        entries !== null && entries.length >= MAX_KNOWLEDGE_DOCUMENT_OPTIONS ? /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("p", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:439:9:p", children: [
           "\u76EE\u5F55\u4EC5\u5217\u51FA\u524D ",
           MAX_KNOWLEDGE_DOCUMENT_OPTIONS,
           " \u7BC7\u6587\u6863\uFF1B\u53EF\u5728\u77E5\u8BC6\u5E93\u9762\u677F\u7F29\u5C0F\u8303\u56F4\u540E\u91CD\u8BD5\u3002"
         ] }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:444:7:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("div", { style: { display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:444:7:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
             Pressable3,
             {
               className: "no996-studio__btn no996-studio__btn--primary no996-studio__btn--small",
@@ -142440,7 +142489,7 @@ function KnowledgePickerPanel({
               children: "\u8F7D\u5165\u6240\u9009"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
             Pressable3,
             {
               className: "no996-studio__btn no996-studio__btn--small",
@@ -142449,15 +142498,15 @@ function KnowledgePickerPanel({
               children: "\u5173\u95ED"
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("span", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:463:9:span", children: "\u53EA\u8BFB\u53D6\u5DF2\u52FE\u9009\u8D44\u6599\uFF0C\u4E0D\u8BFB\u53D6\u5176\u5B83\u6587\u6863\u3002" })
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("span", { className: "no996-studio__hint", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:463:9:span", children: "\u53EA\u8BFB\u53D6\u5DF2\u52FE\u9009\u8D44\u6599\uFF0C\u4E0D\u8BFB\u53D6\u5176\u5B83\u6587\u6863\u3002" })
         ] }),
-        receipt && receipt.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("div", { role: "status", "aria-live": "polite", "data-studio-knowledge-receipt": "", style: { marginTop: 10 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:467:9:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:468:11:strong", children: [
+        receipt && receipt.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("div", { role: "status", "aria-live": "polite", "data-studio-knowledge-receipt": "", style: { marginTop: 10 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:467:9:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:468:11:strong", children: [
             "\u5DF2\u8F7D\u5165 ",
             receipt.length,
             " \u7BC7\u5DF2\u6821\u9A8C\u8D44\u6599\uFF08\u4EC5\u5F53\u524D\u521B\u4F5C\u4F1A\u8BDD\u5F15\u7528\uFF09"
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime231.jsx)("ul", { style: { margin: "4px 0 0", paddingLeft: 18 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:469:11:ul", children: receipt.map((item) => /* @__PURE__ */ (0, import_jsx_runtime231.jsxs)("li", { "data-studio-knowledge-receipt-item": item.rel, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:471:15:li", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime232.jsx)("ul", { style: { margin: "4px 0 0", paddingLeft: 18 }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:469:11:ul", children: receipt.map((item) => /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)("li", { "data-studio-knowledge-receipt-item": item.rel, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge/PickerPanel.tsx:471:15:li", children: [
             item.name,
             " \xB7 ",
             item.rel,
@@ -142471,10 +142520,10 @@ function KnowledgePickerPanel({
 }
 
 // src/client/studio-knowledge-picker.tsx
-var import_jsx_runtime232 = require("react/jsx-runtime");
+var import_jsx_runtime233 = require("react/jsx-runtime");
 function StudioKnowledgePicker(props) {
   const picker = useStudioKnowledgePicker(props);
-  return /* @__PURE__ */ (0, import_jsx_runtime232.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime233.jsxs)(
     "section",
     {
       className: picker.compact ? "wb-ui" : "no996-studio wb-ui",
@@ -142483,7 +142532,7 @@ function StudioKnowledgePicker(props) {
       onKeyDown: picker.handleKeyDown,
       "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-knowledge-picker.tsx:21:5:section",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime233.jsx)(
           KnowledgePickerTriggerRow,
           {
             compact: picker.compact,
@@ -142496,7 +142545,7 @@ function StudioKnowledgePicker(props) {
             onClearLoaded: picker.handleClearLoaded
           }
         ),
-        picker.open ? /* @__PURE__ */ (0, import_jsx_runtime232.jsx)(
+        picker.open ? /* @__PURE__ */ (0, import_jsx_runtime233.jsx)(
           KnowledgePickerPanel,
           {
             uid: picker.uid,
@@ -142717,7 +142766,7 @@ function setKnowledgeSessionBuckets(key, buckets) {
 }
 
 // src/client/studio-main.tsx
-var import_jsx_runtime233 = require("react/jsx-runtime");
+var import_jsx_runtime234 = require("react/jsx-runtime");
 function runMutationId() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return `run-${crypto.randomUUID()}`;
   return `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -142754,8 +142803,8 @@ function StudioPanel({
 }) {
   useStudioStyle();
   useNativeChatLeftDock(chatDock, pageId !== null, { width: 400 });
-  const storage = (0, import_react150.useMemo)(() => studioStorage ?? createStudioStorage(), [studioStorage]);
-  const defaultKnowledgeClient = (0, import_react150.useMemo)(() => createStudioKnowledgeClient(), []);
+  const storage = (0, import_react151.useMemo)(() => studioStorage ?? createStudioStorage(), [studioStorage]);
+  const defaultKnowledgeClient = (0, import_react151.useMemo)(() => createStudioKnowledgeClient(), []);
   const resolvedKnowledgeClient = knowledgeClient ?? defaultKnowledgeClient;
   const resolveProjectFromHost = projectId === void 0 && studioStorage === void 0;
   const projectScope = useProjectScope(resolveProjectFromHost ? spaceId ?? null : null);
@@ -142767,12 +142816,12 @@ function StudioPanel({
     documentId: effectiveDocumentId,
     pageId
   });
-  const [knowledgeState, setKnowledgeState] = (0, import_react150.useState)(
+  const [knowledgeState, setKnowledgeState] = (0, import_react151.useState)(
     () => ({ key: knowledgeKey, buckets: getKnowledgeSessionBuckets(knowledgeKey) ?? EMPTY_KNOWLEDGE_BUCKETS })
   );
   const knowledgeBuckets = knowledgeState.key === knowledgeKey ? knowledgeState.buckets : getKnowledgeSessionBuckets(knowledgeKey) ?? EMPTY_KNOWLEDGE_BUCKETS;
   const knowledgeLoadedCount = knowledgeBuckets.products.length + knowledgeBuckets.personas.length + knowledgeBuckets.materials.length;
-  const handleKnowledgeApply = (0, import_react150.useCallback)(
+  const handleKnowledgeApply = (0, import_react151.useCallback)(
     (references, categories2) => {
       const next = partitionKnowledgeReferences(references, categories2);
       setKnowledgeSessionBuckets(knowledgeKey, next);
@@ -142780,11 +142829,11 @@ function StudioPanel({
     },
     [knowledgeKey]
   );
-  const handleKnowledgeClear = (0, import_react150.useCallback)(() => {
+  const handleKnowledgeClear = (0, import_react151.useCallback)(() => {
     setKnowledgeSessionBuckets(knowledgeKey, EMPTY_KNOWLEDGE_BUCKETS);
     setKnowledgeState({ key: knowledgeKey, buckets: EMPTY_KNOWLEDGE_BUCKETS });
   }, [knowledgeKey]);
-  const actions = (0, import_react150.useMemo)(() => ({
+  const actions = (0, import_react151.useMemo)(() => ({
     onBack: openWorkbench,
     onSelectPage: (next) => openStudio(next),
     notify: () => {
@@ -142836,7 +142885,7 @@ function StudioPanel({
     }
   }), [openWorkbench, openStudio, openConversation, chatDock, writeDraft, attachDraftImage]);
   const effectivePageId = pageId ?? "titles";
-  const bridge = (0, import_react150.useMemo)(() => {
+  const bridge = (0, import_react151.useMemo)(() => {
     const persistRun = createSerializedRunPersister(storage, effectivePageId, {
       projectId: effectiveProjectId,
       mutationId: runMutationId
@@ -142850,8 +142899,8 @@ function StudioPanel({
       persistRun
     });
   }, [effectivePageId, spaceId, effectiveProjectId, effectiveDocumentId, chatDock, storage]);
-  const liveBridge = (0, import_react150.useRef)(null);
-  (0, import_react150.useEffect)(() => {
+  const liveBridge = (0, import_react151.useRef)(null);
+  (0, import_react151.useEffect)(() => {
     liveBridge.current = bridge;
     return () => {
       const previous = bridge;
@@ -142861,18 +142910,18 @@ function StudioPanel({
       }, 0);
     };
   }, [bridge]);
-  (0, import_react150.useEffect)(() => {
+  (0, import_react151.useEffect)(() => {
     void bridge.refreshAvailability();
   }, [bridge]);
-  const executionAdapter = (0, import_react150.useMemo)(() => {
+  const executionAdapter = (0, import_react151.useMemo)(() => {
     return guardStudioExecutionWithKnowledge(bridge.adapter, resolvedKnowledgeClient);
   }, [bridge, resolvedKnowledgeClient]);
-  const runSnapshot = (0, import_react150.useSyncExternalStore)(
-    (0, import_react150.useCallback)((listener) => bridge.subscribe(listener), [bridge]),
-    (0, import_react150.useCallback)(() => bridge.getSnapshot(), [bridge]),
-    (0, import_react150.useCallback)(() => bridge.getSnapshot(), [bridge])
+  const runSnapshot = (0, import_react151.useSyncExternalStore)(
+    (0, import_react151.useCallback)((listener) => bridge.subscribe(listener), [bridge]),
+    (0, import_react151.useCallback)(() => bridge.getSnapshot(), [bridge]),
+    (0, import_react151.useCallback)(() => bridge.getSnapshot(), [bridge])
   );
-  const context = (0, import_react150.useMemo)(() => ({
+  const context = (0, import_react151.useMemo)(() => ({
     spaceId: spaceId ?? void 0,
     projectId: effectiveProjectId,
     documentId: effectiveDocumentId,
@@ -142883,7 +142932,7 @@ function StudioPanel({
     execution: executionAdapter,
     studioStorage: storage
   }), [spaceId, effectiveProjectId, effectiveDocumentId, storage, executionAdapter, knowledgeBuckets]);
-  const topbarExtras = /* @__PURE__ */ (0, import_jsx_runtime233.jsx)(
+  const topbarExtras = /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
     StudioKnowledgePicker,
     {
       client: resolvedKnowledgeClient,
@@ -142897,12 +142946,12 @@ function StudioPanel({
   );
   if (!scopeResolved) {
     const failed2 = projectScope.error !== "";
-    return /* @__PURE__ */ (0, import_jsx_runtime233.jsx)("div", { className: "no996-studio-host wb-ui", "data-no996-studio-host": "", "data-studio-scope-state": failed2 ? "error" : "loading", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-main.tsx:290:7:div", children: /* @__PURE__ */ (0, import_jsx_runtime233.jsx)("div", { style: { padding: "20px", maxWidth: "820px" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-main.tsx:291:9:div", children: failed2 ? /* @__PURE__ */ (0, import_jsx_runtime233.jsxs)(
+    return /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("div", { className: "no996-studio-host wb-ui", "data-no996-studio-host": "", "data-studio-scope-state": failed2 ? "error" : "loading", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-main.tsx:290:7:div", children: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("div", { style: { padding: "20px", maxWidth: "820px" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-main.tsx:291:9:div", children: failed2 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)(
       Banner2,
       {
         tone: "error",
         role: "alert",
-        action: /* @__PURE__ */ (0, import_jsx_runtime233.jsx)(Button3, { variant: "secondary", size: "sm", onClick: () => {
+        action: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Button3, { variant: "secondary", size: "sm", onClick: () => {
           void projectScope.reload();
         }, children: "\u91CD\u8BD5" }),
         children: [
@@ -142910,12 +142959,12 @@ function StudioPanel({
           projectScope.error
         ]
       }
-    ) : /* @__PURE__ */ (0, import_jsx_runtime233.jsx)(SkeletonRows2, { rows: 3, label: "\u6B63\u5728\u6838\u5BF9\u5F53\u524D\u9879\u76EE\u4F5C\u7528\u57DF\u2026" }) }) });
+    ) : /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(SkeletonRows2, { rows: 3, label: "\u6B63\u5728\u6838\u5BF9\u5F53\u524D\u9879\u76EE\u4F5C\u7528\u57DF\u2026" }) }) });
   }
-  return /* @__PURE__ */ (0, import_jsx_runtime233.jsxs)("div", { className: "no996-studio-host", "data-no996-studio-host": "", "data-studio-current-page": pageId ?? "directory", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-main.tsx:313:5:div", children: [
-    !pageId ? /* @__PURE__ */ (0, import_jsx_runtime233.jsx)("div", { style: { display: "flex", justifyContent: "flex-end", padding: "10px 18px 0" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-main.tsx:315:9:div", children: topbarExtras }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime233.jsxs)(StudioTopbarExtrasProvider, { extras: pageId ? topbarExtras : null, children: [
-      pageId ? /* @__PURE__ */ (0, import_jsx_runtime233.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-studio-host", "data-no996-studio-host": "", "data-studio-current-page": pageId ?? "directory", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-main.tsx:313:5:div", children: [
+    !pageId ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("div", { style: { display: "flex", justifyContent: "flex-end", padding: "10px 18px 0" }, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/studio-main.tsx:315:9:div", children: topbarExtras }) : null,
+    /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)(StudioTopbarExtrasProvider, { extras: pageId ? topbarExtras : null, children: [
+      pageId ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
         StudioRunStatusBar,
         {
           bridge,
@@ -142925,7 +142974,7 @@ function StudioPanel({
         },
         `${storage.id}:${spaceId ?? ""}:${pageId ?? ""}`
       ) : null,
-      /* @__PURE__ */ (0, import_jsx_runtime233.jsx)(StudioHost, { pageId, context, actions, runSnapshot, aiAssistant: pageId === "persona" && chatDock ? /* @__PURE__ */ (0, import_jsx_runtime233.jsx)(PersonaAssistantHost, { bridge }) : null })
+      /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(StudioHost, { pageId, context, actions, runSnapshot, aiAssistant: pageId === "persona" && chatDock ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(PersonaAssistantHost, { bridge }) : null })
     ] })
   ] });
 }
@@ -142987,7 +143036,7 @@ function studioDispatchContextFromMemory(memory) {
 }
 
 // src/client/stage3/taskCenter/TaskCenterPage.tsx
-var import_react151 = require("react");
+var import_react152 = require("react");
 
 // src/client/stage3/taskCenter/model.ts
 var DEFAULT_TASK_CENTER_FILTERS = Object.freeze({
@@ -143399,7 +143448,7 @@ function findTaskRowByRequest(rows, request) {
 }
 
 // src/client/stage3/taskCenter/TaskCenterView.tsx
-var import_jsx_runtime234 = require("react/jsx-runtime");
+var import_jsx_runtime235 = require("react/jsx-runtime");
 var STATUS_TONE = {
   blocked: "danger",
   review: "warn",
@@ -143419,27 +143468,27 @@ function DeliverableItem({
   item,
   onOpenDelivery
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__delivery", "data-task-deliverable": item.id, "data-task-deliverable-source": item.source, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:82:5:div", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__deliveryMain", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:83:7:div", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("span", { className: "no996-tc__deliveryTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:84:9:span", children: item.title }),
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("span", { className: "no996-tc__deliveryMeta", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:85:9:span", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Chip2, { children: item.sourceLabel }),
-        item.pageLabel ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:87:29:span", children: item.pageLabel }) : null,
-        item.round !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:88:39:span", children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__delivery", "data-task-deliverable": item.id, "data-task-deliverable-source": item.source, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:82:5:div", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__deliveryMain", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:83:7:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("span", { className: "no996-tc__deliveryTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:84:9:span", children: item.title }),
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("span", { className: "no996-tc__deliveryMeta", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:85:9:span", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Chip2, { children: item.sourceLabel }),
+        item.pageLabel ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:87:29:span", children: item.pageLabel }) : null,
+        item.round !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:88:39:span", children: [
           "\u7B2C ",
           item.round,
           " \u8F6E"
         ] }) : null,
-        item.createdAt !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:89:43:span", children: formatTime(item.createdAt) }) : null
+        item.createdAt !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:89:43:span", children: formatTime(item.createdAt) }) : null
       ] }),
-      item.summary ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("p", { className: "no996-tc__deliverySummary", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:91:25:p", children: item.summary }) : null
+      item.summary ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("p", { className: "no996-tc__deliverySummary", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:91:25:p", children: item.summary }) : null
     ] }),
-    item.delivery && onOpenDelivery ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
+    item.delivery && onOpenDelivery ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
       Button3,
       {
         variant: "secondary",
         size: "sm",
-        icon: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(ExternalLink, { size: 13 }),
+        icon: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(ExternalLink, { size: 13 }),
         "data-task-open-delivery": item.delivery.id,
         onClick: () => onOpenDelivery(item.delivery),
         children: "\u6253\u5F00\u6210\u679C"
@@ -143452,102 +143501,102 @@ function TaskDetail({
   onOpenSession,
   onOpenDelivery
 }) {
-  return /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("aside", { className: "no996-tc__detail", "data-task-detail": row2.key, "data-task-detail-id": row2.taskId, "aria-label": "\u4EFB\u52A1\u8BE6\u60C5", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:118:5:aside", children: [
-    /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__detailHead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:119:7:div", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__detailTitleWrap", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:120:9:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("h2", { className: "no996-tc__detailTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:121:11:h2", children: row2.title }),
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__chips", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:122:11:div", children: [
-          /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Chip2, { tone: STATUS_TONE[row2.status], children: row2.statusLabel }),
-          /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Chip2, { children: row2.sourceLabel }),
-          row2.revision !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)(Chip2, { children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("aside", { className: "no996-tc__detail", "data-task-detail": row2.key, "data-task-detail-id": row2.taskId, "aria-label": "\u4EFB\u52A1\u8BE6\u60C5", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:118:5:aside", children: [
+    /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__detailHead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:119:7:div", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__detailTitleWrap", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:120:9:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("h2", { className: "no996-tc__detailTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:121:11:h2", children: row2.title }),
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__chips", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:122:11:div", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Chip2, { tone: STATUS_TONE[row2.status], children: row2.statusLabel }),
+          /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Chip2, { children: row2.sourceLabel }),
+          row2.revision !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)(Chip2, { children: [
             "\u7248\u672C ",
             row2.revision
           ] }) : null,
-          row2.statusRaw && row2.statusRaw !== row2.status ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)(Chip2, { children: [
+          row2.statusRaw && row2.statusRaw !== row2.status ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)(Chip2, { children: [
             "\u539F\u59CB\u72B6\u6001 ",
             row2.statusRaw
           ] }) : null
         ] })
       ] }),
-      onOpenSession && row2.rootSessionId ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
+      onOpenSession && row2.rootSessionId ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
         Button3,
         {
           variant: "secondary",
           size: "sm",
-          icon: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(ExternalLink, { size: 13 }),
+          icon: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(ExternalLink, { size: 13 }),
           "data-task-open-session": row2.rootSessionId,
           onClick: () => onOpenSession(row2.rootSessionId),
           children: "\u6253\u5F00\u6765\u6E90\u4F1A\u8BDD"
         }
       ) : null
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("dl", { className: "no996-tc__meta", "data-task-meta": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:142:7:dl", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:143:9:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:143:14:dt", children: "\u8D1F\u8D23\u4EBA" }),
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dd", { "data-task-owner": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:143:26:dd", children: row2.ownerDisplay })
+    /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("dl", { className: "no996-tc__meta", "data-task-meta": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:142:7:dl", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:143:9:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:143:14:dt", children: "\u8D1F\u8D23\u4EBA" }),
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dd", { "data-task-owner": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:143:26:dd", children: row2.ownerDisplay })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:144:9:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:144:14:dt", children: "\u6240\u5C5E\u90E8\u95E8" }),
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dd", { "data-task-department": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:144:27:dd", children: row2.departmentName || "\u2014" })
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:144:9:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:144:14:dt", children: "\u6240\u5C5E\u90E8\u95E8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dd", { "data-task-department": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:144:27:dd", children: row2.departmentName || "\u2014" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:145:9:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:145:14:dt", children: "\u4EFB\u52A1 ID" }),
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:145:28:dd", children: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("code", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:145:32:code", children: row2.taskId || "\u2014" }) })
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:145:9:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:145:14:dt", children: "\u4EFB\u52A1 ID" }),
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:145:28:dd", children: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("code", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:145:32:code", children: row2.taskId || "\u2014" }) })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:146:9:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:146:14:dt", children: "\u6765\u6E90\u4F1A\u8BDD" }),
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:146:27:dd", children: row2.rootSessionId ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("code", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:146:52:code", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:146:9:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:146:14:dt", children: "\u6765\u6E90\u4F1A\u8BDD" }),
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:146:27:dd", children: row2.rootSessionId ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("code", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:146:52:code", children: [
           "#",
           row2.rootSessionId.slice(-6)
         ] }) : "\u2014" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:147:9:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:147:14:dt", children: "\u7248\u672C" }),
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:147:25:dd", children: row2.revision !== void 0 ? `v${row2.revision}` : "\u2014" })
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:147:9:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:147:14:dt", children: "\u7248\u672C" }),
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:147:25:dd", children: row2.revision !== void 0 ? `v${row2.revision}` : "\u2014" })
       ] }),
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:148:9:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:148:14:dt", children: "\u6700\u8FD1\u4EA4\u4ED8" }),
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:148:27:dd", children: row2.createdAt !== void 0 ? formatTime(row2.createdAt) : "\u2014" })
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:148:9:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dt", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:148:14:dt", children: "\u6700\u8FD1\u4EA4\u4ED8" }),
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("dd", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:148:27:dd", children: row2.createdAt !== void 0 ? formatTime(row2.createdAt) : "\u2014" })
       ] })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("section", { className: "no996-tc__section", "data-task-description-section": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:151:7:section", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("h3", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:152:9:h3", children: "\u4EFB\u52A1\u8BF4\u660E" }),
-      row2.description ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("p", { className: "no996-tc__description", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:154:13:p", children: row2.description }) : /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("p", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:155:13:p", children: "\u672A\u63D0\u4F9B\u4EFB\u52A1\u8BF4\u660E\u3002" })
+    /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("section", { className: "no996-tc__section", "data-task-description-section": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:151:7:section", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("h3", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:152:9:h3", children: "\u4EFB\u52A1\u8BF4\u660E" }),
+      row2.description ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("p", { className: "no996-tc__description", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:154:13:p", children: row2.description }) : /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("p", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:155:13:p", children: "\u672A\u63D0\u4F9B\u4EFB\u52A1\u8BF4\u660E\u3002" })
     ] }),
-    row2.blockedReason || row2.blockedBy.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("section", { className: "no996-tc__section no996-tc__section--blocked", "data-task-blocked": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:159:9:section", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("h3", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:160:11:h3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(TriangleAlert, { size: 14, "aria-hidden": "true" }),
+    row2.blockedReason || row2.blockedBy.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("section", { className: "no996-tc__section no996-tc__section--blocked", "data-task-blocked": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:159:9:section", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("h3", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:160:11:h3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(TriangleAlert, { size: 14, "aria-hidden": "true" }),
         " \u963B\u585E\u4E0E\u4F9D\u8D56"
       ] }),
-      row2.blockedReason ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("p", { className: "no996-tc__blockedReason", "data-task-blocked-reason": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:161:32:p", children: row2.blockedReason }) : null,
-      row2.blockedBy.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("p", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:163:13:p", children: [
+      row2.blockedReason ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("p", { className: "no996-tc__blockedReason", "data-task-blocked-reason": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:161:32:p", children: row2.blockedReason }) : null,
+      row2.blockedBy.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("p", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:163:13:p", children: [
         "\u524D\u7F6E\u4EFB\u52A1\uFF1A",
         row2.blockedNames.map((name2, index) => `${name2}\uFF08${row2.blockedBy[index]}\uFF09`).join("\u3001")
       ] }) : null
     ] }) : null,
-    /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("section", { className: "no996-tc__section", "data-task-deliverables": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:170:7:section", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("h3", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:171:9:h3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(FileCheckCorner, { size: 14, "aria-hidden": "true" }),
+    /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("section", { className: "no996-tc__section", "data-task-deliverables": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:170:7:section", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("h3", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:171:9:h3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(FileCheckCorner, { size: 14, "aria-hidden": "true" }),
         " \u771F\u5B9E\u4EA4\u4ED8\u7269 ",
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("span", { className: "no996-tc__count", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:171:63:span", children: row2.deliverables.length })
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("span", { className: "no996-tc__count", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:171:63:span", children: row2.deliverables.length })
       ] }),
-      row2.deliverables.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("div", { className: "no996-tc__deliveryList", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:173:11:div", children: row2.deliverables.map((item) => /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(DeliverableItem, { item, onOpenDelivery }, item.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("p", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:179:11:p", children: "\u6682\u65E0\u771F\u5B9E\u4EA4\u4ED8\u8BB0\u5F55\u3002" })
+      row2.deliverables.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("div", { className: "no996-tc__deliveryList", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:173:11:div", children: row2.deliverables.map((item) => /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(DeliverableItem, { item, onOpenDelivery }, item.id)) }) : /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("p", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:179:11:p", children: "\u6682\u65E0\u771F\u5B9E\u4EA4\u4ED8\u8BB0\u5F55\u3002" })
     ] }),
-    /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("section", { className: "no996-tc__section", "data-task-review": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:183:7:section", children: [
-      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("h3", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:184:9:h3", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Clock, { size: 14, "aria-hidden": "true" }),
+    /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("section", { className: "no996-tc__section", "data-task-review": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:183:7:section", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("h3", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:184:9:h3", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Clock, { size: 14, "aria-hidden": "true" }),
         " \u5BA1\u9605\u72B6\u6001"
       ] }),
-      row2.review ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__review", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:186:11:div", children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Chip2, { tone: row2.review.state === "approved" ? "ok" : row2.review.state === "rejected" ? "danger" : "warn", children: row2.review.state === "approved" ? "\u5BA1\u9605\u5DF2\u901A\u8FC7" : row2.review.state === "rejected" ? "\u5BA1\u9605\u5DF2\u9000\u56DE" : "\u5F85\u5BA1\u9605" }),
-        row2.review.round !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("span", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:190:47:span", children: [
+      row2.review ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__review", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:186:11:div", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Chip2, { tone: row2.review.state === "approved" ? "ok" : row2.review.state === "rejected" ? "danger" : "warn", children: row2.review.state === "approved" ? "\u5BA1\u9605\u5DF2\u901A\u8FC7" : row2.review.state === "rejected" ? "\u5BA1\u9605\u5DF2\u9000\u56DE" : "\u5F85\u5BA1\u9605" }),
+        row2.review.round !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("span", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:190:47:span", children: [
           "\u7B2C ",
           row2.review.round,
           " \u8F6E"
         ] }) : null,
-        row2.review.reasons.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("ul", { className: "no996-tc__reasons", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:192:15:ul", children: row2.review.reasons.map((reason, index) => /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("li", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:193:60:li", children: reason }, index)) }) : null,
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("p", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:196:13:p", children: row2.review.state === "pending" ? "\u6B64\u5904\u53EA\u8BFB\u5C55\u793A\u771F\u5B9E\u5F85\u5BA1\u72B6\u6001\uFF1B\u901A\u8FC7\u6216\u9000\u56DE\u8BF7\u5728\u6765\u6E90\u4F1A\u8BDD\u6216\u534F\u4F5C\u53F0\u8D26\u5BF9\u5E94\u6D41\u7A0B\u4E2D\u5B8C\u6210\uFF0C\u672C\u9875\u4E0D\u63D0\u4F9B\u5BA1\u6279\u6309\u94AE\u3002" : "\u5BA1\u9605\u7ED3\u8BBA\u6765\u81EA\u771F\u5B9E\u534F\u4F5C\u53F0\u8D26\uFF1B\u9700\u8981\u53D8\u66F4\u65F6\u8BF7\u5728\u6765\u6E90\u4F1A\u8BDD\u7EE7\u7EED\u5904\u7406\u3002" })
-      ] }) : /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("p", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:203:11:p", children: "\u6682\u65E0\u5BA1\u9605\u8BB0\u5F55\u3002" })
+        row2.review.reasons.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("ul", { className: "no996-tc__reasons", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:192:15:ul", children: row2.review.reasons.map((reason, index) => /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("li", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:193:60:li", children: reason }, index)) }) : null,
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("p", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:196:13:p", children: row2.review.state === "pending" ? "\u6B64\u5904\u53EA\u8BFB\u5C55\u793A\u771F\u5B9E\u5F85\u5BA1\u72B6\u6001\uFF1B\u901A\u8FC7\u6216\u9000\u56DE\u8BF7\u5728\u6765\u6E90\u4F1A\u8BDD\u6216\u534F\u4F5C\u53F0\u8D26\u5BF9\u5E94\u6D41\u7A0B\u4E2D\u5B8C\u6210\uFF0C\u672C\u9875\u4E0D\u63D0\u4F9B\u5BA1\u6279\u6309\u94AE\u3002" : "\u5BA1\u9605\u7ED3\u8BBA\u6765\u81EA\u771F\u5B9E\u534F\u4F5C\u53F0\u8D26\uFF1B\u9700\u8981\u53D8\u66F4\u65F6\u8BF7\u5728\u6765\u6E90\u4F1A\u8BDD\u7EE7\u7EED\u5904\u7406\u3002" })
+      ] }) : /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("p", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:203:11:p", children: "\u6682\u65E0\u5BA1\u9605\u8BB0\u5F55\u3002" })
     ] })
   ] });
 }
@@ -143577,7 +143626,7 @@ function TaskCenterView({
   ];
   const state = error63 ? "error" : loading && data.rows.length === 0 ? "loading" : "ready";
   const summary = data.summary;
-  return /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)(
     PageShell2,
     {
       fill: true,
@@ -143587,36 +143636,36 @@ function TaskCenterView({
       "data-task-root-session": rootSessionId,
       "aria-label": "\u4E0D\u52A0\u73ED \xB7 \u4EFB\u52A1\u4E2D\u5FC3",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
           PageHeader2,
           {
             title: "\u4EFB\u52A1\u4E2D\u5FC3",
             titleId: "no996-task-center-title",
             data: { "data-task-center-header": "" },
-            actions: /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__headerActions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:256:11:div", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Button3, { variant: "secondary", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(House, { size: 13 }), "data-task-open-home": "", onClick: onOpenWorkbench, children: "\u56DE\u603B\u63A7\u53F0" }),
-              /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Button3, { variant: "secondary", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Send, { size: 13 }), "data-task-advanced-dispatch": "", onClick: onAdvancedDispatch, children: "\u9AD8\u7EA7\u6D3E\u5DE5\u2026" }),
-              /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Button3, { variant: "secondary", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(RefreshCw, { size: 13 }), "data-task-refresh": "", loading, onClick: onRefresh, children: "\u5237\u65B0" })
+            actions: /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__headerActions", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:256:11:div", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Button3, { variant: "secondary", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(House, { size: 13 }), "data-task-open-home": "", onClick: onOpenWorkbench, children: "\u56DE\u603B\u63A7\u53F0" }),
+              /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Button3, { variant: "secondary", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Send, { size: 13 }), "data-task-advanced-dispatch": "", onClick: onAdvancedDispatch, children: "\u9AD8\u7EA7\u6D3E\u5DE5\u2026" }),
+              /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Button3, { variant: "secondary", size: "sm", icon: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(RefreshCw, { size: 13 }), "data-task-refresh": "", loading, onClick: onRefresh, children: "\u5237\u65B0" })
             ] })
           }
         ),
-        /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)(PageBody2, { className: "no996-tc__body", "data-task-center-body": "", children: [
-          error63 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__alert", role: "alert", "data-task-error": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:272:11:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:273:13:span", children: error63 }),
-            /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Button3, { variant: "secondary", size: "sm", onClick: onRefresh, children: "\u91CD\u8BD5" })
+        /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)(PageBody2, { className: "no996-tc__body", "data-task-center-body": "", children: [
+          error63 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__alert", role: "alert", "data-task-error": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:272:11:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:273:13:span", children: error63 }),
+            /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Button3, { variant: "secondary", size: "sm", onClick: onRefresh, children: "\u91CD\u8BD5" })
           ] }) : null,
-          /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__intro", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:278:9:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("p", { className: "no996-tc__lead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:279:11:p", children: "\u6C47\u603B\u5F53\u524D\u7A7A\u95F4\u5B98\u65B9\u56E2\u961F\u4EFB\u52A1\u4E0E\u771F\u5B9E\u4EA4\u4ED8\u8BB0\u5F55\uFF0C\u53EA\u8BFB\u67E5\u770B\uFF0C\u4E0D\u65B0\u5EFA\u4EFB\u52A1\u5E93\u6216\u8C03\u5EA6\u5668\u3002\u5E03\u7F6E\u65B0\u4EFB\u52A1\u8BF7\u4F7F\u7528\u603B\u63A7\u53F0\u5E95\u90E8\u552F\u4E00\u5B98\u65B9\u8F93\u5165\u6846\u3002" }),
-            rootSessionId ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("span", { className: "no996-tc__rootMeta", "data-task-root-meta": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:283:13:span", children: [
+          /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__intro", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:278:9:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("p", { className: "no996-tc__lead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:279:11:p", children: "\u6C47\u603B\u5F53\u524D\u7A7A\u95F4\u5B98\u65B9\u56E2\u961F\u4EFB\u52A1\u4E0E\u771F\u5B9E\u4EA4\u4ED8\u8BB0\u5F55\uFF0C\u53EA\u8BFB\u67E5\u770B\uFF0C\u4E0D\u65B0\u5EFA\u4EFB\u52A1\u5E93\u6216\u8C03\u5EA6\u5668\u3002\u5E03\u7F6E\u65B0\u4EFB\u52A1\u8BF7\u4F7F\u7528\u603B\u63A7\u53F0\u5E95\u90E8\u552F\u4E00\u5B98\u65B9\u8F93\u5165\u6846\u3002" }),
+            rootSessionId ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("span", { className: "no996-tc__rootMeta", "data-task-root-meta": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:283:13:span", children: [
               "\u5F53\u524D\u4E3B\u4F1A\u8BDD ",
-              /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("code", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:284:21:code", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("code", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:284:21:code", children: [
                 "#",
                 rootSessionId.slice(-6)
               ] }),
               projectionEnabled ? " \xB7 \u56E2\u961F\u6295\u5F71\u5DF2\u5F00\u542F" : " \xB7 \u56E2\u961F\u6295\u5F71\u672A\u5F00\u542F"
-            ] }) : /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("span", { className: "no996-tc__rootMeta", "data-task-root-meta": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:288:13:span", children: "\u5C1A\u672A\u7ED1\u5B9A\u4E3B\u4F1A\u8BDD\uFF1B\u4ECD\u53EF\u67E5\u770B\u5DF2\u6709\u771F\u5B9E\u4EA4\u4ED8\u8BB0\u5F55\u3002" })
+            ] }) : /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("span", { className: "no996-tc__rootMeta", "data-task-root-meta": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:288:13:span", children: "\u5C1A\u672A\u7ED1\u5B9A\u4E3B\u4F1A\u8BDD\uFF1B\u4ECD\u53EF\u67E5\u770B\u5DF2\u6709\u771F\u5B9E\u4EA4\u4ED8\u8BB0\u5F55\u3002" })
           ] }),
-          /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
             StatsStrip2,
             {
               items: [
@@ -143628,8 +143677,8 @@ function TaskCenterView({
               ]
             }
           ),
-          /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__filters", role: "search", "aria-label": "\u4EFB\u52A1\u7B5B\u9009", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:302:9:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
+          /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__filters", role: "search", "aria-label": "\u4EFB\u52A1\u7B5B\u9009", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:302:9:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
               SearchField3,
               {
                 value: filters.query,
@@ -143642,7 +143691,7 @@ function TaskCenterView({
                 className: "no996-tc__search"
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
               Select,
               {
                 value: filters.status,
@@ -143652,7 +143701,7 @@ function TaskCenterView({
                 triggerData: { "data-task-filter-status": "" }
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
               Select,
               {
                 value: filters.departmentId,
@@ -143662,7 +143711,7 @@ function TaskCenterView({
                 triggerData: { "data-task-filter-department": "" }
               }
             ),
-            /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
+            /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
               Select,
               {
                 value: filters.assignee,
@@ -143672,12 +143721,12 @@ function TaskCenterView({
                 triggerData: { "data-task-filter-assignee": "" }
               }
             ),
-            filters.pageId !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("span", { className: "no996-tc__scopeFilter", "data-task-filter-page": filters.pageId, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:335:13:span", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)(Chip2, { tone: "accent", children: [
+            filters.pageId !== "all" ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("span", { className: "no996-tc__scopeFilter", "data-task-filter-page": filters.pageId, "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:335:13:span", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)(Chip2, { tone: "accent", children: [
                 "\u4EC5\u672C\u9875\u4EA4\u4ED8 \xB7 ",
                 STUDIO_DELIVERY_PAGE_LABELS[filters.pageId] ?? filters.pageId
               ] }),
-              /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
+              /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
                 Button3,
                 {
                   variant: "secondary",
@@ -143689,40 +143738,40 @@ function TaskCenterView({
               )
             ] }) : null
           ] }),
-          state === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("div", { className: "no996-tc__loading", "data-task-loading": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:350:11:div", children: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(SkeletonRows2, { rows: 4, label: "\u6B63\u5728\u8BFB\u53D6\u5B98\u65B9\u4EFB\u52A1\u4E0E\u771F\u5B9E\u4EA4\u4ED8\u2026" }) }) : data.rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("div", { className: "no996-tc__empty", "data-task-empty": "source", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:354:11:div", children: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
+          state === "loading" ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("div", { className: "no996-tc__loading", "data-task-loading": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:350:11:div", children: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(SkeletonRows2, { rows: 4, label: "\u6B63\u5728\u8BFB\u53D6\u5B98\u65B9\u4EFB\u52A1\u4E0E\u771F\u5B9E\u4EA4\u4ED8\u2026" }) }) : data.rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("div", { className: "no996-tc__empty", "data-task-empty": "source", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:354:11:div", children: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
             EmptyState2,
             {
-              icon: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Inbox, { size: 20 }),
+              icon: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Inbox, { size: 20 }),
               title: "\u6682\u65E0\u4EFB\u52A1",
               hint: "\u5728\u603B\u63A7\u53F0\u5E95\u90E8\u8F93\u5165\u6846\u5E03\u7F6E\u4EFB\u52A1\u540E\uFF0C\u5B98\u65B9\u56E2\u961F\u4EFB\u52A1\u4E0E\u771F\u5B9E\u4EA4\u4ED8\u8BB0\u5F55\u4F1A\u6C47\u603B\u5230\u8FD9\u91CC\uFF1B\u672C\u9875\u4E0D\u4F1A\u9884\u586B\u793A\u4F8B\u4EFB\u52A1\u3002",
-              action: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Button3, { variant: "primary", size: "sm", onClick: onOpenWorkbench, children: "\u53BB\u603B\u63A7\u53F0\u5E03\u7F6E\u4EFB\u52A1" })
+              action: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Button3, { variant: "primary", size: "sm", onClick: onOpenWorkbench, children: "\u53BB\u603B\u63A7\u53F0\u5E03\u7F6E\u4EFB\u52A1" })
             }
-          ) }) : /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__layout", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:363:11:div", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("section", { className: "no996-tc__listCard", "aria-label": "\u4EFB\u52A1\u5217\u8868", "data-task-list": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:364:13:section", children: [
-              /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("div", { className: "no996-tc__listHead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:365:15:div", children: [
-                /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:366:17:strong", children: [
-                  /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(ListTodo, { size: 14, "aria-hidden": "true" }),
+          ) }) : /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__layout", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:363:11:div", children: [
+            /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("section", { className: "no996-tc__listCard", "aria-label": "\u4EFB\u52A1\u5217\u8868", "data-task-list": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:364:13:section", children: [
+              /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("div", { className: "no996-tc__listHead", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:365:15:div", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("strong", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:366:17:strong", children: [
+                  /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(ListTodo, { size: 14, "aria-hidden": "true" }),
                   " \u4EFB\u52A1\u6E05\u5355"
                 ] }),
-                /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("span", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:367:17:span", children: [
+                /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("span", { className: "no996-tc__muted", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:367:17:span", children: [
                   rows.length,
                   " / ",
                   data.rows.length,
                   " \u6761"
                 ] })
               ] }),
-              rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(
+              rows.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
                 EmptyState2,
                 {
                   compact: true,
-                  icon: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(SearchX, { size: 18 }),
+                  icon: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(SearchX, { size: 18 }),
                   title: "\u6CA1\u6709\u5339\u914D\u7684\u4EFB\u52A1",
                   hint: "\u8C03\u6574\u641C\u7D22\u5173\u952E\u5B57\u6216\u7B5B\u9009\u6761\u4EF6\u540E\u518D\u8BD5\u3002",
-                  action: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Button3, { variant: "secondary", size: "sm", "data-task-clear-filters": "", onClick: onClearFilters, children: "\u6E05\u9664\u7B5B\u9009" })
+                  action: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Button3, { variant: "secondary", size: "sm", "data-task-clear-filters": "", onClick: onClearFilters, children: "\u6E05\u9664\u7B5B\u9009" })
                 }
-              ) : /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("div", { className: "no996-tc__rows", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:378:17:div", children: rows.map((row2) => {
+              ) : /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("div", { className: "no996-tc__rows", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:378:17:div", children: rows.map((row2) => {
                 const active = selected?.key === row2.key;
-                return /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)(
+                return /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)(
                   Pressable3,
                   {
                     className: `no996-tc__row${active ? " is-selected" : ""}`,
@@ -143732,32 +143781,32 @@ function TaskCenterView({
                     "data-task-status": row2.status,
                     onClick: () => onSelectTask(row2.key),
                     children: [
-                      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("span", { className: "no996-tc__rowTop", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:391:25:span", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("span", { className: "no996-tc__rowTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:392:27:span", children: row2.title }),
-                        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Chip2, { tone: STATUS_TONE[row2.status], children: row2.statusLabel })
+                      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("span", { className: "no996-tc__rowTop", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:391:25:span", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("span", { className: "no996-tc__rowTitle", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:392:27:span", children: row2.title }),
+                        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Chip2, { tone: STATUS_TONE[row2.status], children: row2.statusLabel })
                       ] }),
-                      /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("span", { className: "no996-tc__rowMeta", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:395:25:span", children: [
-                        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:396:27:span", children: row2.ownerDisplay }),
-                        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:397:27:span", children: row2.departmentName || "\u2014" }),
-                        /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:398:27:span", children: row2.sourceLabel }),
-                        row2.revision !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:399:57:span", children: [
+                      /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("span", { className: "no996-tc__rowMeta", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:395:25:span", children: [
+                        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:396:27:span", children: row2.ownerDisplay }),
+                        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:397:27:span", children: row2.departmentName || "\u2014" }),
+                        /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:398:27:span", children: row2.sourceLabel }),
+                        row2.revision !== void 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:399:57:span", children: [
                           "v",
                           row2.revision
                         ] }) : null,
-                        row2.deliverables.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsxs)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:400:58:span", children: [
+                        row2.deliverables.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsxs)("span", { "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:400:58:span", children: [
                           "\u4EA4\u4ED8 ",
                           row2.deliverables.length
                         ] }) : null
                       ] }),
-                      row2.blockedReason ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("span", { className: "no996-tc__rowBlocked", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:402:46:span", children: row2.blockedReason }) : null
+                      row2.blockedReason ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("span", { className: "no996-tc__rowBlocked", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:402:46:span", children: row2.blockedReason }) : null
                     ]
                   },
                   row2.key
                 );
               }) }),
-              hasFilters && rows.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("div", { className: "no996-tc__listFoot", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:409:17:div", children: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(Button3, { variant: "secondary", size: "sm", "data-task-clear-filters": "", onClick: onClearFilters, children: "\u6E05\u9664\u7B5B\u9009" }) }) : null
+              hasFilters && rows.length > 0 ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("div", { className: "no996-tc__listFoot", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:409:17:div", children: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(Button3, { variant: "secondary", size: "sm", "data-task-clear-filters": "", onClick: onClearFilters, children: "\u6E05\u9664\u7B5B\u9009" }) }) : null
             ] }),
-            selected ? /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(TaskDetail, { row: selected, onOpenSession, onOpenDelivery }) : /* @__PURE__ */ (0, import_jsx_runtime234.jsx)("aside", { className: "no996-tc__detail no996-tc__detail--empty", "data-task-detail-empty": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:418:15:aside", children: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(EmptyState2, { compact: true, icon: /* @__PURE__ */ (0, import_jsx_runtime234.jsx)(CircleCheck, { size: 18 }), title: "\u9009\u62E9\u5DE6\u4FA7\u4EFB\u52A1\u67E5\u770B\u8BE6\u60C5", hint: "\u4F9D\u8D56\u3001\u6765\u6E90\u4F1A\u8BDD\u3001\u771F\u5B9E\u4EA4\u4ED8\u7269\u4E0E\u5BA1\u9605\u72B6\u6001\u4F1A\u663E\u793A\u5728\u8FD9\u91CC\u3002" }) })
+            selected ? /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(TaskDetail, { row: selected, onOpenSession, onOpenDelivery }) : /* @__PURE__ */ (0, import_jsx_runtime235.jsx)("aside", { className: "no996-tc__detail no996-tc__detail--empty", "data-task-detail-empty": "", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/stage3/taskCenter/TaskCenterView.tsx:418:15:aside", children: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(EmptyState2, { compact: true, icon: /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(CircleCheck, { size: 18 }), title: "\u9009\u62E9\u5DE6\u4FA7\u4EFB\u52A1\u67E5\u770B\u8BE6\u60C5", hint: "\u4F9D\u8D56\u3001\u6765\u6E90\u4F1A\u8BDD\u3001\u771F\u5B9E\u4EA4\u4ED8\u7269\u4E0E\u5BA1\u9605\u72B6\u6001\u4F1A\u663E\u793A\u5728\u8FD9\u91CC\u3002" }) })
           ] })
         ] })
       ]
@@ -143769,7 +143818,7 @@ function TaskCenterView({
 var taskCenter_default = "/* Task Center \u2014 first-level read-only aggregation surface. Scoped tokens only. */\n.no996-tc {\n  background: var(--wb-bg);\n  color: var(--wb-fg);\n}\n\n.no996-tc__headerActions {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex-wrap: wrap;\n}\n\n.no996-tc__body {\n  gap: 12px;\n}\n\n.no996-tc__intro {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  flex-wrap: wrap;\n}\n\n.no996-tc__lead {\n  margin: 0;\n  max-width: 760px;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.no996-tc__rootMeta {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  white-space: nowrap;\n}\n\n.no996-tc code {\n  padding: 1px 5px;\n  border-radius: 5px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;\n  font-size: 0.92em;\n}\n\n.no996-tc__alert {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 10px 12px;\n  border: 1px solid color-mix(in srgb, var(--wb-danger) 35%, var(--wb-border));\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n  font-size: var(--wb-fs-sm);\n}\n\n.no996-tc__filters {\n  display: grid;\n  grid-template-columns: minmax(220px, 1fr) repeat(3, minmax(132px, 168px));\n  gap: 8px;\n  align-items: center;\n  padding: 10px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--wb-surface);\n}\n\n.no996-tc__search {\n  min-width: 0;\n}\n\n.no996-tc__loading,\n.no996-tc__empty {\n  padding: 22px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--wb-surface);\n}\n\n.no996-tc__layout {\n  display: grid;\n  grid-template-columns: minmax(290px, 380px) minmax(0, 1fr);\n  gap: 12px;\n  align-items: start;\n  min-height: 420px;\n}\n\n.no996-tc__listCard,\n.no996-tc__detail {\n  display: flex;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-lg);\n  background: var(--wb-surface);\n}\n\n.no996-tc__listCard {\n  max-height: min(640px, calc(100dvh - 300px));\n  overflow: auto;\n}\n\n.no996-tc__detail {\n  gap: 12px;\n  padding: 16px;\n  max-height: min(640px, calc(100dvh - 300px));\n  overflow: auto;\n}\n\n.no996-tc__listHead {\n  position: sticky;\n  top: 0;\n  z-index: 1;\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 10px 12px;\n  border-bottom: 1px solid var(--wb-border);\n  background: color-mix(in srgb, var(--wb-surface) 94%, transparent);\n  backdrop-filter: blur(10px);\n}\n\n.no996-tc__listHead strong {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.no996-tc__rows {\n  display: flex;\n  flex-direction: column;\n  padding: 6px;\n  gap: 4px;\n}\n\n.no996-tc__row {\n  appearance: none;\n  display: flex;\n  flex-direction: column;\n  gap: 5px;\n  width: 100%;\n  padding: 9px 10px;\n  border: 1px solid transparent;\n  border-radius: var(--wb-radius-md);\n  background: transparent;\n  color: var(--wb-fg);\n  text-align: left;\n  cursor: pointer;\n  transition: background-color 130ms ease, border-color 130ms ease;\n}\n\n.no996-tc__row:hover {\n  background: var(--wb-hover);\n}\n\n.no996-tc__row.is-selected {\n  border-color: color-mix(in srgb, var(--wb-accent) 45%, var(--wb-border));\n  background: color-mix(in srgb, var(--wb-accent) 7%, var(--wb-surface));\n}\n\n.no996-tc__rowTop {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px;\n}\n\n.no996-tc__rowTitle {\n  min-width: 0;\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.no996-tc__rowMeta {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 4px 10px;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-xs);\n}\n\n.no996-tc__rowBlocked {\n  color: var(--wb-danger);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.no996-tc__listFoot {\n  display: flex;\n  justify-content: flex-end;\n  padding: 4px 8px 8px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.no996-tc__detailHead {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 12px;\n}\n\n.no996-tc__detailTitleWrap {\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n}\n\n.no996-tc__detailTitle {\n  margin: 0;\n  font-size: 16px;\n  font-weight: 600;\n  line-height: 1.4;\n  overflow-wrap: anywhere;\n}\n\n.no996-tc__chips {\n  display: flex;\n  flex-wrap: wrap;\n  gap: 5px;\n}\n\n.no996-tc__meta {\n  display: grid;\n  grid-template-columns: repeat(3, minmax(0, 1fr));\n  gap: 8px 14px;\n  margin: 0;\n  padding: 11px 12px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.no996-tc__meta > div {\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n\n.no996-tc__meta dt {\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n}\n\n.no996-tc__meta dd {\n  margin: 0;\n  color: var(--wb-fg);\n  font-size: var(--wb-fs-sm);\n  overflow-wrap: anywhere;\n}\n\n.no996-tc__section {\n  display: flex;\n  flex-direction: column;\n  gap: 7px;\n  padding-top: 10px;\n  border-top: 1px solid var(--wb-border);\n}\n\n.no996-tc__section h3 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  margin: 0;\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n}\n\n.no996-tc__section--blocked h3 {\n  color: var(--wb-danger);\n}\n\n.no996-tc__description {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n\n.no996-tc__muted {\n  margin: 0;\n  color: var(--wb-muted);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.55;\n}\n\n.no996-tc__blockedReason {\n  margin: 0;\n  padding: 7px 9px;\n  border-radius: var(--wb-radius-sm);\n  background: var(--wb-danger-soft);\n  color: var(--wb-danger);\n  font-size: var(--wb-fs-sm);\n  line-height: 1.45;\n}\n\n.no996-tc__count {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 18px;\n  height: 18px;\n  padding: 0 5px;\n  border-radius: 999px;\n  background: var(--wb-surface-2);\n  color: var(--wb-fg-2);\n  font-size: 11px;\n  font-variant-numeric: tabular-nums;\n}\n\n.no996-tc__deliveryList {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.no996-tc__delivery {\n  display: flex;\n  align-items: flex-start;\n  justify-content: space-between;\n  gap: 8px;\n  padding: 8px 9px;\n  border: 1px solid var(--wb-border);\n  border-radius: var(--wb-radius-md);\n  background: var(--wb-surface-2);\n}\n\n.no996-tc__deliveryMain {\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  gap: 4px;\n}\n\n.no996-tc__deliveryTitle {\n  font-size: var(--wb-fs-sm);\n  font-weight: 600;\n  overflow-wrap: anywhere;\n}\n\n.no996-tc__deliveryMeta {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 4px 8px;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-xs);\n}\n\n.no996-tc__deliverySummary {\n  margin: 0;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-xs);\n  line-height: 1.5;\n  overflow-wrap: anywhere;\n}\n\n.no996-tc__review {\n  display: flex;\n  flex-direction: column;\n  gap: 6px;\n}\n\n.no996-tc__reasons {\n  margin: 0;\n  padding-left: 18px;\n  color: var(--wb-fg-2);\n  font-size: var(--wb-fs-sm);\n}\n\n.no996-tc__detail--empty {\n  align-items: center;\n  justify-content: center;\n  padding: 30px 16px;\n}\n\n.no996-tc__scopeFilter {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 8px;\n  min-width: 0;\n}\n\n@media (max-width: 1100px) {\n  .no996-tc__filters {\n    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);\n  }\n  .no996-tc__search {\n    grid-column: 1 / -1;\n  }\n  .no996-tc__layout {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-tc__listCard,\n  .no996-tc__detail {\n    max-height: none;\n  }\n}\n\n@media (max-width: 720px) {\n  .no996-tc__filters {\n    grid-template-columns: minmax(0, 1fr);\n  }\n  .no996-tc__meta {\n    grid-template-columns: repeat(2, minmax(0, 1fr));\n  }\n  .no996-tc__delivery {\n    flex-direction: column;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .no996-tc__row {\n    transition: none;\n  }\n}\n";
 
 // src/client/stage3/taskCenter/TaskCenterPage.tsx
-var import_jsx_runtime235 = require("react/jsx-runtime");
+var import_jsx_runtime236 = require("react/jsx-runtime");
 function TaskCenterPage({
   spaceId,
   nav,
@@ -143777,22 +143826,22 @@ function TaskCenterPage({
   openConversation,
   uiWorkspace
 }) {
-  const deliveryState = (0, import_react151.useSyncExternalStore)(subscribeDeliveries, getDeliveryState, getDeliveryState);
-  const subscribeNav = (0, import_react151.useCallback)((listener) => nav?.subscribe(listener) ?? (() => {
+  const deliveryState = (0, import_react152.useSyncExternalStore)(subscribeDeliveries, getDeliveryState, getDeliveryState);
+  const subscribeNav = (0, import_react152.useCallback)((listener) => nav?.subscribe(listener) ?? (() => {
   }), [nav]);
-  const getNavSpace = (0, import_react151.useCallback)(() => nav?.getSnapshot().spaceId ?? null, [nav]);
-  const navSpaceId = (0, import_react151.useSyncExternalStore)(subscribeNav, getNavSpace, getNavSpace);
+  const getNavSpace = (0, import_react152.useCallback)(() => nav?.getSnapshot().spaceId ?? null, [nav]);
+  const navSpaceId = (0, import_react152.useSyncExternalStore)(subscribeNav, getNavSpace, getNavSpace);
   const effectiveSpaceId = navSpaceId ?? spaceId ?? null;
-  const [root2, setRoot] = (0, import_react151.useState)("");
-  const [projection, setProjection] = (0, import_react151.useState)(null);
-  const [collaboration, setCollaboration] = (0, import_react151.useState)(null);
-  const [loading, setLoading] = (0, import_react151.useState)(false);
-  const [error63, setError] = (0, import_react151.useState)(null);
-  const [tick, setTick] = (0, import_react151.useState)(0);
-  const [filters, setFilters] = (0, import_react151.useState)(DEFAULT_TASK_CENTER_FILTERS);
-  const [selectedKey, setSelectedKey] = (0, import_react151.useState)("");
-  const [requested, setRequested] = (0, import_react151.useState)(null);
-  (0, import_react151.useEffect)(() => {
+  const [root2, setRoot] = (0, import_react152.useState)("");
+  const [projection, setProjection] = (0, import_react152.useState)(null);
+  const [collaboration, setCollaboration] = (0, import_react152.useState)(null);
+  const [loading, setLoading] = (0, import_react152.useState)(false);
+  const [error63, setError] = (0, import_react152.useState)(null);
+  const [tick, setTick] = (0, import_react152.useState)(0);
+  const [filters, setFilters] = (0, import_react152.useState)(DEFAULT_TASK_CENTER_FILTERS);
+  const [selectedKey, setSelectedKey] = (0, import_react152.useState)("");
+  const [requested, setRequested] = (0, import_react152.useState)(null);
+  (0, import_react152.useEffect)(() => {
     const releaseShared = acquireSharedStyle();
     const style = document.createElement("style");
     style.setAttribute("data-no996-task-center-css", "");
@@ -143803,14 +143852,14 @@ function TaskCenterPage({
       releaseShared();
     };
   }, []);
-  (0, import_react151.useEffect)(() => {
+  (0, import_react152.useEffect)(() => {
     try {
       return startDeliveryPolling();
     } catch {
       return void 0;
     }
   }, []);
-  const applyRequest = (0, import_react151.useCallback)((request) => {
+  const applyRequest = (0, import_react152.useCallback)((request) => {
     setFilters({
       ...DEFAULT_TASK_CENTER_FILTERS,
       ...request.status ? { status: request.status } : {},
@@ -143824,7 +143873,7 @@ function TaskCenterPage({
       setSelectedKey("");
     }
   }, []);
-  (0, import_react151.useEffect)(() => {
+  (0, import_react152.useEffect)(() => {
     const pending4 = consumeTaskCenterViewRequest();
     if (pending4) applyRequest(pending4);
     return subscribeTaskCenterViewRequests(() => {
@@ -143832,7 +143881,7 @@ function TaskCenterPage({
       if (next) applyRequest(next);
     });
   }, [applyRequest]);
-  (0, import_react151.useEffect)(() => {
+  (0, import_react152.useEffect)(() => {
     let alive = true;
     const controller = new AbortController();
     let pinned = "";
@@ -143867,33 +143916,33 @@ function TaskCenterPage({
       controller.abort();
     };
   }, [effectiveSpaceId, nav, root2, tick]);
-  (0, import_react151.useEffect)(() => {
+  (0, import_react152.useEffect)(() => {
     const timer = window.setInterval(() => {
       if (!document.hidden) setTick((value2) => value2 + 1);
     }, 8e3);
     return () => window.clearInterval(timer);
   }, []);
-  const data = (0, import_react151.useMemo)(() => buildTaskCenterData({
+  const data = (0, import_react152.useMemo)(() => buildTaskCenterData({
     rootSessionId: root2,
     officialTasks: projection?.tasks ?? [],
     officialMembers: projection?.members ?? [],
     studioDeliveries: deliveryState.deliveries,
     collaboration
   }), [root2, projection, deliveryState.deliveries, collaboration]);
-  (0, import_react151.useEffect)(() => {
+  (0, import_react152.useEffect)(() => {
     if (!requested) return;
     const row2 = findTaskRowByRequest(data.rows, requested);
     if (!row2) return;
     setSelectedKey(row2.key);
     setRequested(null);
   }, [data.rows, requested]);
-  const handleFiltersChange = (0, import_react151.useCallback)((patch) => {
+  const handleFiltersChange = (0, import_react152.useCallback)((patch) => {
     setFilters((prev) => ({ ...prev, ...patch }));
   }, []);
-  const handleClearFilters = (0, import_react151.useCallback)(() => {
+  const handleClearFilters = (0, import_react152.useCallback)(() => {
     setFilters(DEFAULT_TASK_CENTER_FILTERS);
   }, []);
-  const handleOpenSession = (0, import_react151.useCallback)((sessionId) => {
+  const handleOpenSession = (0, import_react152.useCallback)((sessionId) => {
     try {
       if (typeof uiWorkspace?.openSession === "function") {
         uiWorkspace.openSession(sessionId);
@@ -143903,14 +143952,14 @@ function TaskCenterPage({
     }
     openConversation?.();
   }, [uiWorkspace, openConversation]);
-  const handleOpenDelivery = (0, import_react151.useCallback)((delivery) => {
+  const handleOpenDelivery = (0, import_react152.useCallback)((delivery) => {
     requestOpenDelivery(delivery);
   }, []);
-  const handleAdvancedDispatch = (0, import_react151.useCallback)(() => {
+  const handleAdvancedDispatch = (0, import_react152.useCallback)(() => {
     requestStage3Dispatch();
     openWorkbench();
   }, [openWorkbench]);
-  return /* @__PURE__ */ (0, import_jsx_runtime235.jsx)(
+  return /* @__PURE__ */ (0, import_jsx_runtime236.jsx)(
     TaskCenterView,
     {
       data,
@@ -143933,23 +143982,23 @@ function TaskCenterPage({
 }
 
 // src/client/index.tsx
-var import_jsx_runtime236 = require("react/jsx-runtime");
+var import_jsx_runtime237 = require("react/jsx-runtime");
 var name = "no996-workbench-brand-client";
 var inject = ["slots", "theme", "layout", "sessions", "uiWorkspace", "remote.pluginManager"];
 var PLUGINS_PANEL_ID = "plugins";
 var KNOWLEDGE_PANEL_ID = "no996.workbench-knowledge";
 var NAV_ICON_COMPONENTS = {
   control: ControlIcon,
-  tasks: ({ size = 18 }) => /* @__PURE__ */ (0, import_jsx_runtime236.jsx)(ListTodo, { size, strokeWidth: 1.8, "aria-hidden": "true" }),
+  tasks: ({ size = 18 }) => /* @__PURE__ */ (0, import_jsx_runtime237.jsx)(ListTodo, { size, strokeWidth: 1.8, "aria-hidden": "true" }),
   team: AgentsIcon,
   projects: ProjectsIcon,
   panels: ToolsIcon,
-  legal: ({ size = 18 }) => /* @__PURE__ */ (0, import_jsx_runtime236.jsx)(ShieldCheck, { size, strokeWidth: 1.8, "aria-hidden": "true" }),
-  business: ({ size = 18 }) => /* @__PURE__ */ (0, import_jsx_runtime236.jsx)(Briefcase, { size, strokeWidth: 1.8, "aria-hidden": "true" })
+  legal: ({ size = 18 }) => /* @__PURE__ */ (0, import_jsx_runtime237.jsx)(ShieldCheck, { size, strokeWidth: 1.8, "aria-hidden": "true" }),
+  business: ({ size = 18 }) => /* @__PURE__ */ (0, import_jsx_runtime237.jsx)(Briefcase, { size, strokeWidth: 1.8, "aria-hidden": "true" })
 };
 function StudioNavIcon({ pageId, size = 18 }) {
   const page = findStudioPage(pageId);
-  return /* @__PURE__ */ (0, import_jsx_runtime236.jsx)("span", { className: "no996-studio-nav-icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/index.tsx:112:5:span", children: /* @__PURE__ */ (0, import_jsx_runtime236.jsx)(StudioIcon, { name: page?.icon ?? "titles", size }) });
+  return /* @__PURE__ */ (0, import_jsx_runtime237.jsx)("span", { className: "no996-studio-nav-icon", "aria-hidden": "true", "data-insp-path": "F:/Dev/Desktop-Projects/\u4E0D\u52A0\u73ED\u5DE5\u4F5C\u53F0-web/plugins/workbench-brand/src/client/index.tsx:112:5:span", children: /* @__PURE__ */ (0, import_jsx_runtime237.jsx)(StudioIcon, { name: page?.icon ?? "titles", size }) });
 }
 function landOnWorkbench(ctx) {
   let stopped = false;
@@ -144018,12 +144067,12 @@ function WorkbenchHomeWithStudioDispatch(props) {
     subscribeStudioDispatchContext = subscribeNoStudioDispatch,
     ...rest
   } = props;
-  const dispatchContext = (0, import_react152.useSyncExternalStore)(
+  const dispatchContext = (0, import_react153.useSyncExternalStore)(
     subscribeStudioDispatchContext,
     getStudioDispatchContext,
     getStudioDispatchContext
   );
-  return /* @__PURE__ */ (0, import_jsx_runtime236.jsx)(WorkbenchHome, { ...rest, dispatchContext });
+  return /* @__PURE__ */ (0, import_jsx_runtime237.jsx)(WorkbenchHome, { ...rest, dispatchContext });
 }
 function apply(ctx) {
   const readService = (serviceName) => {
@@ -144257,7 +144306,7 @@ ${ui_mode_control_default}`;
         if (!entry) return;
         if (entry.studioPageId && !isStudioNavPage(entry.studioPageId)) return;
         const platformIcon = platformIconForPanelId(entry.id, 18);
-        const icon = platformIcon ? (props) => platformIconForPanelId(entry.id, props.size ?? 18) : entry.studioPageId ? (props) => /* @__PURE__ */ (0, import_jsx_runtime236.jsx)(StudioNavIcon, { pageId: entry.studioPageId, size: props.size ?? 18 }) : NAV_ICON_COMPONENTS[entry.icon];
+        const icon = platformIcon ? (props) => platformIconForPanelId(entry.id, props.size ?? 18) : entry.studioPageId ? (props) => /* @__PURE__ */ (0, import_jsx_runtime237.jsx)(StudioNavIcon, { pageId: entry.studioPageId, size: props.size ?? 18 }) : NAV_ICON_COMPONENTS[entry.icon];
         const dispose = ctx.slots.register({
           name: "sidebar.panellist",
           id: entry.id,

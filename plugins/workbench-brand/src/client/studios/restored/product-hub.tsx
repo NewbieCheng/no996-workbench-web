@@ -106,6 +106,7 @@ import { ProductArchiveDialog } from './product-hub/views/ProductArchiveDialog.t
 import { ProductStudioHero } from './product-hub/views/ProductStudioHero.tsx'
 import { ProductStartPanel } from './product-hub/views/ProductStartPanel.tsx'
 import { ProductStructuredImportDialog } from './product-hub/views/ProductStructuredImportDialog.tsx'
+import { ProductDemoContext } from './product-hub/views/ProductDemoContext.tsx'
 import { ProductNewDraftResetDialog } from './product-hub/views/ProductNewDraftResetDialog.tsx'
 
 /* ------------------------------------------------------------------ */
@@ -741,6 +742,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                 onIntroChange={changeIntro}
                 onRemoveMissingMaterial={toggleMaterial}
               />
+              <ProductDemoContext contexts={form.demoContexts} />
               {notice ? <p className="ph-notice" role="status" aria-live="polite">{notice}</p> : null}
               <StudioActionBar className="ph-actionBar">
                 <span className="ph-hint ph-actionHint" data-product-ai-state={docRun.connected ? 'ready' : 'unavailable'}>

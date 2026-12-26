@@ -162,6 +162,7 @@ function sellingPointForm(works, base, now) {
 function makeProductBase(pack) {
   const product = pack.product
   if (!product?.name || !product?.displayName) throw new Error('演示包缺少产品名称')
+  const productWorkIds = new Set(['work-product-knowledge', 'work-user-insight', 'work-core-selling-points'])
   return {
     name: product.displayName,
     sellingPoints: [],
@@ -172,6 +173,15 @@ function makeProductBase(pack) {
     materialRefIds: [],
     intro: '文档口径：25mL 小规格即饮型营养素饮料。示例仅展示已有说明，不补充价格、认证或未经核实的功效。',
     draftOwner: PRODUCT_OWNER,
+    demoContexts: pack.conversations
+      .filter((item) => productWorkIds.has(item.workId))
+      .map((item) => ({
+        conversationId: item.id,
+        title: item.title,
+        disclosure: item.disclosure,
+        originalSessionProvided: false,
+        messages: normalizeMessages(item.messages),
+      })),
     seed: {
       seedId: PRODUCT_OWNER,
       subtitle: '文档摘要 · 示例 · 待确认',
