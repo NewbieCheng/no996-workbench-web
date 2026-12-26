@@ -593,6 +593,7 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
           {pageView === 'history' ? (
             <div role="tabpanel" aria-label="朋友圈快捷创作历史">
               <StudioHistoryView
+                pageId="moments"
                 pageLabel="朋友圈快捷创作"
                 entries={history.entries}
                 status={history.status}

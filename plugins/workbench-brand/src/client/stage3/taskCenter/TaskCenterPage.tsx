@@ -14,7 +14,7 @@ import { consumeTaskCenterViewRequest, subscribeTaskCenterViewRequests, type Tas
 import {
   DEFAULT_TASK_CENTER_FILTERS,
   buildTaskCenterData,
-  findTaskRow,
+  findTaskRowByRequest,
   type TaskCenterFilters,
 } from './model.ts'
 import { TaskCenterView } from './TaskCenterView.tsx'
@@ -61,7 +61,7 @@ export function TaskCenterPage({
   const [tick, setTick] = useState(0)
   const [filters, setFilters] = useState<TaskCenterFilters>(DEFAULT_TASK_CENTER_FILTERS)
   const [selectedKey, setSelectedKey] = useState('')
-  const [requestedTaskId, setRequestedTaskId] = useState('')
+  const [requested, setRequested] = useState<TaskCenterOpenRequest | null>(null)
 
   useEffect(() => {
     const releaseShared = acquireSharedStyle()
@@ -87,8 +87,17 @@ export function TaskCenterPage({
     setFilters({
       ...DEFAULT_TASK_CENTER_FILTERS,
       ...(request.status ? { status: request.status } : {}),
+      ...(request.pageId ? { pageId: request.pageId } : {}),
     })
-    if (request.taskId) setRequestedTaskId(request.taskId)
+    if (request.rowKey || request.taskId || request.deliveryId || request.historyId) {
+      setRequested({ ...request })
+      // A non-empty sentinel keeps the view from silently selecting rows[0]
+      // while an exact target is still loading or is missing.
+      setSelectedKey('__exact-target-pending__')
+    } else {
+      setRequested(null)
+      setSelectedKey('')
+    }
   }, [])
 
   useEffect(() => {
@@ -158,12 +167,12 @@ export function TaskCenterPage({
   }), [root, projection, deliveryState.deliveries, collaboration])
 
   useEffect(() => {
-    if (!requestedTaskId) return
-    const row = findTaskRow(data.rows, requestedTaskId)
+    if (!requested) return
+    const row = findTaskRowByRequest(data.rows, requested)
     if (!row) return
     setSelectedKey(row.key)
-    setRequestedTaskId('')
-  }, [data.rows, requestedTaskId])
+    setRequested(null)
+  }, [data.rows, requested])
 
   const handleFiltersChange = useCallback((patch: Partial<TaskCenterFilters>) => {
     setFilters((prev) => ({ ...prev, ...patch }))

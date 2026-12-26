@@ -667,3 +667,129 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* Page history: completed tasks and versions stay separate entry points. */
+.no996-restored .no996-history__scopeBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.no996-restored .no996-history__scopeMeta {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.no996-restored .no996-history__scopeBar > :last-child {
+  margin-left: auto;
+}
+
+.no996-restored .no996-history__exportNotice {
+  margin: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--card) 85%, transparent);
+  color: var(--foreground);
+  font-size: 12.5px;
+}
+
+.no996-restored .no996-history__taskList {
+  flex-direction: column;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.no996-restored .no996-history__taskGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+}
+
+.no996-restored .no996-history__taskGroupHead {
+  width: 100%;
+  border-bottom: 0;
+}
+
+.no996-restored .no996-history__taskTitleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  line-height: 1.5;
+}
+
+.no996-restored .no996-history__taskTitleRow svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted-foreground);
+}
+
+.no996-restored .no996-history__taskDeliveries {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 8px 10px 18px;
+}
+
+.no996-restored .no996-history__taskDelivery {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.no996-restored .no996-history__taskDelivery:hover {
+  background: color-mix(in srgb, var(--foreground) 4%, transparent);
+}
+
+.no996-restored .no996-history__taskDelivery[aria-selected='true'] {
+  border-color: color-mix(in srgb, var(--foreground) 30%, var(--border));
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.no996-restored .no996-history__taskDeliveryMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+}
+
+.no996-restored .no996-history__taskDeliveryTitle {
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.no996-restored .no996-history__taskDeliveryNote {
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 920px) {
+  .no996-restored .no996-history__taskList {
+    flex-direction: column;
+    max-height: 300px;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .no996-restored .no996-history__taskGroupHead {
+    width: 100%;
+    min-width: 0;
+  }
+}

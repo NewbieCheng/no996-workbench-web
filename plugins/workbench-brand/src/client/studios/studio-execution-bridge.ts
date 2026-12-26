@@ -144,6 +144,12 @@ export interface StudioExecutionBridge {
   readonly adapter: StudioExecutionAdapter
   readonly getSnapshot: () => StudioRunSnapshot
   readonly subscribe: (listener: () => void) => () => void
+  /**
+   * Detach this bridge when its owning page unmounts or changes work scope.
+   * An already submitted remote turn is left with the official session; its
+   * result is never reported as completed to the old page after detaching.
+   */
+  readonly dispose: () => void
   readonly openProcess: (presentation?: 'dock' | 'float') => void
   /** Open one exact official conversation. Never creates a session or sends. */
   readonly openSession: (sessionId: string, label?: string) => boolean
@@ -152,6 +158,13 @@ export interface StudioExecutionBridge {
   readonly cancelActive: () => void
   readonly resetSession: () => void
   readonly refreshAvailability: () => Promise<boolean>
+}
+
+class StudioBridgeDetachedError extends Error {
+  constructor() {
+    super('Studio bridge detached')
+    this.name = 'StudioBridgeDetachedError'
+  }
 }
 
 /**
@@ -192,6 +205,7 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
   const recipe = getStudioRecipe(pageId)
   const rpc: Rpc = options.rpc ?? nativeRpc
   const listeners = new Set<() => void>()
+  let disposed = false
 
   let modelAvailable: boolean | null = null
   let routableModel: StudioRoutableModel | null = null
@@ -309,6 +323,9 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
       if (submitOptions.signal?.aborted) {
         return { status: 'cancelled', error: '本次执行尚未开始，输入与草稿已保留。' }
       }
+      if (disposed) {
+        return { status: 'failed', error: '当前页面作用域已失效，本次未提交；请返回原页面后重试。' }
+      }
       if (activeAbort) {
         return { status: 'failed', error: '当前页面已有一项任务在执行，请等待完成或先取消后再试。' }
       }
@@ -324,6 +341,9 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
       let promptStarted = false
       let waitingStepShown = false
       const seenWaitEventKeys = new Set<string>()
+      const ensureAttached = (): void => {
+        if (disposed) throw new StudioBridgeDetachedError()
+      }
       const collectWaitSteps = (records: readonly unknown[]): StudioRunStepInput[] => {
         const collected: StudioRunStepInput[] = []
         for (const summary of summarizeStudioEventSteps(records, 'session/wait')) {
@@ -362,6 +382,7 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
         evidence={...evidence,skill:prepared.skill,presetId:prepared.route.presetId}
         emit({ context: prepared.contextReceipt })
         const ready = await refreshAvailability()
+        ensureAttached()
         if (!ready) {
           const error = '当前空间尚未配置可用模型，无法提交。请前往「设置 → 模型」。'
           const message = `执行失败：${error}`
@@ -380,6 +401,7 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
           { request: { agentPreset: prepared.route.presetId } },
           controller.signal,
         )
+        ensureAttached()
         if (!created || typeof created.sessionId !== 'string' || created.sessionId.length === 0) {
           throw new Error('未能创建官方会话，请确认对应预设已启用。')
         }
@@ -395,8 +417,10 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
             { request: { sessionId: officialSessionId, provider: routableModel.provider, model: routableModel.model } },
             controller.signal,
           )
+          ensureAttached()
         }
         const stateBefore = await rpc('session/state', { request: { sessionId: officialSessionId } }, controller.signal)
+        ensureAttached()
         const cursor = stateBefore && typeof stateBefore.cursor === 'number' && Number.isFinite(stateBefore.cursor)
           ? stateBefore.cursor
           : 0
@@ -409,6 +433,7 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
               (actual.model.provider!==routableModel.provider || actual.model.model!==routableModel.model))) throw Error('MODEL_MISMATCH：模型路由已变化')
           evidence={...evidence,model:actual.model}
         }
+        ensureAttached()
         const promptText = prepared.request
         const submittingMessage = `正在提交「${recipe.label}」任务…`
         emit(
@@ -428,6 +453,7 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
           },
           controller.signal,
         )
+        ensureAttached()
         emit(
           { message: READY_MESSAGE },
           { id: 'prompt-accepted', message: READY_MESSAGE, source: 'session/prompt' },
@@ -444,6 +470,7 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
             { request: { sessionId: officialSessionId, timeoutMs: chunkMs, maxMessages: 100, afterSeq: cursor } },
             controller.signal,
           )
+          ensureAttached()
           const reason = waited?.reason
           const waitRecords = Array.isArray(waited?.output?.records) ? waited.output.records : []
           const newSteps = collectWaitSteps(waitRecords)
@@ -491,7 +518,9 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
           [...terminalSteps, { id: 'reading-events', message: readingMessage, source: 'session/events' }],
         )
         const page=await rpc('session/events',{request:{address:{kind:'session',sessionId:officialSessionId},maxMessages:100}},controller.signal)
+        ensureAttached()
         const verified=await verifyStudioResult(prepared,page)
+        ensureAttached()
         controller.signal.throwIfAborted()
         evidence={...evidence,...verified.evidence}
         const completedMessage = '校验通过，结果已回填'
@@ -501,6 +530,29 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
         )
         return {status:'completed',receiptId:requestId,sessionId:officialSessionId,items:verified.items,text:verified.text,seq:verified.seq,turn:verified.turn}
       } catch (error) {
+        if (error instanceof StudioBridgeDetachedError) {
+          const message = '页面作用域已切换，本次结果不会回填旧页面；若官方会话已创建，可回到原会话核对进展。'
+          emit(
+            {
+              phase: 'processing',
+              finishedAt: null,
+              sessionId,
+              message,
+            },
+            {
+              id: 'detached',
+              message,
+              source: 'bridge',
+              phase: 'processing',
+            },
+          )
+          return {
+            status: 'processing',
+            receiptId: requestId,
+            ...(sessionId ? { sessionId } : {}),
+            message,
+          }
+        }
         if (input.actionId) evidence={...evidence,validation:controller.signal.aborted?'cancelled':'failed'}
         if (controller.signal.aborted) {
           const cancelRequested = Boolean(promptStarted && sessionId)
@@ -560,6 +612,11 @@ export function createStudioExecutionBridge(options: StudioExecutionBridgeOption
     openProcess: (presentation = 'dock') => {
       const target = snapshot.sessionId ?? undefined
       if (chatDock && target) chatDock.open({ presentation, target, label: recipe.label })
+    },
+    dispose: () => {
+      if (disposed) return
+      disposed = true
+      listeners.clear()
     },
     openSession: (sessionId, label = recipe.label) => {
       if (!chatDock || !sessionId) return false

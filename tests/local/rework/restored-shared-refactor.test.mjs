@@ -185,9 +185,9 @@ test('history filtering covers title, summary and delivery member name without m
 test('history selection prefers selected id, then pending focus, then first entry', () => {
   const filtered = [{ id: 'a' }, { id: 'b' }, { id: 'c' }]
   assert.equal(model.pickSelectedHistoryEntry(filtered, 'b', 'c'), filtered[1])
-  assert.equal(model.pickSelectedHistoryEntry(filtered, 'missing', 'c'), filtered[2])
-  assert.equal(model.pickSelectedHistoryEntry(filtered, null, null), filtered[0])
-  assert.equal(model.pickSelectedHistoryEntry(filtered, 'missing', 'also-missing'), filtered[0])
+  assert.equal(model.pickSelectedHistoryEntry(filtered, 'missing', 'c'), null)
+  assert.equal(model.pickSelectedHistoryEntry(filtered, null, null), null)
+  assert.equal(model.pickSelectedHistoryEntry(filtered, 'missing', 'also-missing'), null)
   assert.equal(model.pickSelectedHistoryEntry([], 'b', 'c'), null)
 })
 

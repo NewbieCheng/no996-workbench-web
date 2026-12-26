@@ -101,6 +101,8 @@ export interface TaskCenterFilters {
   readonly status: TaskStatusFilter
   readonly departmentId: string
   readonly assignee: string
+  /** 'all' keeps the existing global view; a pageId narrows to that page's Studio deliveries. */
+  readonly pageId: string
 }
 
 export const DEFAULT_TASK_CENTER_FILTERS: TaskCenterFilters = Object.freeze({
@@ -108,6 +110,7 @@ export const DEFAULT_TASK_CENTER_FILTERS: TaskCenterFilters = Object.freeze({
   status: 'all',
   departmentId: 'all',
   assignee: 'all',
+  pageId: 'all',
 })
 
 export const TASK_STATUS_LABELS: Readonly<Record<TaskCenterStatus, string>> = Object.freeze({
@@ -527,12 +530,17 @@ export function normalizeFilters(filters: Partial<TaskCenterFilters> | undefined
       : 'all',
     departmentId: typeof filters?.departmentId === 'string' && filters.departmentId ? filters.departmentId : 'all',
     assignee: typeof filters?.assignee === 'string' && filters.assignee ? filters.assignee : 'all',
+    pageId: typeof filters?.pageId === 'string' && filters.pageId.trim() ? filters.pageId.trim() : 'all',
   }
 }
 
 export function matchesTaskFilters(row: TaskCenterRow, rawFilters: TaskCenterFilters): boolean {
   const filters = normalizeFilters(rawFilters)
   if (filters.status !== 'all' && row.status !== filters.status) return false
+  if (filters.pageId !== 'all') {
+    if (!row.deliverables.some((item) =>
+      item.source === 'studio' && item.delivery?.pageId === filters.pageId)) return false
+  }
   if (filters.departmentId !== 'all') {
     if (filters.departmentId === 'unassigned') {
       if (row.departmentId !== '') return false
@@ -556,10 +564,43 @@ export function matchesTaskFilters(row: TaskCenterRow, rawFilters: TaskCenterFil
 }
 
 export function filterTaskCenterRows(rows: readonly TaskCenterRow[], filters: TaskCenterFilters): readonly TaskCenterRow[] {
-  return rows.filter((row) => matchesTaskFilters(row, filters))
+  const normalized = normalizeFilters(filters)
+  return rows.flatMap((row) => {
+    if (!matchesTaskFilters(row, normalized)) return []
+    if (normalized.pageId === 'all') return [row]
+    // Same task row, but only this page's verified Studio deliveries are
+    // expanded in the detail pane. Never duplicate task rows per page.
+    return [{
+      ...row,
+      deliverables: row.deliverables.filter((item) =>
+        item.source === 'studio' && item.delivery?.pageId === normalized.pageId),
+    }]
+  })
 }
 
 export function findTaskRow(rows: readonly TaskCenterRow[], taskId: string | undefined): TaskCenterRow | undefined {
   if (!taskId) return undefined
   return rows.find((row) => row.taskId === taskId)
+}
+
+/** Exact row identity with root check. Legacy taskId-only callers remain supported. */
+export function findTaskRowByRequest(
+  rows: readonly TaskCenterRow[],
+  request: {
+    readonly rowKey?: string
+    readonly rootSessionId?: string
+    readonly taskId?: string
+  },
+): TaskCenterRow | undefined {
+  if (request.rowKey) {
+    const byKey = rows.find((row) => row.key === request.rowKey) ?? null
+    if (!byKey) return undefined
+    if (request.rootSessionId && byKey.rootSessionId !== request.rootSessionId) return undefined
+    if (request.taskId && byKey.taskId !== request.taskId) return undefined
+    return byKey
+  }
+  if (request.rootSessionId && request.taskId) {
+    return rows.find((row) => row.rootSessionId === request.rootSessionId && row.taskId === request.taskId)
+  }
+  return findTaskRow(rows, request.taskId)
 }

@@ -713,6 +713,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
         <RestoredBody defaultWidth={1280} minWidth={780} className="wx-page__body">
           {pageView === 'history' ? (
             <StudioHistoryView
+              pageId="wechat-article"
               pageLabel="公众号快捷创作"
               entries={history.entries}
               status={history.status}

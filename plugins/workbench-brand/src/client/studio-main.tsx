@@ -5,7 +5,8 @@
  * asks to continue in the native conversation. No model request is issued here
  * and no chat/input UI is recreated.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Banner, Button, SkeletonRows } from '../../../../shared/workbench-ui/client/ui.tsx'
 import {
   StudioHost,
   type StudioActions,
@@ -38,8 +39,8 @@ import {
   type KnowledgeReferenceCategory,
   type KnowledgeReferenceBuckets,
 } from './studio-knowledge-refs.ts'
+import { useProjectScope } from './stage3/project/useProjectScope.ts'
 
-const bridgeRegistry = new Map<string, StudioExecutionBridge>()
 function runMutationId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return `run-${crypto.randomUUID()}`
   return `run-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
@@ -96,7 +97,7 @@ export function StudioPanel({
   openStudio,
   chatDock,
   spaceId,
-  projectId = null,
+  projectId,
   documentId = null,
   writeDraft,
   attachDraftImage,
@@ -107,7 +108,25 @@ export function StudioPanel({
   const storage = useMemo(() => studioStorage ?? createStudioStorage(), [studioStorage])
   const defaultKnowledgeClient = useMemo(() => createStudioKnowledgeClient(), [])
   const resolvedKnowledgeClient = knowledgeClient ?? defaultKnowledgeClient
-  const knowledgeKey = knowledgeSessionKey(spaceId)
+  // Only the host can establish a project binding in production. Injected
+  // storage is an isolated preview/test: it must pass projectId explicitly.
+  const resolveProjectFromHost = projectId === undefined && studioStorage === undefined
+  const projectScope = useProjectScope(resolveProjectFromHost ? (spaceId ?? null) : null)
+  const scopeResolved = !resolveProjectFromHost
+    || (projectScope.resolved
+      && projectScope.resolvedSpaceId === (spaceId ?? null)
+      && projectScope.error === '')
+  const effectiveProjectId = projectId !== undefined
+    ? (projectId ?? null)
+    : resolveProjectFromHost
+      ? (projectScope.project && projectScope.project.spaceId === spaceId ? projectScope.project.projectId : null)
+      : null
+  const effectiveDocumentId = documentId ?? null
+  const knowledgeKey = knowledgeSessionKey(spaceId, {
+    projectId: effectiveProjectId,
+    documentId: effectiveDocumentId,
+    pageId,
+  })
   const [knowledgeState, setKnowledgeState] = useState<{ key: string; buckets: KnowledgeReferenceBuckets }>(
     () => ({ key: knowledgeKey, buckets: getKnowledgeSessionBuckets(knowledgeKey) ?? EMPTY_KNOWLEDGE_BUCKETS }),
   )
@@ -201,32 +220,34 @@ export function StudioPanel({
 
   const effectivePageId: StudioPageId = pageId ?? 'titles'
   const bridge = useMemo(() => {
-    const persistRun = createSerializedRunPersister(storage, effectivePageId, { projectId, mutationId: runMutationId })
-    // Injected storage is an isolated test/preview: never share a bridge.
-    if (studioStorage !== undefined) {
-      return createStudioExecutionBridge({
+    const persistRun = createSerializedRunPersister(storage, effectivePageId, {
+      projectId: effectiveProjectId,
+      mutationId: runMutationId,
+    })
+    return createStudioExecutionBridge({
         pageId: effectivePageId,
         spaceId: spaceId ?? null,
-        projectId,
-        documentId,
+        projectId: effectiveProjectId,
+        documentId: effectiveDocumentId,
         chatDock: chatDock ?? null,
         persistRun,
-      })
-    }
-    const key = `${spaceId ?? 'default'}::${effectivePageId}`
-    const existing = bridgeRegistry.get(key)
-    if (existing) return existing
-    const created = createStudioExecutionBridge({
-        pageId: effectivePageId,
-        spaceId: spaceId ?? null,
-        projectId,
-        documentId,
-        chatDock: chatDock ?? null,
-      persistRun,
     })
-    bridgeRegistry.set(key, created)
-    return created
-  }, [effectivePageId, spaceId, projectId, documentId, chatDock, storage, studioStorage])
+  }, [effectivePageId, spaceId, effectiveProjectId, effectiveDocumentId, chatDock, storage])
+
+  // One bridge belongs to one mount and one verified work scope. Cleanup is
+  // deferred one task so React StrictMode's setup/cleanup probe keeps the same
+  // live bridge while a real unmount or scope change detaches it.
+  const liveBridge = useRef<StudioExecutionBridge | null>(null)
+  useEffect(() => {
+    liveBridge.current = bridge
+    return () => {
+      const previous = bridge
+      if (liveBridge.current === previous) liveBridge.current = null
+      setTimeout(() => {
+        if (liveBridge.current !== previous) previous.dispose()
+      }, 0)
+    }
+  }, [bridge])
 
   useEffect(() => {
     void bridge.refreshAvailability()
@@ -238,15 +259,15 @@ export function StudioPanel({
 
   const context = useMemo(() => ({
     spaceId: spaceId ?? undefined,
-    projectId,
-    documentId,
+    projectId: effectiveProjectId,
+    documentId: effectiveDocumentId,
     projectName: null,
     products: knowledgeBuckets.products,
     personas: knowledgeBuckets.personas,
     materials: knowledgeBuckets.materials,
     execution: executionAdapter,
     studioStorage: storage,
-  }), [spaceId, projectId, documentId, storage, executionAdapter, knowledgeBuckets])
+  }), [spaceId, effectiveProjectId, effectiveDocumentId, storage, executionAdapter, knowledgeBuckets])
 
   const topbarExtras = (
     <StudioKnowledgePicker
@@ -258,6 +279,31 @@ export function StudioPanel({
       compact
     />
   )
+
+  if (!scopeResolved) {
+    const failed = projectScope.error !== ''
+    return (
+      <div className="no996-studio-host wb-ui" data-no996-studio-host="" data-studio-scope-state={failed ? 'error' : 'loading'}>
+        <div style={{ padding: '20px', maxWidth: '820px' }}>
+          {failed ? (
+            <Banner
+              tone="error"
+              role="alert"
+              action={(
+                <Button variant="secondary" size="sm" onClick={() => { void projectScope.reload() }}>
+                  重试
+                </Button>
+              )}
+            >
+              当前项目作用域尚未核验，创作页未加载，避免把草稿写入错误项目：{projectScope.error}
+            </Banner>
+          ) : (
+            <SkeletonRows rows={3} label="正在核对当前项目作用域…" />
+          )}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="no996-studio-host" data-no996-studio-host="" data-studio-current-page={pageId ?? 'directory'}>
@@ -273,7 +319,7 @@ export function StudioPanel({
             bridge={bridge}
             storage={storage}
             pageId={pageId}
-            projectId={projectId}
+            projectId={effectiveProjectId}
           />
         ) : null}
         <StudioHost pageId={pageId} context={context} actions={actions} aiAssistant={

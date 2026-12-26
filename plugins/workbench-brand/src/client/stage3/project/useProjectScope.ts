@@ -24,6 +24,10 @@ export interface ProjectScopeState {
   readonly projects: readonly ProjectView[]
   readonly project: ProjectView | null
   readonly loading: boolean
+  /** The current space's pointer has been checked at least once. */
+  readonly resolved: boolean
+  /** The space that was actually checked; differs while a new space is loading. */
+  readonly resolvedSpaceId: string | null
   readonly error: string
   readonly reload: () => Promise<void>
   readonly choose: (project: ProjectView) => void
@@ -39,13 +43,20 @@ export function useProjectScope(spaceId: string | null | undefined): ProjectScop
   const [projects, setProjects] = useState<readonly ProjectView[]>([])
   const [project, setProject] = useState<ProjectView | null>(null)
   const [loading, setLoading] = useState(false)
+  const [resolved, setResolved] = useState(false)
+  const [resolvedSpaceId, setResolvedSpaceId] = useState<string | null>(null)
   const [error, setError] = useState('')
   const generation = useRef(0)
 
   const reload = useCallback(async () => {
-    if (!spaceId) return
+    if (!spaceId) {
+      setResolved(true)
+      setResolvedSpaceId(null)
+      return
+    }
     const own = ++generation.current
     setLoading(true)
+    setResolved(false)
     setError('')
     try {
       const rows = await listProjects()
@@ -74,13 +85,19 @@ export function useProjectScope(spaceId: string | null | undefined): ProjectScop
     } catch (cause) {
       if (generation.current === own) setError(cause instanceof Error ? cause.message : '读取项目列表失败')
     } finally {
-      if (generation.current === own) setLoading(false)
+      if (generation.current === own) {
+        setLoading(false)
+        setResolved(true)
+        setResolvedSpaceId(spaceId)
+      }
     }
   }, [spaceId])
 
   useEffect(() => {
     setProjects([])
     setProject(null)
+    setResolved(false)
+    setResolvedSpaceId(null)
     setError('')
     void reload()
     return () => { generation.current += 1 }
@@ -99,5 +116,5 @@ export function useProjectScope(spaceId: string | null | undefined): ProjectScop
     setProject(null)
   }, [spaceId])
 
-  return { projects, project, loading, error, reload, choose, clear, accept }
+  return { projects, project, loading, resolved, resolvedSpaceId, error, reload, choose, clear, accept }
 }

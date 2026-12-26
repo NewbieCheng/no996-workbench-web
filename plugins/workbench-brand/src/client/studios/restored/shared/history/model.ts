@@ -54,6 +54,8 @@ export interface StudioHistoryOptions {
 }
 
 export interface StudioHistoryViewProps<T> {
+  /** Stable page id used to show only this page's verified completed tasks. */
+  readonly pageId?: string
   readonly pageLabel: string
   readonly entries: readonly StudioHistoryEntry<T>[]
   readonly onSaveCurrent: () => void
@@ -177,16 +179,18 @@ export function filterHistoryEntries<T>(
     || (item.source?.delivery?.memberName?.toLowerCase().includes(q) ?? false))
 }
 
-/** Focused entry wins, then the pending delivery focus, then the first entry. */
+/**
+ * Exact selection only. Missing or delayed targets return null instead of
+ * falling back to another version (which could display and mark the wrong item).
+ */
 export function pickSelectedHistoryEntry<T>(
   filtered: readonly StudioHistoryEntry<T>[],
   selectedId: string | null,
   focusHistoryId: string | null,
 ): StudioHistoryEntry<T> | null {
-  return filtered.find((entry) => entry.id === selectedId)
-    ?? filtered.find((entry) => entry.id === focusHistoryId)
-    ?? filtered[0]
-    ?? null
+  const target = selectedId ?? focusHistoryId
+  if (!target) return null
+  return filtered.find((entry) => entry.id === target) ?? null
 }
 
 export interface HistoryStatusInput {

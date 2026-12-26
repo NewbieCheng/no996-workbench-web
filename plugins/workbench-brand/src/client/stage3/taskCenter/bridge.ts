@@ -8,7 +8,18 @@ export type TaskStatusFilter = 'all' | 'pending' | 'in_progress' | 'review' | 'c
 export interface TaskCenterOpenRequest {
   readonly status?: TaskStatusFilter
   readonly taskId?: string
+  /** Keep only rows with at least one verified Studio delivery for this page. */
+  readonly pageId?: string
+  /** Exact in-memory row identity; must win over a same-id match in another root. */
+  readonly rowKey?: string
+  readonly rootSessionId?: string
+  /** Prefer highlighting a concrete Studio delivery inside the selected row. */
+  readonly deliveryId?: string
+  readonly historyId?: string
+  readonly sourceSpaceId?: string
 }
+
+export const STUDIO_OPEN_TASK_CENTER_EVENT = 'no996:studio-open-task-center'
 
 let pending: TaskCenterOpenRequest | null = null
 const listeners = new Set<() => void>()
@@ -28,6 +39,13 @@ export function consumeTaskCenterViewRequest(): TaskCenterOpenRequest | null {
 
 export function peekTaskCenterViewRequest(): TaskCenterOpenRequest | null {
   return pending
+}
+
+/** Navigate through the existing Task Center panel and pass a typed selection. */
+export function openTaskCenterView(request: TaskCenterOpenRequest = {}): void {
+  requestTaskCenterView(request)
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new CustomEvent(STUDIO_OPEN_TASK_CENTER_EVENT, { detail: { ...request } }))
 }
 
 export function subscribeTaskCenterViewRequests(listener: () => void): () => void {

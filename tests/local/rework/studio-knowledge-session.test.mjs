@@ -35,3 +35,24 @@ test('knowledge reference selection survives page remount in one space and is is
   clearKnowledgeSessionBuckets()
   assert.equal(getKnowledgeSessionBuckets(b), null)
 })
+
+test('knowledge reference selection is isolated by project, document and page work key', () => {
+  clearKnowledgeSessionBuckets()
+  const a = knowledgeSessionKey('space-a', { projectId: 'project-a', documentId: 'doc-a', pageId: 'titles' })
+  const names = [
+    knowledgeSessionKey('space-a', { projectId: 'project-b', documentId: 'doc-a', pageId: 'titles' }),
+    knowledgeSessionKey('space-a', { projectId: 'project-a', documentId: 'doc-b', pageId: 'titles' }),
+    knowledgeSessionKey('space-a', { projectId: 'project-a', documentId: 'doc-a', pageId: 'wechat-article' }),
+    knowledgeSessionKey('space-b', { projectId: 'project-a', documentId: 'doc-a', pageId: 'titles' }),
+  ]
+  assert.equal(new Set([a, ...names]).size, 5)
+  setKnowledgeSessionBuckets(a, {
+    products: [{ id: 'knowledge:product.md', label: '产品', content: '项目 A 的合成产品正文' }],
+    personas: [], materials: [],
+  })
+  for (const other of names) {
+    assert.equal(getKnowledgeSessionBuckets(other), null, `${other} must not see project A's selected reference`)
+  }
+  assert.equal(getKnowledgeSessionBuckets(a).products[0].content, '项目 A 的合成产品正文')
+  clearKnowledgeSessionBuckets()
+})

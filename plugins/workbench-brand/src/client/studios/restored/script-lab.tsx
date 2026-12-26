@@ -317,6 +317,7 @@ export function RestoredVideoScriptStudio(props: RestoredVideoScriptStudioProps)
           {view === 'history' ? (
             <div role="tabpanel" aria-label="视频脚本历史">
               <StudioHistoryView
+                pageId="video-script"
                 pageLabel="视频脚本"
                 entries={history.entries}
                 status={history.status}
@@ -691,6 +692,7 @@ export function RestoredLiveScriptStudio(props: RestoredLiveScriptStudioProps) {
           {view === 'history' ? (
             <div role="tabpanel" aria-label="直播脚本历史">
               <StudioHistoryView
+                pageId="live-script"
                 pageLabel="直播脚本"
                 entries={history.entries}
                 status={history.status}

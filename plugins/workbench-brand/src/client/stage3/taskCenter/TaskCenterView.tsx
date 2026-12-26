@@ -31,7 +31,10 @@ import {
   TASK_STATUS_OPTIONS,
   filterTaskCenterRows,
 } from './model.ts'
-import type { StudioDelivery } from '../../../../../../shared/studio-delivery.ts'
+import {
+  STUDIO_DELIVERY_PAGE_LABELS,
+  type StudioDelivery,
+} from '../../../../../../shared/studio-delivery.ts'
 
 export interface TaskCenterViewProps {
   readonly data: TaskCenterData
@@ -222,8 +225,13 @@ export function TaskCenterView({
   onClearFilters,
 }: TaskCenterViewProps) {
   const rows = filterTaskCenterRows(data.rows, filters)
-  const selected = rows.find((row) => row.key === selectedKey) ?? rows[0]
-  const hasFilters = filters.query.trim().length > 0 || filters.status !== 'all' || filters.departmentId !== 'all' || filters.assignee !== 'all'
+  // An explicit selection (including an exact request still waiting for its
+  // row) must never fall back to an unrelated first row.
+  const selected = selectedKey
+    ? (rows.find((row) => row.key === selectedKey) ?? null)
+    : (rows[0] ?? null)
+  const hasFilters = filters.query.trim().length > 0 || filters.status !== 'all'
+    || filters.departmentId !== 'all' || filters.assignee !== 'all' || filters.pageId !== 'all'
   const assigneeOptions = [
     { value: 'all', label: '全部负责人' },
     ...data.assigneeOptions,
@@ -323,6 +331,19 @@ export function TaskCenterView({
             ariaLabel="按负责人筛选任务"
             triggerData={{ 'data-task-filter-assignee': '' }}
           />
+          {filters.pageId !== 'all' ? (
+            <span className="no996-tc__scopeFilter" data-task-filter-page={filters.pageId}>
+              <Chip tone="accent">仅本页交付 · {STUDIO_DELIVERY_PAGE_LABELS[filters.pageId] ?? filters.pageId}</Chip>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => onFiltersChange({ pageId: 'all' })}
+                data-task-clear-page-filter=""
+              >
+                看全部页面
+              </Button>
+            </span>
+          ) : null}
         </div>
 
         {state === 'loading' ? (

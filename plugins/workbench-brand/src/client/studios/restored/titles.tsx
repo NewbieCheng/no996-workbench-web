@@ -806,6 +806,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
             aria-labelledby={pageHistoryTabId}
           >
             <StudioHistoryView
+              pageId="titles"
               pageLabel="爆款标题"
               entries={history.entries}
               status={history.status}

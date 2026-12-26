@@ -38,6 +38,7 @@ export function useStudioHistory<T>(
   const projectId = opts.projectId !== undefined ? opts.projectId : (context.projectId ?? null)
   const key = useMemo(() => studioHistoryKey(context.spaceId, pageId, projectId), [context.spaceId, pageId, projectId])
   const scope = useMemo<StudioRecordScope>(() => ({ pageId: pageId as StudioRecordScope['pageId'], projectId }), [pageId, projectId])
+  const scopeIdentity = `${storage?.id ?? 'memory'}::${key}`
   const [entries, setEntries] = useState<StudioHistoryEntry<T>[]>([])
   const [draft, setDraft] = useState<StudioStorageSnapshot<T>['draft']>(null)
   const [runs, setRuns] = useState<StudioStorageSnapshot['runs']>([])
@@ -46,8 +47,24 @@ export function useStudioHistory<T>(
   const [error, setError] = useState<string | null>(null)
   const [conflict, setConflict] = useState(false)
   const [saving, setSaving] = useState(false)
-  const inFlight = useRef(0)
+  const [stateScope, setStateScope] = useState(scopeIdentity)
+  const scopeEpoch = useRef(0)
+  const writeSeq = useRef(0)
   const mounted = useRef(true)
+
+  // Never expose the previous project's entries for even one render while the
+  // next scope's effect is about to run.
+  if (stateScope !== scopeIdentity) {
+    setStateScope(scopeIdentity)
+    setEntries([])
+    setDraft(null)
+    setRuns([])
+    setRevision(0)
+    setStatus(storage ? 'loading' : 'unavailable')
+    setError(null)
+    setConflict(false)
+    setSaving(false)
+  }
 
   const applySnapshot = useCallback((snapshot: StudioStorageSnapshot) => {
     if (!mounted.current) return
@@ -66,15 +83,18 @@ export function useStudioHistory<T>(
       if (mounted.current) setStatus('unavailable')
       return
     }
+    const epoch = scopeEpoch.current
+    const token = ++writeSeq.current
     if (mounted.current) {
       setStatus(current => (current === 'ready' ? current : 'loading'))
       setError(null)
     }
     try {
       const snapshot = await storage.snapshot<T>(scope)
+      if (!mounted.current || epoch !== scopeEpoch.current || token !== writeSeq.current) return
       applySnapshot(snapshot)
     } catch (cause) {
-      if (!mounted.current) return
+      if (!mounted.current || epoch !== scopeEpoch.current || token !== writeSeq.current) return
       setStatus('error')
       setError(historyErrorMessage(cause, '读取创作记录失败，请稍后重试'))
     }
@@ -82,26 +102,43 @@ export function useStudioHistory<T>(
 
   useEffect(() => {
     mounted.current = true
+    return () => {
+      mounted.current = false
+      scopeEpoch.current += 1
+      writeSeq.current += 1
+    }
+  }, [])
+
+  useEffect(() => {
+    scopeEpoch.current += 1
+    writeSeq.current += 1
     void reload()
-    return () => { mounted.current = false }
+    return () => {
+      scopeEpoch.current += 1
+      writeSeq.current += 1
+    }
   }, [reload])
 
   const runMutation = useCallback(async (
     operation: () => Promise<StudioStorageSnapshot>,
     fallback: string,
   ): Promise<{ ok: true; snapshot: StudioStorageSnapshot } | { ok: false }> => {
-    const token = ++inFlight.current
+    const epoch = scopeEpoch.current
+    const token = ++writeSeq.current
     setSaving(true)
     setError(null)
     try {
       const snapshot = await operation()
-      if (token === inFlight.current && mounted.current) {
+      if (token !== writeSeq.current || epoch !== scopeEpoch.current || !mounted.current) {
+        return { ok: false }
+      }
+      if (mounted.current) {
         applySnapshot(snapshot)
         setSaving(false)
       }
       return { ok: true, snapshot }
     } catch (cause) {
-      if (token === inFlight.current && mounted.current) {
+      if (token === writeSeq.current && epoch === scopeEpoch.current && mounted.current) {
         const text = historyErrorMessage(cause, fallback)
         setError(text)
         if ((cause as { code?: unknown })?.code === 'REQUEST_CONFLICT') setConflict(true)

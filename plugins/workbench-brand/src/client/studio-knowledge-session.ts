@@ -1,14 +1,31 @@
 import type { KnowledgeReferenceBuckets } from './studio-knowledge-refs.ts'
 
 /**
- * In-memory knowledge references selected by the user for the current browser
- * session. Scoped by real space id; never written to browser storage and never
- * shared with another space. A reload intentionally requires an explicit pick.
+ * In-memory knowledge references selected by the user for the current work
+ * key (space, project, document and page). Never written to browser storage
+ * and never shared across work keys. A reload intentionally requires an
+ * explicit pick.
  */
 const registry = new Map<string, KnowledgeReferenceBuckets>()
 
-export function knowledgeSessionKey(spaceId?: string | null): string {
-  return typeof spaceId === 'string' && spaceId.trim() ? `space:${spaceId.trim()}` : 'space:<unknown>'
+export interface KnowledgeSessionScope {
+  readonly projectId?: string | null
+  readonly documentId?: string | null
+  readonly pageId?: string | null
+}
+
+function scopePart(value: string | null | undefined): string {
+  return typeof value === 'string' && value.trim() ? value.trim() : '-'
+}
+
+/**
+ * Selected references belong to one work key, not to the whole space. The
+ * loaded library catalogue is still fetched per explicit picker open; these
+ * buckets are only the user's current per-work selection.
+ */
+export function knowledgeSessionKey(spaceId?: string | null, scope: KnowledgeSessionScope = {}): string {
+  const space = scopePart(spaceId)
+  return `space:${space}:project:${scopePart(scope.projectId)}:document:${scopePart(scope.documentId)}:page:${scopePart(scope.pageId)}`
 }
 
 export function getKnowledgeSessionBuckets(key: string): KnowledgeReferenceBuckets | null {

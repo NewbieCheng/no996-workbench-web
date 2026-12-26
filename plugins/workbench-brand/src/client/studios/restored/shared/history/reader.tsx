@@ -2,7 +2,7 @@
  * Controlled reader for the selected history entry: version actions, preview
  * sections and provenance details. No storage or network access happens here.
  */
-import { Check, Copy, FileText, MessageSquare, RotateCcw, Trash2 } from 'lucide-react'
+import { Check, Copy, Download, FileText, MessageSquare, RotateCcw, Trash2 } from 'lucide-react'
 import { Button, IconButton } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import type { HistoryPreviewSection } from './preview.ts'
 import {
@@ -28,6 +28,7 @@ export interface HistoryReaderProps<T> {
   readonly onContinue?: (entry: StudioHistoryEntry<T>) => void
   readonly onReference?: (entry: StudioHistoryEntry<T>) => void
   readonly onAdopt?: (entry: StudioHistoryEntry<T>) => void
+  readonly onExport?: (entry: StudioHistoryEntry<T>) => void
 }
 
 export function HistoryReader<T>({
@@ -40,6 +41,7 @@ export function HistoryReader<T>({
   onContinue,
   onReference,
   onAdopt,
+  onExport,
 }: HistoryReaderProps<T>) {
   const deliveryMeta = selectedEntry.source?.delivery
   const execution = selectedEntry.source?.execution
@@ -105,6 +107,18 @@ export function HistoryReader<T>({
             >
               <Copy size={14} strokeWidth={1.8} aria-hidden="true" />
               <span>引用结果</span>
+            </Button>
+          ) : null}
+          {onExport ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onExport(selectedEntry)}
+              title="把这条历史版本按当前可读内容下载为 Markdown；不修改当前草稿"
+              data-history-action="export"
+            >
+              <Download size={14} strokeWidth={1.8} aria-hidden="true" />
+              <span>导出记录</span>
             </Button>
           ) : null}
           {onAdopt ? (

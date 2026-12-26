@@ -390,6 +390,14 @@
   padding: 30px 16px;
 }
 
+.no996-tc__scopeFilter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
 @media (max-width: 1100px) {
   .no996-tc__filters {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

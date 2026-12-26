@@ -81,6 +81,7 @@ import {
 } from './stage3/dispatchContext.ts'
 import type { TeamDispatchContext } from './stage3/dispatchInstruction.ts'
 import { TaskCenterPage } from './stage3/taskCenter/TaskCenterPage.tsx'
+import { STUDIO_OPEN_TASK_CENTER_EVENT, type TaskCenterOpenRequest } from './stage3/taskCenter/bridge.ts'
 import { acquireSharedStyle } from '../../../../shared/workbench-ui/client/ui.tsx'
 
 export const name = 'no996-workbench-brand-client'
@@ -583,6 +584,24 @@ export function apply(ctx: any): void {
     window.addEventListener(BUSINESS_PAGE_EVENT, openFromBoard)
     return () => window.removeEventListener(BUSINESS_PAGE_EVENT, openFromBoard)
   }, 'no996-workbench-brand: studio page entries')
+
+  // Shared "all completed tasks" navigation from a studio history view. The
+  // target filter is already queued in memory by the sender; opening the
+  // existing panel lets its subscribed page consume that exact selection.
+  ctx.effect(() => {
+    if (typeof window === 'undefined') return () => {}
+    const openTasks = (event: Event): void => {
+      const detail = (event as CustomEvent<Partial<TaskCenterOpenRequest>>).detail
+      if (!detail || typeof detail !== 'object') return
+      try {
+        ctx.layout.selectPanel('no996.tasks')
+      } catch {
+        // Keep the requested filter pending for the next explicit panel open.
+      }
+    }
+    window.addEventListener(STUDIO_OPEN_TASK_CENTER_EVENT, openTasks)
+    return () => window.removeEventListener(STUDIO_OPEN_TASK_CENTER_EVENT, openTasks)
+  }, 'no996-workbench-brand: open task center from studio history')
 
   // Delivery notifications reuse the exact same Studio navigation and history
   // seam. No new route, chat pane or copied result is created here.

@@ -31,7 +31,7 @@ export function PersonaWorkspaceView(props: {
   readonly historyDetailOpen: boolean
   readonly onCloseHistory: () => void
   readonly onOpenHistory: () => void
-  readonly history: Omit<StudioHistoryViewProps<PersonaDraft>, 'pageLabel'>
+  readonly history: Omit<StudioHistoryViewProps<PersonaDraft>, 'pageLabel' | 'pageId'>
   readonly documentDraft: PersonaDocumentDraft | null
   readonly archiveBusy: boolean
   readonly targetDisabled: boolean
@@ -69,8 +69,9 @@ export function PersonaWorkspaceView(props: {
             <span className="persona-history-view__title">历史版本</span>
           </div>
           <StudioHistoryView
-            pageLabel="建立人设"
             {...history}
+            pageId="persona"
+            pageLabel="建立人设"
           />
         </div>
       ) : (

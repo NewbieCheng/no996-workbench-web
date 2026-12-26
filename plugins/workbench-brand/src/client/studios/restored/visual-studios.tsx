@@ -134,6 +134,7 @@ function LegacyProductImagesStudio({ context, actions }: StudioPageProps) {
     >
       {view === 'history' ? (
         <VisualHistoryView
+          pageId="product-images"
           pageLabel="产品细节图"
           draft={draft}
           historyActions={historyActions}
@@ -313,6 +314,7 @@ function LegacyPostersStudio({ context, actions }: StudioPageProps) {
     >
       {view === 'history' ? (
         <VisualHistoryView
+          pageId="posters"
           pageLabel="模板海报"
           draft={draft}
           historyActions={historyActions}
@@ -528,6 +530,7 @@ function LegacyPosterRemakeStudio({ context, actions }: StudioPageProps) {
     >
       {view === 'history' ? (
         <VisualHistoryView
+          pageId="poster-remake"
           pageLabel="海报复刻"
           draft={draft}
           historyActions={historyActions}
@@ -720,6 +723,7 @@ function LegacyDetailPageStudio({ context, actions }: StudioPageProps) {
     >
       {view === 'history' ? (
         <VisualHistoryView
+          pageId="detail-page"
           pageLabel="电商详情页"
           draft={draft}
           historyActions={historyActions}

@@ -530,6 +530,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
         <div className="xhs-page" data-redesign-page="xiaohongshu">
           {pageView === 'history' ? (
             <StudioHistoryView
+              pageId="xiaohongshu"
               pageLabel="小红书快捷创作"
               entries={history.entries}
               status={history.status}

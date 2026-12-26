@@ -66,11 +66,13 @@ export function VisualShell({
 }
 
 export function VisualHistoryView<T extends object>({
+  pageId,
   pageLabel,
   draft,
   historyActions,
   onSaveCurrent,
 }: {
+  readonly pageId?: VisualPageId
   readonly pageLabel: string
   readonly draft: VisualDraftController<T>
   readonly historyActions: VisualHistoryActions<T>
@@ -79,6 +81,7 @@ export function VisualHistoryView<T extends object>({
   const history = draft.history
   return (
     <StudioHistoryView
+      pageId={pageId}
       pageLabel={pageLabel}
       entries={history.entries}
       status={history.status}

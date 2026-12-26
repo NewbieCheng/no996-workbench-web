@@ -692,6 +692,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
         >
           {view === 'history' ? (
             <StudioHistoryView
+              pageId="product-hub"
               pageLabel="产品中心"
               entries={history.entries}
               status={history.status}
