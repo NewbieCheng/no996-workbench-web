@@ -8,14 +8,10 @@ import {
   Plus,
   Sparkles,
   Target,
-  Trash2,
 } from 'lucide-react'
-import { Button, Checkbox, Input } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { Button } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { studioBinding } from '../../../studio-action.ts'
-import {
-  MAX_SELLING_POINTS,
-  PRODUCT_LIMITS,
-} from '../../../pages/foundation-model.ts'
+import { MAX_SELLING_POINTS } from '../../../pages/foundation-model.ts'
 import { ARTIFACT_TITLES } from '../options.ts'
 import {
   formatAnalysisTime,
@@ -29,6 +25,11 @@ import type {
   SellingPointCandidate,
 } from '../types.ts'
 import type { RunPhase } from '../view-model.ts'
+import {
+  ProductSellingPointCandidateRow,
+  ProductSellingPointRow,
+  type SellingPointTargetHandler,
+} from '../SellingPointRows.tsx'
 
 export function ProductSellingPointsStage(props: {
   readonly form: ProductHubForm
@@ -40,6 +41,8 @@ export function ProductSellingPointsStage(props: {
   readonly runState: RunPhase
   readonly runStep: 0 | 1 | 2 | null
   readonly extractState: ExtractState
+  /** Another native-draft handoff is in flight; disable only target buttons. */
+  readonly targetBusy?: boolean
   readonly candidates: readonly SellingPointCandidate[]
   readonly pointsExpanded: boolean
   readonly candidatesExpanded: boolean
@@ -56,12 +59,15 @@ export function ProductSellingPointsStage(props: {
   readonly onRemoveCandidate: (id: string) => void
   readonly onAdopt: () => void
   readonly onDismissCandidates: () => void
+  /** Optional: carry a selected field (or the whole row) to the native chat. */
+  readonly onTargetSellingPoint?: SellingPointTargetHandler
 }) {
   const {
     form, analysis, pointsStatus, pointsArtifact, connected, aiReason, runState, runStep,
     extractState, candidates, pointsExpanded, candidatesExpanded, onPointsExpandedChange,
     onCandidatesExpandedChange, onAddPoint, onChangePoint, onRemovePoint, onConfirm, onExtract,
     onCancel, onToggleCandidate, onUpdateCandidate, onRemoveCandidate, onAdopt, onDismissCandidates,
+    onTargetSellingPoint, targetBusy = false,
   } = props
   const busyHere = runState === 'running' && runStep === 2
   const stageThreeOpen = Boolean(analysis.knowledge?.confirmed && analysis.insights?.confirmed)
@@ -111,83 +117,7 @@ export function ProductSellingPointsStage(props: {
     .map((point, index) => ({ point, index }))
     .filter(({ index }) => index !== primaryPointIndex)
   const selectedCandidateCount = candidates.filter((candidate) => candidate.selected).length
-  const renderPointRow = (
-    sp: (typeof form.sellingPoints)[number],
-    idx: number,
-  ) => (
-    <div key={sp.id} role="group" aria-label={`核心卖点 ${idx + 1}`} className="ph-itemField">
-      <div className="ph-itemCard">
-        <div className="ph-itemHead">
-          <span className="ph-itemIndex">{idx + 1}</span>
-          <Input
-            type="text"
-            value={sp.text}
-            maxLength={PRODUCT_LIMITS.sellingPointText}
-            placeholder="卖点描述（如：陶瓷内胆不串味）"
-            aria-label={`核心卖点 ${idx + 1} 描述`}
-            onChange={(event) => onChangePoint(sp.id, { text: event.currentTarget.value })}
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label={`删除核心卖点 ${idx + 1}`}
-            onClick={() => onRemovePoint(sp.id)}
-            icon={<Trash2 size={13} aria-hidden="true" />}
-          />
-        </div>
-        <Input
-          type="text"
-          value={sp.evidence}
-          maxLength={PRODUCT_LIMITS.sellingPointEvidence}
-          placeholder="依据 / 实测来源（确认阶段 3 前必填）"
-          aria-label={`核心卖点 ${idx + 1} 依据`}
-          onChange={(event) => onChangePoint(sp.id, { evidence: event.currentTarget.value })}
-        />
-      </div>
-    </div>
-  )
-  const renderCandidateRow = (candidate: SellingPointCandidate, idx: number) => (
-    <div
-      key={candidate.id}
-      role="group"
-      aria-label={`AI 候选卖点 ${idx + 1}${idx === 0 ? '（首选）' : ''}`}
-      className="ph-itemField"
-    >
-      <div className="ph-itemCard" data-product-candidate={candidate.id}>
-        <div className="ph-itemHead">
-          <Checkbox
-            checked={candidate.selected}
-            onChange={() => onToggleCandidate(candidate.id)}
-            aria-label={`选择候选卖点 ${idx + 1}`}
-            label={<span className="ph-itemIndex">{idx + 1}</span>}
-          />
-          <Input
-            type="text"
-            value={candidate.text}
-            maxLength={PRODUCT_LIMITS.sellingPointText}
-            placeholder="候选卖点描述"
-            aria-label={`候选卖点 ${idx + 1} 描述`}
-            onChange={(event) => onUpdateCandidate(candidate.id, { text: event.currentTarget.value })}
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            aria-label={`移除候选卖点 ${idx + 1}`}
-            onClick={() => onRemoveCandidate(candidate.id)}
-            icon={<Trash2 size={13} aria-hidden="true" />}
-          />
-        </div>
-        <Input
-          type="text"
-          value={candidate.evidence}
-          maxLength={PRODUCT_LIMITS.sellingPointEvidence}
-          placeholder="依据 / 原文说明（确认阶段 3 前必须填写；请核对事实后再采用）"
-          aria-label={`候选卖点 ${idx + 1} 依据`}
-          onChange={(event) => onUpdateCandidate(candidate.id, { evidence: event.currentTarget.value })}
-        />
-      </div>
-    </div>
-  )
+  const targetDisabled = runState === 'running' || extractState === 'running'
   return (
     <div
       className="ph-stage"
@@ -257,11 +187,25 @@ export function ProductSellingPointsStage(props: {
             <span>添加卖点</span>
           </Button>
         </div>
+        {onTargetSellingPoint ? (
+          <p className="ph-hint" data-product-selling-target-hint="">
+            在卖点描述或依据中选中一小段后点击该行「指哪改」；未选中时带入整条。只给原生对话修改位置与节选，不修改草稿、不采用候选、不发送。
+          </p>
+        ) : null}
         {form.sellingPoints.length > 0 ? (
           <div className="ph-itemList" data-product-selling-points={form.sellingPoints.length}>
-            {form.sellingPoints[primaryPointIndex]
-              ? renderPointRow(form.sellingPoints[primaryPointIndex]!, primaryPointIndex)
-              : null}
+            {form.sellingPoints[primaryPointIndex] ? (
+              <ProductSellingPointRow
+                key={form.sellingPoints[primaryPointIndex]!.id}
+                point={form.sellingPoints[primaryPointIndex]!}
+                index={primaryPointIndex}
+                targetDisabled={targetDisabled}
+                targetBusy={targetBusy}
+                onChangePoint={onChangePoint}
+                onRemovePoint={onRemovePoint}
+                onTarget={onTargetSellingPoint}
+              />
+            ) : null}
             {otherPointEntries.length > 0 ? (
               <details
                 className="ph-more"
@@ -274,7 +218,18 @@ export function ProductSellingPointsStage(props: {
                   <span className="ph-moreHint">默认先看首选卖点与依据</span>
                 </summary>
                 <div className="ph-itemList">
-                  {otherPointEntries.map(({ point, index }) => renderPointRow(point, index))}
+                  {otherPointEntries.map(({ point, index }) => (
+                    <ProductSellingPointRow
+                      key={point.id}
+                      point={point}
+                      index={index}
+                      targetDisabled={targetDisabled}
+                      targetBusy={targetBusy}
+                      onChangePoint={onChangePoint}
+                      onRemovePoint={onRemovePoint}
+                      onTarget={onTargetSellingPoint}
+                    />
+                  ))}
                 </div>
               </details>
             ) : null}
@@ -320,7 +275,19 @@ export function ProductSellingPointsStage(props: {
               默认突出第一候选（首选卖点）；其余候选可展开核对/编辑。候选内容可自由编辑；只有勾选并点击「采用所选」后才会写入上方「核心卖点与依据」。未勾选的候选不会改动表单；缺少描述或依据的候选不会被采用。
             </p>
             <div className="ph-itemList">
-              {candidates[0] ? renderCandidateRow(candidates[0], 0) : null}
+              {candidates[0] ? (
+                <ProductSellingPointCandidateRow
+                  key={candidates[0].id}
+                  candidate={candidates[0]}
+                  index={0}
+                  targetDisabled={targetDisabled}
+                  targetBusy={targetBusy}
+                  onToggleCandidate={onToggleCandidate}
+                  onUpdateCandidate={onUpdateCandidate}
+                  onRemoveCandidate={onRemoveCandidate}
+                  onTarget={onTargetSellingPoint}
+                />
+              ) : null}
               {candidates.length > 1 ? (
                 <details
                   className="ph-more"
@@ -333,7 +300,19 @@ export function ProductSellingPointsStage(props: {
                     <span className="ph-moreHint">默认先看首选候选</span>
                   </summary>
                   <div className="ph-itemList">
-                    {candidates.slice(1).map((candidate, offset) => renderCandidateRow(candidate, offset + 1))}
+                    {candidates.slice(1).map((candidate, offset) => (
+                      <ProductSellingPointCandidateRow
+                        key={candidate.id}
+                        candidate={candidate}
+                        index={offset + 1}
+                        targetDisabled={targetDisabled}
+                        targetBusy={targetBusy}
+                        onToggleCandidate={onToggleCandidate}
+                        onUpdateCandidate={onUpdateCandidate}
+                        onRemoveCandidate={onRemoveCandidate}
+                        onTarget={onTargetSellingPoint}
+                      />
+                    ))}
                   </div>
                 </details>
               ) : null}

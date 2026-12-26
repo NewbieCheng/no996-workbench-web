@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
@@ -441,8 +441,28 @@ test('compact picker SSR exposes loaded count and clears hooks without opening o
   assert.match(html, /data-studio-knowledge-trigger/)
   assert.match(html, /知识库资料 \(2\)/)
   assert.match(html, /aria-expanded="false"/)
+  assert.match(html, /aria-label="知识库资料（已载入 2 篇），点击打开或收起资料选择清单"/)
   assert.match(html, /data-studio-knowledge-loaded-count="2"/)
+  assert.match(html, /data-studio-knowledge-loaded-count="2"[^>]*>已载入 2 篇</)
+  assert.match(html, /data-studio-knowledge-clear-loaded=""/)
+  assert.match(html, /aria-label="清除已载入的 2 篇资料引用（仅当前会话，不删除知识库原件）"/)
+  assert.equal(html.includes('clip:rect'), false, 'compact loaded status must be visibly rendered, not screen-reader-only')
+  assert.equal(html.includes('width:1px'), false, 'compact loaded status must not use visually hidden dimensions')
   assert.equal(html.includes('data-studio-knowledge-panel'), false)
+  assert.equal(called, 0)
+
+  const emptyCompactHtml = renderToStaticMarkup(
+    React.createElement(StudioKnowledgePicker, {
+      client,
+      onApply: () => { called += 1 },
+      onClearLoaded: () => { called += 1 },
+      loadedCount: 0,
+      compact: true,
+    }),
+  )
+  assert.match(emptyCompactHtml, /aria-label="知识库资料，点击打开或收起资料选择清单"/)
+  assert.equal(emptyCompactHtml.includes('data-studio-knowledge-loaded-count'), false)
+  assert.equal(emptyCompactHtml.includes('data-studio-knowledge-clear-loaded'), false)
   assert.equal(called, 0)
 
   const openHtml = renderToStaticMarkup(
@@ -480,6 +500,8 @@ test('controlled picker views render caller-owned state and only expose callback
   assert.match(triggerHtml, /data-studio-knowledge-clear-loaded/)
   assert.match(triggerHtml, /清除已载入资料/)
   assert.match(triggerHtml, /data-studio-knowledge-loaded-count="1"/)
+  assert.match(triggerHtml, /已载入 1 篇资料（仅当前创作会话）/)
+  assert.match(triggerHtml, /aria-label="清除已载入的 1 篇资料引用（仅当前会话，不删除知识库原件）"/)
 
   const noop = () => {}
   const panelHtml = renderToStaticMarkup(
@@ -497,8 +519,10 @@ test('controlled picker views render caller-owned state and only expose callback
       busy: false,
       selectedCount: 1,
       overLimit: false,
+      loadedCount: 1,
       onRefresh: noop,
       onClearSelection: noop,
+      onClearLoaded: noop,
       onToggle: noop,
       onCategoryChange: noop,
       onLoadSelected: noop,
@@ -511,6 +535,11 @@ test('controlled picker views render caller-owned state and only expose callback
   assert.match(panelHtml, /模拟读取失败/)
   assert.match(panelHtml, /data-studio-knowledge-receipt/)
   assert.match(panelHtml, /哈希 abcdef01/)
+  assert.match(panelHtml, /data-studio-knowledge-panel-loaded-count="1"/)
+  assert.match(panelHtml, /data-studio-knowledge-panel-loaded-count="1"[^>]*>已载入 1 篇（仅当前会话引用）</)
+  assert.match(panelHtml, /data-studio-knowledge-panel-clear-loaded=""/)
+  assert.match(panelHtml, /清除已载入/)
+  assert.match(panelHtml, /aria-label="清除已载入的 1 篇资料引用（仅当前会话，不删除知识库原件）"/)
   assert.match(panelHtml, /data-studio-knowledge-doc="07-内容资产\/故事.md"/)
   assert.match(panelHtml, /data-studio-knowledge-suggested="product"/)
   assert.match(panelHtml, /data-studio-knowledge-category="04-业务项目\/通勤杯\/产品事实.md"/)
@@ -534,6 +563,40 @@ test('controlled picker views render caller-owned state and only expose callback
   assert.match(rowHtml, /data-studio-knowledge-check="07-内容资产\/故事.md"/)
   assert.match(rowHtml, /disabled=""/)
   assert.equal(rowHtml.includes('checked=""'), false)
+})
+
+test('picker wiring clears loaded references through the hook and parent session callback', () => {
+  const clientDir = join(repoRoot, 'plugins/workbench-brand/src/client')
+  const pickerSource = readFileSync(join(clientDir, 'studio-knowledge-picker.tsx'), 'utf8')
+  const panelSource = readFileSync(join(clientDir, 'studio-knowledge/PickerPanel.tsx'), 'utf8')
+  const triggerSource = readFileSync(join(clientDir, 'studio-knowledge/PickerTriggerRow.tsx'), 'utf8')
+  const hookSource = readFileSync(join(clientDir, 'studio-knowledge/use-knowledge-picker.ts'), 'utf8')
+  const mainSource = readFileSync(join(clientDir, 'studio-main.tsx'), 'utf8')
+
+  assert.match(pickerSource, /<KnowledgePickerTriggerRow[\s\S]*?onClearLoaded=\{picker\.handleClearLoaded\}/)
+  assert.match(pickerSource, /<KnowledgePickerPanel[\s\S]*?loadedCount=\{picker\.loadedCount\}[\s\S]*?onClearLoaded=\{picker\.handleClearLoaded\}/)
+  assert.match(panelSource, /loadedCount > 0 && onClearLoaded/)
+  assert.match(panelSource, /data-studio-knowledge-panel-clear-loaded=""/)
+  assert.match(panelSource, /onClick=\{onClearLoaded\}/)
+  assert.equal(panelSource.includes('data-studio-knowledge-clear-loaded=""'), false, 'panel clear hook stays distinct from trigger clear hook')
+  assert.match(triggerSource, /data-studio-knowledge-loaded-count/)
+  assert.match(triggerSource, /已载入 \$\{loadedCount\} 篇/)
+
+  const clearLoadedBody = hookSource.match(/function handleClearLoaded\(\): void \{([\s\S]*?)\n  \}/)
+  assert.ok(clearLoadedBody, 'handleClearLoaded body must exist')
+  assert.match(clearLoadedBody[1], /setReceipt\(null\)/)
+  assert.match(clearLoadedBody[1], /setError\(null\)/)
+  assert.match(clearLoadedBody[1], /onClearLoaded\?\.\(\)/)
+  assert.equal(clearLoadedBody[1].includes('setSelected'), false, 'clearing loaded references must not clear unchecked selections')
+  assert.equal(clearLoadedBody[1].includes('setEntries'), false)
+  assert.equal(clearLoadedBody[1].includes('loadKnowledgeReferences'), false)
+
+  assert.match(mainSource, /onClearLoaded=\{handleKnowledgeClear\}/)
+  const clearHandlerBody = mainSource.match(/const handleKnowledgeClear = useCallback\(\(\) => \{([\s\S]*?)\}, \[knowledgeKey\]\)/)
+  assert.ok(clearHandlerBody, 'handleKnowledgeClear body must exist')
+  assert.match(clearHandlerBody[1], /setKnowledgeSessionBuckets\(knowledgeKey, EMPTY_KNOWLEDGE_BUCKETS\)/)
+  assert.match(clearHandlerBody[1], /setKnowledgeState\(\{ key: knowledgeKey, buckets: EMPTY_KNOWLEDGE_BUCKETS \}\)/)
+  assert.equal(/delete|remove|write|fetch/i.test(clearHandlerBody[1]), false, 'clear only updates current space session bucket state')
 })
 
 /* ---------------------------- browser behavior --------------------------- */
@@ -575,7 +638,7 @@ function chromiumExecutablePath() {
 
 const browserExecutable = chromiumExecutablePath()
 
-async function launchHarness(browser) {
+async function launchHarness(browser, options = {}) {
   const harness = `
     import React, { useState } from 'react'
     import { createRoot } from 'react-dom/client'
@@ -621,27 +684,42 @@ async function launchHarness(browser) {
       window.__setShow = setShow
       return React.createElement(
         'div',
-        null,
+        {
+          style: {
+            padding: 16,
+            boxSizing: 'border-box',
+            maxWidth: '100vw',
+            overflowX: 'hidden',
+          },
+        },
         show
-          ? React.createElement(StudioKnowledgePicker, {
-              client,
-              loadedCount,
-              onApply(references, categories) {
-                const next = { references: references.map((ref) => ({
-                  id: ref.id, label: ref.label, sourceRel: ref.sourceRel, contentHash: ref.contentHash, content: ref.content,
-                })), categories }
-                window.__applied = next
-                setApplied(next)
-                setLoadedCount(references.length)
-              },
-              onClearLoaded() {
-                window.__applied = null
-                setApplied(null)
-                setLoadedCount(0)
-              },
-            })
+          ? React.createElement(
+              'div',
+              { style: { display: 'flex', justifyContent: 'flex-end', width: '100%' } },
+              React.createElement(StudioKnowledgePicker, {
+                client,
+                loadedCount,
+                compact: ${options.compact ? 'true' : 'false'},
+                onApply(references, categories) {
+                  const next = { references: references.map((ref) => ({
+                    id: ref.id, label: ref.label, sourceRel: ref.sourceRel, contentHash: ref.contentHash, content: ref.content,
+                  })), categories }
+                  window.__applied = next
+                  setApplied(next)
+                  setLoadedCount(references.length)
+                },
+                onClearLoaded() {
+                  window.__applied = null
+                  setApplied(null)
+                  setLoadedCount(0)
+                },
+              }),
+            )
           : null,
-        applied ? React.createElement('pre', { 'data-test-applied': '' }, JSON.stringify(applied)) : null,
+        applied ? React.createElement('pre', {
+          'data-test-applied': '',
+          style: { whiteSpace: 'pre-wrap', wordBreak: 'break-all', maxWidth: '100%' },
+        }, JSON.stringify(applied)) : null,
       )
     }
     createRoot(document.getElementById('root')).render(React.createElement(Harness))
@@ -768,6 +846,79 @@ test('browser picker refreshes in place, keeps checked/category state, reports r
     assert.equal(await page.evaluate(() => window.__applied), null)
     assert.equal(await page.locator('[data-studio-knowledge-loaded-count]').count(), 0)
     assert.deepEqual(externalRequests, [], 'isolated page must issue no external network request')
+  } finally {
+    await browser.close()
+  }
+})
+
+test('browser compact picker shows loaded status and clears only loaded references from topbar and panel', { skip: browserSkip }, async () => {
+  const { chromium } = await import('playwright-core')
+  const browser = await chromium.launch({ executablePath: browserExecutable, headless: true, args: ['--no-sandbox'] })
+  try {
+    const page = await launchHarness(browser, { compact: true })
+    const externalRequests = []
+    await page.route('**/*', (route) => { externalRequests.push(route.request().url()); return route.abort() })
+    const a = '04-业务项目/通勤杯/产品事实.md'
+    const b = '07-内容资产/故事.md'
+    await page.evaluate(({ a, b, hashA, hashB }) => {
+      const node = (rel, name) => ({ type: 'file', rel, name, kind: 'document', editable: true })
+      window.__tree = { children: [node(a, '产品事实.md'), node(b, '故事.md')], initialized: true }
+      window.__docs = {
+        [a]: { rel: a, content: '产品正文', hash: hashA, revision: 2, libraryId: 'lib-ui' },
+        [b]: { rel: b, content: '故事正文', hash: hashB, revision: 3, libraryId: 'lib-ui' },
+      }
+      window.__readErrors = {}
+    }, { a, b, hashA: sha256('产品正文'), hashB: sha256('故事正文') })
+    assert.equal(await page.locator('[data-studio-knowledge-loaded-count]').count(), 0)
+
+    await page.click('[data-studio-knowledge-trigger]')
+    await page.waitForSelector(`[data-studio-knowledge-doc="${a}"]`)
+    await page.check(`[data-studio-knowledge-check="${a}"]`)
+    await page.click('[data-studio-knowledge-load]')
+    await page.waitForSelector('[data-studio-knowledge-receipt]')
+    await page.waitForSelector('[data-studio-knowledge-loaded-count="1"]')
+    const status = page.locator('[data-studio-knowledge-loaded-count]')
+    assert.equal(await status.count(), 1)
+    assert.equal(await status.isVisible(), true)
+    assert.match(await status.textContent(), /已载入 1 篇/)
+    assert.equal(
+      await status.evaluate((el) => el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0),
+      true,
+      'compact loaded status must be visibly measurable',
+    )
+    assert.match(await page.textContent('[data-studio-knowledge-trigger]'), /知识库资料 \(1\)/)
+    assert.match(await page.getAttribute('[data-studio-knowledge-trigger]', 'aria-label'), /已载入 1 篇/)
+
+    await page.check(`[data-studio-knowledge-check="${b}"]`)
+    assert.equal(await page.getAttribute('[data-studio-knowledge-selected-count]', 'data-studio-knowledge-selected-count'), '2')
+    const callsBeforePanelClear = await page.evaluate(() => window.__calls.length)
+    await page.click('[data-studio-knowledge-panel-clear-loaded]')
+    await page.waitForSelector('[data-test-applied]', { state: 'detached' })
+    assert.equal(await page.evaluate(() => window.__applied), null)
+    assert.equal(await page.evaluate(() => window.__calls.length), callsBeforePanelClear, 'clearing loaded references makes no Host request')
+    assert.equal(await page.locator('[data-studio-knowledge-loaded-count]').count(), 0)
+    assert.equal(await page.locator('[data-studio-knowledge-panel-loaded-count]').count(), 0)
+    assert.equal(await page.locator('[data-studio-knowledge-panel-clear-loaded]').count(), 0)
+    assert.equal(await page.locator('[data-studio-knowledge-receipt]').count(), 0)
+    assert.equal(await page.isChecked(`[data-studio-knowledge-check="${a}"]`), true)
+    assert.equal(await page.isChecked(`[data-studio-knowledge-check="${b}"]`), true)
+    assert.equal(await page.getAttribute('[data-studio-knowledge-selected-count]', 'data-studio-knowledge-selected-count'), '2')
+    const readsAfterPanelClear = await page.evaluate(() => window.__calls.filter((call) => call[0] === 'readDocument').map((call) => call[1]))
+    assert.deepEqual(readsAfterPanelClear, [a], 'unloaded document b is never read')
+
+    await page.uncheck(`[data-studio-knowledge-check="${b}"]`)
+    await page.click('[data-studio-knowledge-load]')
+    await page.waitForSelector('[data-studio-knowledge-loaded-count="1"]')
+    assert.notEqual(await page.evaluate(() => window.__applied), null)
+    const callsBeforeTopbarClear = await page.evaluate(() => window.__calls.length)
+    await page.click('[data-studio-knowledge-clear-loaded]')
+    await page.waitForSelector('[data-test-applied]', { state: 'detached' })
+    assert.equal(await page.evaluate(() => window.__applied), null)
+    assert.equal(await page.evaluate(() => window.__calls.length), callsBeforeTopbarClear)
+    assert.equal(await page.locator('[data-studio-knowledge-loaded-count]').count(), 0)
+    assert.equal(await page.isChecked(`[data-studio-knowledge-check="${a}"]`), true)
+    assert.equal(await page.getAttribute('[data-studio-knowledge-selected-count]', 'data-studio-knowledge-selected-count'), '1')
+    assert.deepEqual(externalRequests, [])
   } finally {
     await browser.close()
   }

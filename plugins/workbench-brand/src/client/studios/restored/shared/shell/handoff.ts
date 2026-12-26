@@ -15,6 +15,8 @@ export interface RestoredHandoffInput {
   readonly selectedItemIds?: readonly string[]
   readonly targetItemId?: string | null
   readonly mode?: StudioHandoff['mode']
+  /** Source Session already verified by the calling page; never guessed here. */
+  readonly targetSessionId?: string | null
 }
 
 /** Build the existing host handoff payload without inventing execution data. */
@@ -54,7 +56,12 @@ export async function handoffDraft(
 ): Promise<boolean> {
   if (!actions?.bringToConversation) return false
   try {
-    const result = await actions.bringToConversation(buildRestoredHandoff(input))
+    const targetSessionId = typeof input.targetSessionId === 'string' && input.targetSessionId.trim()
+      ? input.targetSessionId.trim()
+      : undefined
+    const result = targetSessionId === undefined
+      ? await actions.bringToConversation(buildRestoredHandoff(input))
+      : await actions.bringToConversation(buildRestoredHandoff(input), { targetSessionId })
     return result !== false
   } catch {
     return false

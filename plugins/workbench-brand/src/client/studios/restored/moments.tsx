@@ -18,11 +18,9 @@ import {
   useState,
 } from 'react'
 import {
-  CalendarDays,
   RefreshCw,
   Sparkles,
   Trash2,
-  X,
 } from 'lucide-react'
 import restoredCss from './shared/restored.css'
 import momentsCss from './moments.css'
@@ -40,7 +38,6 @@ import {
 import {
   acquireSharedStyle,
   Button,
-  Input,
   Select,
   TextArea,
 } from '../../../../../../shared/workbench-ui/client/ui.tsx'
@@ -81,6 +78,11 @@ import {
 } from './moments/model.ts'
 import { useMomentsPersistence } from './moments/useMomentsPersistence.ts'
 import { CandidateCard } from './moments/components/CandidateCard.tsx'
+import { CandidatePlaceholder } from './moments/components/CandidatePlaceholder.tsx'
+import { MomentsMasthead } from './moments/components/MomentsMasthead.tsx'
+import { SchedulePlanRow } from './moments/components/SchedulePlanRow.tsx'
+import { handoffMomentsTargetCandidate } from './moments/target-handoff.ts'
+import { handoffMomentsTargetSchedule } from './moments/schedule-target-handoff.ts'
 
 export function RestoredMomentsStudio(props: StudioPageProps) {
   const scopeKey = scopeKeyOf(props.context)
@@ -116,11 +118,28 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
   const [runState, setRunState] = useState<MomentsRunState>('idle')
   const [runMessage, setRunMessage] = useState('')
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const [targetHandoffBusy, setTargetHandoffBusy] = useState(false)
   const [composing, setComposing] = useState(false)
 
   const scheduleSeq = useRef(0)
   const ideaInputRef = useRef<HTMLTextAreaElement | null>(null)
   const abortRef = useRef<AbortController | null>(null)
+  /** One native-draft handoff at a time, shared by whole-draft, candidates and schedules. */
+  const handoffBusyRef = useRef(false)
+  const candidatesRef = useRef(candidates)
+  candidatesRef.current = candidates
+  const schedulesRef = useRef(schedules)
+  schedulesRef.current = schedules
+  const runStateRef = useRef(runState)
+  runStateRef.current = runState
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   const selectedProduct = useMemo(
     () => products.find((product) => product.id === productRefId) ?? null,
@@ -383,6 +402,70 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
     notify(actions, result.ok ? '文案已复制' : result.error || '复制失败，请手动选取文字复制。', result.ok ? 'ok' : 'warning')
   }
 
+  const handleCandidateTarget = async (
+    candidate: MomentCandidate,
+    excerpt: string,
+    mode: 'selection' | 'whole',
+  ): Promise<{ readonly ok: boolean; readonly message: string }> => {
+    const runningNow = runStateRef.current === 'running'
+    if (handoffBusyRef.current || runningNow || handoffState === 'sending') {
+      return { ok: false, message: '已有一份朋友圈草稿或修改说明正在带入，请稍候再试；候选与发布安排保持不变。' }
+    }
+    handoffBusyRef.current = true
+    setTargetHandoffBusy(true)
+    try {
+      return await handoffMomentsTargetCandidate(
+        {
+          actions,
+          context,
+          title: momentsTitleOf(snapshot),
+          running: runningNow,
+          getCandidates: () => candidatesRef.current,
+        },
+        candidate,
+        excerpt,
+        mode,
+      )
+    } catch {
+      return { ok: false, message: '未能把这一版带到原生对话；候选文案和发布安排保持不变。' }
+    } finally {
+      handoffBusyRef.current = false
+      if (mountedRef.current) setTargetHandoffBusy(false)
+    }
+  }
+
+  const handleScheduleTarget = async (
+    schedule: MomentSchedule,
+    excerpt: string,
+    mode: 'selection' | 'whole',
+  ): Promise<{ readonly ok: boolean; readonly message: string }> => {
+    const runningNow = runStateRef.current === 'running'
+    if (handoffBusyRef.current || runningNow || handoffState === 'sending') {
+      return { ok: false, message: '已有一份朋友圈草稿或修改说明正在带入，请稍候再试；候选与发布安排保持不变。' }
+    }
+    handoffBusyRef.current = true
+    setTargetHandoffBusy(true)
+    try {
+      return await handoffMomentsTargetSchedule(
+        {
+          actions,
+          context,
+          title: momentsTitleOf(snapshot),
+          running: runningNow,
+          getSchedules: () => schedulesRef.current,
+        },
+        schedule,
+        excerpt,
+        mode,
+      )
+    } catch {
+      return { ok: false, message: '未能把这条已采纳文案带到原生对话；文案、时间与发布安排保持不变。' }
+    } finally {
+      handoffBusyRef.current = false
+      if (mountedRef.current) setTargetHandoffBusy(false)
+    }
+  }
+
   const clearIdea = (): void => {
     if (running) {
       notify(actions, '正在生成中，请先取消本次执行再清空输入。', 'warning')
@@ -428,28 +511,39 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
   const canHandoff = handoffAvailable && Boolean(idea.trim() || candidates.length > 0 || schedules.length > 0)
 
   const handleHandoff = async (): Promise<void> => {
-    if (!actions?.bringToConversation || handoffState === 'sending' || running) return
+    if (
+      !actions?.bringToConversation
+      || handoffState === 'sending'
+      || running
+      || handoffBusyRef.current
+    ) return
+    handoffBusyRef.current = true
     setHandoffState('sending')
-    const ok = await handoffDraft(actions, {
-      pageId: 'moments',
-      methodId: 'moments',
-      title: momentsTitleOf(snapshot),
-      draftText,
-      context,
-      items: [
-        ...candidates.map((item) => ({ id: candidateKey(item), text: item.body })),
-        ...schedules.map((item) => ({ id: item.id, text: item.body })),
-      ],
-      selectedItemIds: [],
-      targetItemId: null,
-      mode: 'generate',
-    })
-    if (ok) {
-      setHandoffState('done')
-      notify(actions, '仅已将朋友圈草稿带到 AI 对话，请在官方对话中确认是否发送。', 'ok')
-    } else {
-      setHandoffState('error')
-      notify(actions, '未能带入 AI 对话，请稍后重试；本地草稿已保留。', 'error')
+    try {
+      const ok = await handoffDraft(actions, {
+        pageId: 'moments',
+        methodId: 'moments',
+        title: momentsTitleOf(snapshot),
+        draftText,
+        context,
+        items: [
+          ...candidates.map((item) => ({ id: candidateKey(item), text: item.body })),
+          ...schedules.map((item) => ({ id: item.id, text: item.body })),
+        ],
+        selectedItemIds: [],
+        targetItemId: null,
+        mode: 'generate',
+      })
+      if (!mountedRef.current) return
+      if (ok) {
+        setHandoffState('done')
+        notify(actions, '仅已将朋友圈草稿带到 AI 对话，请在官方对话中确认是否发送。', 'ok')
+      } else {
+        setHandoffState('error')
+        notify(actions, '未能带入 AI 对话，请稍后重试；本地草稿已保留。', 'error')
+      }
+    } finally {
+      handoffBusyRef.current = false
     }
   }
 
@@ -522,61 +616,41 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
               onCompositionEnd={() => setComposing(false)}
             >
               {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
-                <p role="alert" className="mm-fieldHint" data-moments-persist-error="">
+                <p role="alert" className="mm-fieldHint mm-persistAlert" data-moments-persist-error="">
                   草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
                 </p>
               ) : null}
 
               <div className="mm-workspace">
-                <section className="mm-hero" aria-labelledby={`${uid}-composerTitle`}>
-                  <header className="mm-hero__head">
-                    <div className="mm-hero__heading">
-                      <h2 id={`${uid}-composerTitle`} className="mm-hero__title">
-                        今天想发点什么？
-                      </h2>
-                    </div>
-                    <span className="mm-badge">手动发布，不会自动发送</span>
-                  </header>
+                <MomentsMasthead
+                  titleId={`${uid}-composerTitle`}
+                  candidateCount={candidates.length}
+                  scheduleCount={sortedSchedules.length}
+                  runState={runState}
+                  ready={studioReady}
+                />
 
-                  <div className="mm-grid2">
-                    <Select
-                      id={`${uid}-persona`}
-                      label="人设（可选）"
-                      ariaLabel="关联人设"
-                      variant="field"
-                      value={personaRefId}
-                      options={personaOptions}
-                      onChange={(value) => {
-                        setPersonaRefId(value)
-                        setHandoffState('idle')
-                      }}
-                    />
-                    <Select
-                      id={`${uid}-product`}
-                      label="产品（可不关联）"
-                      ariaLabel="关联产品"
-                      variant="field"
-                      value={productRefId}
-                      options={productOptions}
-                      onChange={(value) => {
-                        setProductRefId(value)
-                        setHandoffState('idle')
-                      }}
-                    />
-                  </div>
+                <div className="mm-desk__grid">
+                  <section className="mm-brief" aria-labelledby={`${uid}-briefTitle`}>
+                    <header className="mm-secHead">
+                      <span className="mm-secHead__no" aria-hidden="true">01</span>
+                      <div className="mm-secHead__copy">
+                        <h2 id={`${uid}-briefTitle`} className="mm-secHead__title">今日想法</h2>
+                        <p className="mm-secHead__note">只写你真正经历过的；不必先想好怎么写得漂亮。</p>
+                      </div>
+                    </header>
 
-                  <div className="mm-hero__grid">
-                    <div className="mm-hero__input">
+                    <div className="mm-brief__compose">
                       <TextArea
                         ref={ideaInputRef}
                         id={`${uid}-idea`}
                         label="素材输入"
                         hint="写下今天的经历、一个观点，或直接粘贴一段素材；一次生成日常分享与观点表达两版。"
-                        className="mm-textareaWrap"
-                        textareaClassName="mm-textarea mm-hero__textarea"
+                        containerClassName="mm-brief__field"
+                        textareaClassName="mm-brief__textarea"
                         aria-label="朋友圈素材"
                         data-moments-idea-input=""
-                        rows={5}
+                        rows={6}
                         maxLength={IDEA_MAX_LENGTH}
                         value={idea}
                         placeholder="写下今天的经历、一个观点，或者直接粘贴一段素材…"
@@ -585,7 +659,10 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
                           setHandoffState('idle')
                         }}
                       />
-                      <div className="mm-hero__meta">
+                      <div className="mm-brief__meta">
+                        <span className="mm-fieldHint mm-brief__count">
+                          {idea.length} / {IDEA_MAX_LENGTH}
+                        </span>
                         <Button size="sm"
                           data-moments-idea-clear=""
                           disabled={!idea || running}
@@ -594,10 +671,65 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
                         >
                           清空
                         </Button>
-                        <span className="mm-fieldHint">
-                          {idea.length} / {IDEA_MAX_LENGTH}
-                        </span>
                       </div>
+                    </div>
+
+                    <div className="mm-brief__actions">
+                      <div className="mm-runGroup">
+                        <Button variant="primary"
+                          data-moments-primary=""
+                          data-moments-run-state={runState}
+                          disabled={!canGenerate}
+                          aria-busy={running || undefined}
+                          title={!studioReady ? executionReason || '当前宿主未提供 AI 执行入口' : !idea.trim() ? '先写下一点想法吧' : '生成日常分享与观点表达两版'}
+                          onClick={() => void handleGenerate()}
+                          icon={<Sparkles size={14} aria-hidden="true" />}
+                        >
+                          {running ? '正在生成两版文案…' : '生成朋友圈文案'}
+                        </Button>
+                        {running ? (
+                          <Button onClick={() => abortRef.current?.abort()}>
+                            取消执行
+                          </Button>
+                        ) : null}
+                        <Button
+                          data-moments-handoff=""
+                          data-handoff-state={handoffAvailable ? handoffState : 'unavailable'}
+                          disabled={!canHandoff || handoffState === 'sending' || running || targetHandoffBusy}
+                          title={!handoffAvailable ? '宿主未提供 AI 对话交接能力' : '仅把当前草稿带到官方 AI 对话，不自动发送'}
+                          onClick={() => void handleHandoff()}
+                        >
+                          {handoffState === 'sending' || targetHandoffBusy ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
+                        </Button>
+                      </div>
+                    </div>
+
+                    <div className="mm-statusRegion">
+                      {heroHint ? (
+                        <p className="mm-fieldHint mm-condHint" role="status" aria-live="polite">
+                          {heroHint}
+                        </p>
+                      ) : null}
+                      {runState !== 'idle' && runMessage ? (
+                        <p
+                          className={`mm-handoffMsg${runState === 'error' ? ' is-error' : runState === 'done' ? ' is-ok' : ''}`}
+                          role={runState === 'error' ? 'alert' : 'status'}
+                          aria-live="polite"
+                          data-moments-run-state={runState}
+                        >
+                          {runMessage}
+                        </p>
+                      ) : null}
+                      {handoffState === 'done' ? (
+                        <p className="mm-handoffMsg is-ok" role="status" aria-live="polite">
+                          已带入 AI 对话；请在官方对话中确认发送。
+                        </p>
+                      ) : null}
+                      {handoffState === 'error' ? (
+                        <p className="mm-handoffMsg is-error" role="status" aria-live="polite">
+                          未能带入 AI 对话，本地草稿已保留，可稍后重试。
+                        </p>
+                      ) : null}
                     </div>
 
                     <aside className="mm-ideaSide" aria-label="输入建议">
@@ -619,178 +751,147 @@ function MomentsSession({ context, actions, injectStyle = true }: StudioPageProp
                         </Button>
                       </div>
                     </aside>
-                  </div>
 
-                  <div className="mm-hero__actions">
-                    <div className="mm-runGroup">
-                      <Button variant="primary"
-                        data-moments-primary=""
-                        data-moments-run-state={runState}
-                        disabled={!canGenerate}
-                        aria-busy={running || undefined}
-                        title={!studioReady ? executionReason || '当前宿主未提供 AI 执行入口' : !idea.trim() ? '先写下一点想法吧' : '生成日常分享与观点表达两版'}
-                        onClick={() => void handleGenerate()}
-                        icon={<Sparkles size={14} aria-hidden="true" />}
-                      >
-                        {running ? '正在生成两版文案…' : '生成朋友圈文案'}
-                      </Button>
-                      {running ? (
-                        <Button onClick={() => abortRef.current?.abort()}>
-                          取消执行
-                        </Button>
-                      ) : null}
-                      <Button
-                        data-moments-handoff=""
-                        data-handoff-state={handoffAvailable ? handoffState : 'unavailable'}
-                        disabled={!canHandoff || handoffState === 'sending' || running}
-                        title={!handoffAvailable ? '宿主未提供 AI 对话交接能力' : '仅把当前草稿带到官方 AI 对话，不自动发送'}
-                        onClick={() => void handleHandoff()}
-                      >
-                        {handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
-                      </Button>
+                    <div className="mm-brief__refs">
+                      <p className="mm-brief__refsTitle">引用与口吻（可选）</p>
+                      <div className="mm-grid2 mm-brief__refsGrid">
+                        <Select
+                          id={`${uid}-persona`}
+                          label="人设（可选）"
+                          ariaLabel="关联人设"
+                          variant="field"
+                          value={personaRefId}
+                          options={personaOptions}
+                          onChange={(value) => {
+                            setPersonaRefId(value)
+                            setHandoffState('idle')
+                          }}
+                        />
+                        <Select
+                          id={`${uid}-product`}
+                          label="产品（可不关联）"
+                          ariaLabel="关联产品"
+                          variant="field"
+                          value={productRefId}
+                          options={productOptions}
+                          onChange={(value) => {
+                            setProductRefId(value)
+                            setHandoffState('idle')
+                          }}
+                        />
+                      </div>
                     </div>
-                  </div>
+                  </section>
 
-                  <div className="mm-statusRegion">
-                    {heroHint ? (
-                      <p className="mm-fieldHint mm-condHint" role="status" aria-live="polite">
-                        {heroHint}
-                      </p>
-                    ) : null}
-                    {runState !== 'idle' && runMessage ? (
-                      <p
-                        className={`mm-handoffMsg${runState === 'error' ? ' is-error' : runState === 'done' ? ' is-ok' : ''}`}
-                        role={runState === 'error' ? 'alert' : 'status'}
-                        aria-live="polite"
-                        data-moments-run-state={runState}
-                      >
-                        {runMessage}
-                      </p>
-                    ) : null}
-                    {handoffState === 'done' ? (
-                      <p className="mm-handoffMsg is-ok" role="status" aria-live="polite">
-                        已带入 AI 对话；请在官方对话中确认发送。
-                      </p>
-                    ) : null}
-                    {handoffState === 'error' ? (
-                      <p className="mm-handoffMsg is-error" role="status" aria-live="polite">
-                        未能带入 AI 对话，本地草稿已保留，可稍后重试。
-                      </p>
-                    ) : null}
-                  </div>
-                </section>
+                  <section className="mm-stream" aria-labelledby={`${uid}-resultsTitle`}>
+                    <header className="mm-resultsHead">
+                      <div className="mm-secHead mm-resultsBar">
+                        <span className="mm-secHead__no" aria-hidden="true">02</span>
+                        <div className="mm-secHead__copy">
+                          <h2 id={`${uid}-resultsTitle`} className="mm-secHead__title">朋友圈候选</h2>
+                          <p className="mm-secHead__note">同一件事的两种说法：日常分享偏记录，观点表达偏态度。挑一版，或先改到你满意。</p>
+                        </div>
+                        <div className="mm-secHead__tools">
+                          <span className="mm-countTag">
+                            {candidates.length > 0 ? `${candidates.length} 版待挑` : '等待生成'}
+                          </span>
+                          <Button size="sm"
+                            disabled={!idea.trim() || running}
+                            title={!idea.trim() ? '先写下一点想法吧' : '重新生成两版，保留已采纳安排'}
+                            onClick={() => void handleGenerate()}
+                            icon={<RefreshCw size={12} aria-hidden="true" />}
+                          >
+                            换一批
+                          </Button>
+                        </div>
+                      </div>
+                    </header>
 
-                <section aria-labelledby={`${uid}-resultsTitle`}>
-                  <header className="mm-resultsHead">
-                    <div className="mm-resultsBar">
-                      <h2 id={`${uid}-resultsTitle`} style={{ margin: 0 }}>
-                        生成结果
-                      </h2>
-                      <span className="mm-fieldHint">
-                        {candidates.length > 0 ? `${candidates.length} 版文案` : '填写素材后生成两版'}
+                    {candidates.length === 0 ? (
+                      <p className="mm-stream__wait">
+                        还没有候选。写下一个真实的想法后，点「生成朋友圈文案」，这里会出现两版可编辑的文案。
+                      </p>
+                    ) : null}
+
+                    <div className="mm-copyList" data-moments-copy-list="">
+                      {(['daily', 'opinion'] as const).map((kind) => {
+                        const candidate = candidateFor(kind)
+                        const versionLabel = kind === 'daily' ? '版本 A' : '版本 B'
+                        if (!candidate) {
+                          return (
+                            <CandidatePlaceholder
+                              key={kind}
+                              kindLabel={KIND_LABEL[kind]}
+                              versionLabel={versionLabel}
+                              hasIdea={Boolean(idea.trim())}
+                            />
+                          )
+                        }
+                        return (
+                          <CandidateCard
+                            key={candidateKey(candidate)}
+                            kindLabel={KIND_LABEL[kind]}
+                            versionLabel={versionLabel}
+                            body={candidate.body}
+                            adopted={isAdopted(candidate)}
+                            disabled={running}
+                            targetDisabled={targetHandoffBusy || handoffState === 'sending'}
+                            onSave={(body) => saveCandidateBody(candidate, body)}
+                            onToggleAdopt={(adopt) => toggleAdopt(candidate, adopt)}
+                            onCopy={() => void copyCandidate(candidate)}
+                            onTarget={handoffAvailable
+                              ? (excerpt, mode) => handleCandidateTarget(candidate, excerpt, mode)
+                              : undefined}
+                          />
+                        )
+                      })}
+                    </div>
+                  </section>
+                </div>
+
+                <section className="mm-scheduleBand" aria-labelledby={`${uid}-scheduleTitle`}>
+                  <header className="mm-secHead mm-scheduleBand__head">
+                    <span className="mm-secHead__no" aria-hidden="true">03</span>
+                    <div className="mm-secHead__copy">
+                      <h2 id={`${uid}-scheduleTitle`} className="mm-secHead__title">发布安排</h2>
+                      <p className="mm-secHead__note">
+                        被采纳的文案会按建议发布时间排进这条本地时间带；时间可以随时改，发布要你手动去发。
+                      </p>
+                    </div>
+                    <div className="mm-scheduleBand__meta">
+                      <span className="mm-countTag">
+                        {sortedSchedules.length > 0 ? `${sortedSchedules.length} 条待发布` : '时间带为空'}
                       </span>
-                      <span style={{ marginLeft: 'auto' }}>
-                        <Button size="sm"
-                          disabled={!idea.trim() || running}
-                          title={!idea.trim() ? '先写下一点想法吧' : '重新生成两版，保留已采纳安排'}
-                          onClick={() => void handleGenerate()}
-                          icon={<RefreshCw size={12} aria-hidden="true" />}
-                        >
-                          换一批
-                        </Button>
-                      </span>
+                      <span className="mm-stamp">手动发布，不会自动发送</span>
                     </div>
                   </header>
 
-                  <div className="mm-copyList" data-moments-copy-list="">
-                    {(['daily', 'opinion'] as const).map((kind) => {
-                      const candidate = candidateFor(kind)
-                      const versionLabel = kind === 'daily' ? '版本 A' : '版本 B'
-                      if (!candidate) {
-                        return (
-                          <article className="mm-contentCard" key={kind}>
-                            <header className="mm-contentCard__head">
-                              <span className="mm-contentCard__order">
-                                {KIND_LABEL[kind]} · {versionLabel}
-                              </span>
-                              <span className="mm-demoChip">未生成</span>
-                            </header>
-                            <p className="mm-contentCard__body mm-fieldHint">
-                              {idea.trim()
-                                ? '点击「生成朋友圈文案」后，这里会出现这一版。'
-                                : '先在上方写一点今天的经历或观点，这里会出现这一版。'}
-                            </p>
-                          </article>
-                        )
-                      }
-                      return (
-                        <CandidateCard
-                          key={candidateKey(candidate)}
-                          kindLabel={KIND_LABEL[kind]}
-                          versionLabel={versionLabel}
-                          body={candidate.body}
-                          adopted={isAdopted(candidate)}
-                          disabled={running}
-                          onSave={(body) => saveCandidateBody(candidate, body)}
-                          onToggleAdopt={(adopt) => toggleAdopt(candidate, adopt)}
-                          onCopy={() => void copyCandidate(candidate)}
-                        />
-                      )
-                    })}
-                  </div>
-                </section>
-
-                {sortedSchedules.length > 0 ? (
-                  <section aria-labelledby={`${uid}-scheduleTitle`}>
-                    <header className="mm-resultsHead">
-                      <div className="mm-resultsBar">
-                        <h2 id={`${uid}-scheduleTitle`} style={{ margin: 0 }}>
-                          发布安排
-                        </h2>
-                        <span className="mm-fieldHint">{sortedSchedules.length} 条待发布</span>
-                        <span className="mm-fieldHint" style={{ marginLeft: 'auto' }}>
-                          手动发布，不会自动发送
-                        </span>
-                      </div>
-                    </header>
-                    <ul className="mm-planList">
+                  {sortedSchedules.length > 0 ? (
+                    <ol className="mm-planList">
                       {sortedSchedules.map((item) => (
-                        <li key={item.id} className="mm-planItem">
-                          <div className="mm-planItem__main">
-                            <CalendarDays size={14} aria-hidden="true" />
-                            <label className="mm-planTime">
-                              <span className="mm-dirTag">{formatSlotLabel(item.scheduledAt)}</span>
-                              <Input
-                                className="mm-inputWrap"
-                                containerClassName="mm-inputField"
-                                inputClassName="mm-input"
-                                type="datetime-local"
-                                aria-label={`${KIND_LABEL[item.kind]}建议发布时间`}
-                                value={item.scheduledAt}
-                                disabled={running}
-                                onChange={(event) => updateScheduleTimeFor(item.id, event.target.value)}
-                              />
-                            </label>
-                            <span
-                              className="mm-topicText"
-                              title={item.body}
-                              style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
-                            >
-                              {item.body}
-                            </span>
-                          </div>
-                          <Button tone="danger" size="sm"
-                            aria-label="移除安排"
-                            title="移除安排"
-                            disabled={running}
-                            onClick={() => removeSchedule(item.id)}
-                            icon={<X size={13} aria-hidden="true" />}
-                          />
-                        </li>
+                        <SchedulePlanRow
+                          key={item.id}
+                          schedule={item}
+                          disabled={running}
+                          targetDisabled={targetHandoffBusy || handoffState === 'sending'}
+                          onUpdateTime={updateScheduleTimeFor}
+                          onRemove={removeSchedule}
+                          onTarget={handoffAvailable ? handleScheduleTarget : undefined}
+                        />
                       ))}
-                    </ul>
-                  </section>
-                ) : null}
+                    </ol>
+                  ) : (
+                    <div className="mm-timelineEmpty" role="status">
+                      <span className="mm-timelineEmpty__mark" aria-hidden="true" />
+                      <div className="mm-timelineEmpty__copy">
+                        <p className="mm-timelineEmpty__title">时间带还空着</p>
+                        <p className="mm-timelineEmpty__text">
+                          在候选里挑一版点「采纳」，它会带着建议发布时间出现在这里；挪动时间不会改动原文，也不会自动发出。
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </section>
               </div>
             </div>
           )}

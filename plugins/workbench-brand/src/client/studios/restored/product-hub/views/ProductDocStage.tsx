@@ -10,12 +10,14 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react'
-import { Button, TextArea } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { Button } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { studioBinding } from '../../../studio-action.ts'
 import { ARTIFACT_TITLES, STAGE_DOC_LABELS } from '../options.ts'
 import { formatAnalysisTime } from '../model.ts'
 import { InsightReportView } from '../insight-report.tsx'
 import { MarkdownSectionView } from '../markdown-sections.tsx'
+import { ProductDocTargetField } from '../ProductDocTargetField.tsx'
+import type { ProductDocTargetKey } from '../target-draft.ts'
 import type {
   AnalysisDoc,
   ExtractState,
@@ -33,20 +35,28 @@ export function ProductDocStage(props: {
   readonly runState: RunPhase
   readonly runStep: 0 | 1 | 2 | null
   readonly extractState: ExtractState
+  /** Another native-draft handoff is in flight; disable only the target control. */
+  readonly targetBusy?: boolean
   readonly onEdit: (content: string) => void
   readonly onStartManual: () => void
   readonly onGenerate: () => void
   readonly onConfirm: () => void
   readonly onNext: () => void
   readonly onCancel: () => void
+  /** Optional: carry a selected excerpt (or the whole document) to the native chat. */
+  readonly onTargetDoc?: (
+    artifactKey: ProductDocTargetKey,
+    excerpt: string,
+    mode: 'selection' | 'whole',
+  ) => Promise<{ readonly ok: boolean; readonly message: string }>
 }) {
   const {
     step, doc, knowledgeConfirmed, archivedDoc, connected, aiReason, runState, runStep,
-    extractState, onEdit, onStartManual, onGenerate, onConfirm, onNext, onCancel,
+    extractState, targetBusy, onEdit, onStartManual, onGenerate, onConfirm, onNext, onCancel, onTargetDoc,
   } = props
   const docLabel = STAGE_DOC_LABELS[step]
   const stageTitle = `阶段 ${step + 1} · ${ARTIFACT_TITLES[step]}`
-  const artifactKey = step === 0 ? 'knowledge' : 'insights'
+  const artifactKey: ProductDocTargetKey = step === 0 ? 'knowledge' : 'insights'
   const description = step === 0
     ? '把当前产品草稿与引用资料整理为《产品知识母文档》：忠实原始资料，标注来源、缺口与冲突，本阶段不做营销风险删除。'
     : '基于已确认的母文档反推 3–5 类核心用户、6–8 个具体消费场景与 3 组优先组合，形成《产品用户洞察确认卡》。结构化洞察报告只展示官方会话返回并经校验的字段。'
@@ -102,16 +112,18 @@ export function ProductDocStage(props: {
       {step === 1 && doc ? <InsightReportView report={doc.report} /> : null}
       {doc ? (
         <>
-          <TextArea
-            label={`《${docLabel}》正文（可编辑，编辑后需重新确认）`}
-            hint={docMeta}
-            rows={15}
+          <ProductDocTargetField
+            docKey={artifactKey}
+            artifactTitle={ARTIFACT_TITLES[step]}
+            docLabel={docLabel}
             value={doc.content}
-            maxLength={9000}
-            spellCheck={false}
-            aria-label={`${docLabel}正文`}
-            data-product-doc={step === 0 ? 'knowledge' : 'insights'}
-            onChange={(event) => onEdit(event.currentTarget.value)}
+            hint={docMeta}
+            targetDisabled={runState === 'running' || extractState === 'running'}
+            targetBusy={targetBusy}
+            onEdit={onEdit}
+            onTarget={onTargetDoc
+              ? (excerpt, mode) => onTargetDoc(artifactKey, excerpt, mode)
+              : undefined}
           />
           <MarkdownSectionView
             content={doc.content}

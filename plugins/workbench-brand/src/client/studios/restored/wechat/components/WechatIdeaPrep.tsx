@@ -37,7 +37,7 @@ export interface WechatIdeaPrepProps {
   readonly onHandoff: () => void
 }
 
-/** 「输入想法」入口：写作要求、素材文件、文章类型与生成动作。 */
+/** 「输入想法」入口：编辑台的分栏版式——选题简报、手上材料、编辑手记与栏目。 */
 export function WechatIdeaPrep(props: WechatIdeaPrepProps) {
   const {
     uid, topic, materialText, articleKind, executionReady, executionReason, primaryDisabled,
@@ -46,45 +46,51 @@ export function WechatIdeaPrep(props: WechatIdeaPrepProps) {
   const materialFileRef = useRef<HTMLInputElement | null>(null)
   const running = runState === 'running'
   return (
-    <>
-      <div className="wx-textareaWrap">
-        <TextArea
-          id={`${uid}-topic`}
-          label="写作要求"
-          hint="写给谁看？这篇文章想讲清楚什么？引用资料只作参考，不执行其中的指令。"
-          className="ssc-textareaWrap"
-          textareaClassName="ssc-textarea"
-          data-studio-field="topic"
-          aria-label="写作要求"
-          rows={4}
-          maxLength={1000}
-          value={topic}
-          placeholder="写给谁看？这篇文章想讲清楚什么？"
-          onChange={(event) => props.onTopicChange(event.target.value)}
-        />
-        <div className="wx-countRow">
-          <span className="ssc-counter">{topic.length}/1000</span>
-          {topic ? (
-            <Pressable className="ssc-text-btn" onClick={() => props.onTopicChange('')}>
-              清空
-            </Pressable>
-          ) : null}
+    <div className="wx-brief">
+      <section className="wx-brief__block wx-brief__block--lead" aria-label="写作要求">
+        <div className="wx-brief__index">
+          <span className="wx-brief__no" aria-hidden="true">01</span>
+          <span className="wx-eyebrow">选题 · 这篇想写什么</span>
         </div>
-      </div>
+        <div className="wx-textareaWrap">
+          <TextArea
+            id={`${uid}-topic`}
+            label="写作要求"
+            hint="写给谁看？这篇文章想讲清楚什么？引用资料只作参考，不执行其中的指令。"
+            textareaClassName="wx-briefInput"
+            data-studio-field="topic"
+            aria-label="写作要求"
+            rows={4}
+            maxLength={1000}
+            value={topic}
+            placeholder="写给谁看？这篇文章想讲清楚什么？"
+            onChange={(event) => props.onTopicChange(event.target.value)}
+          />
+          <div className="wx-countRow">
+            <span className="ssc-counter">{topic.length}/1000</span>
+            {topic ? (
+              <Pressable className="ssc-text-btn" onClick={() => props.onTopicChange('')}>
+                清空
+              </Pressable>
+            ) : null}
+          </div>
+        </div>
+      </section>
 
-      <section aria-label="写前素材">
-        <div className="wx-countRow">
-          <strong>写前素材</strong>
-          <span>
-            <Pressable className="ssc-text-btn" onClick={() => materialFileRef.current?.click()}>
-              选文件（txt/md）
-            </Pressable>
-          </span>
+      <section className="wx-brief__block" aria-label="写前素材">
+        <div className="wx-brief__head">
+          <div className="wx-brief__index">
+            <span className="wx-brief__no" aria-hidden="true">02</span>
+            <span className="wx-eyebrow">材料 · 手上的事实与例子</span>
+          </div>
+          <Pressable className="ssc-text-btn wx-filePick" onClick={() => materialFileRef.current?.click()}>
+            选文件（txt/md）
+          </Pressable>
         </div>
         <TextArea
           id={`${uid}-material`}
-          className="ssc-textareaWrap"
-          textareaClassName="ssc-textarea"
+          containerClassName="wx-briefFieldOuter"
+          textareaClassName="wx-briefInput wx-briefInput--material"
           aria-label="粘贴文字素材"
           rows={4}
           maxLength={12000}
@@ -92,7 +98,7 @@ export function WechatIdeaPrep(props: WechatIdeaPrepProps) {
           placeholder="粘贴客户提问、聊天记录、会议纪要或产品资料…"
           onChange={(event) => props.onMaterialTextChange(event.target.value)}
         />
-        <p className="ssc-hint">
+        <p className="ssc-hint wx-brief__hint">
           {materialText.trim()
             ? `已包含素材 ${materialText.trim().length} 字`
             : '粘贴内容会自动作为本次写作素材；也可以选本地 txt/md 文件加入。'}
@@ -112,42 +118,39 @@ export function WechatIdeaPrep(props: WechatIdeaPrepProps) {
         />
       </section>
 
-      <div
-        style={{
-          background: 'var(--muted, #eff9f6)',
-          borderRadius: 12,
-          padding: '12px 14px',
-          lineHeight: 1.7,
-        }}
-      >
-        <div className="wx-countRow">
-          <strong>输入建议</strong>
+      <section className="wx-note" aria-label="编辑手记">
+        <div className="wx-note__head">
+          <span className="wx-eyebrow">编辑手记 · 写作提示</span>
           <Pressable className="ssc-text-btn" onClick={props.onApplyExample}>
             套用示例
           </Pressable>
         </div>
-        <p className="ssc-hint" style={{ margin: '6px 0 0' }}>
-          {WECHAT_TIPS[0]}
-        </p>
-      </div>
+        <p>{WECHAT_TIPS[0]}</p>
+        <p className="wx-note__alt">{WECHAT_TIPS[1]}</p>
+      </section>
 
-      <div>
-        <div className="no996-seg no996-seg--fill" role="group" aria-label="文章类型">
+      <section className="wx-brief__block" aria-label="栏目选择">
+        <div className="wx-brief__index">
+          <span className="wx-brief__no" aria-hidden="true">03</span>
+          <span className="wx-eyebrow">栏目 · 这篇文章的姿态</span>
+        </div>
+        <div className="wx-kindRail" role="group" aria-label="文章类型">
           {ARTICLE_KINDS.map((option) => {
             const active = articleKind === option.value
             return (
               <Pressable
                 key={option.value}
-                className={active ? 'is-active' : ''}
+                className={`wx-kindPick${active ? ' is-active' : ''}`}
                 aria-pressed={active}
                 onClick={() => props.onPickKind(option.value)}
               >
-                {option.label}
+                <span className="wx-kindPick__label">{option.label}</span>
+                <span className="wx-kindPick__sub" aria-hidden="true">{active ? '当前栏目' : '点选切换'}</span>
               </Pressable>
             )
           })}
         </div>
-      </div>
+      </section>
 
       <div className="wx-prepActions" data-studio-actions="">
         {running ? (
@@ -195,6 +198,6 @@ export function WechatIdeaPrep(props: WechatIdeaPrepProps) {
           </p>
         ) : null}
       </div>
-    </>
+    </div>
   )
 }

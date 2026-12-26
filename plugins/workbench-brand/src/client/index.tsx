@@ -52,6 +52,12 @@ import { ChaseHeroFrame } from './ChaseHeroFrame.tsx'
 import { Stage3ComposerHost } from './stage3/Stage3ComposerHost.tsx'
 import { Stage3NativeDockEntry } from './stage3/Stage3NativeDockEntry.tsx'
 import { registerNativeChat, type NativeChatDockHandle } from './chat/index.ts'
+import {
+  NativeArtifactDegradedStage,
+  NativeArtifactStage,
+  registerNativeWorkspace,
+} from './workspace/index.ts'
+import { attachOfficialDraftImage, writeOfficialDraft } from './chat/draft-writer.ts'
 import { setSessionPanelHostRefs } from './chat/sessionPanelBridge.ts'
 import { Briefcase, ListTodo, ShieldCheck } from 'lucide-react'
 import { DepartmentSkillStudio } from './studios/restored/DepartmentSkillStudio.tsx'
@@ -254,27 +260,22 @@ export function apply(ctx: any): void {
   }
   const openWorkbench = (): void => { ctx.layout.selectPanel(PANEL_ID) }
   const writeConversationDraft = (sessionId: string, text: string): boolean => {
-    try {
-      const conversation = readService('conversation')
-      const shell = conversation?.input?.shell?.(sessionId)
-      if (!shell || typeof shell.setDraft !== 'function') return false
-      const store = shell.state
-      const state = typeof store?.getSnapshot === 'function'
-        ? store.getSnapshot()
-        : typeof store?.get === 'function'
-          ? store.get()
-          : undefined
-      // Never overwrite a draft the user already typed or attachments they
-      // already picked. Callers fall back to copying and reporting honestly.
-      if (!state || typeof state.draft !== 'string') return false
-      if (state.phase !== 'plain') return false
-      if (state.draft.trim().length > 0) return false
-      if (Array.isArray(state.attachmentIds) && state.attachmentIds.length > 0) return false
-      shell.setDraft(text)
-      return true
-    } catch {
-      return false
-    }
+    return writeOfficialDraft({
+      conversation: readService('conversation'),
+      sessions: readService('sessions'),
+    }, sessionId, text)
+  }
+  const attachConversationImage = (
+    sessionId: string,
+    input: { readonly blob: Blob; readonly fileName: string },
+  ) => {
+    const result = attachOfficialDraftImage({
+      conversation: readService('conversation'),
+      sessions: readService('sessions'),
+    }, sessionId, input)
+    return result.ok
+      ? { ok: true as const, mode: result.mode }
+      : { ok: false as const, message: result.message }
   }
   const studioKey = (pageId: StudioPageId): string => `no996.studio.${pageId}`
 
@@ -329,6 +330,28 @@ export function apply(ctx: any): void {
     })
     return () => { setSessionPanelHostRefs(null) }
   }, 'no996-workbench-brand: session panel host refs')
+
+  // 2a. Native right-sidebar artwork tab. Registration goes through public ctx
+  //     services only (sidebarRight/sidebarRightTabs/slots). It never opens a
+  //     tab or creates a conversation while browsing, and a host missing those
+  //     capabilities keeps every other workbench feature working.
+  let nativeWorkspace: ReturnType<typeof registerNativeWorkspace> | null = null
+  try {
+    nativeWorkspace = registerNativeWorkspace(ctx, {
+      renderBody: NativeArtifactStage,
+      renderFallback: NativeArtifactDegradedStage,
+      onError: (error) => {
+        console.warn('[no996-workbench-brand] 原生作品页签暂不可用，其余功能保持可用', error)
+      },
+    })
+  } catch (error) {
+    console.warn('[no996-workbench-brand] 原生作品页签注册已跳过', error)
+  }
+  ctx.effect(() => () => {
+    try { nativeWorkspace?.dispose() } catch (error) {
+      console.warn('[no996-workbench-brand] 原生作品页签清理失败', error)
+    }
+  }, 'no996-workbench-brand: native workspace registration cleanup')
 
   // 2b. Maintain brand tab title & favicon globally across ALL pages (including 超级对话).
   ctx.effect(() => {
@@ -519,6 +542,7 @@ export function apply(ctx: any): void {
           chatDock,
           spaceId: nav.getSnapshot().spaceId,
           writeDraft: writeConversationDraft,
+          attachDraftImage: attachConversationImage,
         }),
       }, StudioPanel))
       return disposeMain

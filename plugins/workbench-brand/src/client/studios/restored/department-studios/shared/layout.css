@@ -28,3 +28,30 @@
   line-height: 1.7;
   margin-top: 10px;
 }
+.no996-restored .dept-result-target-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.no996-restored .dept-target-note {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border: 1px solid var(--wb-border);
+  border-radius: 10px;
+  background: var(--wb-surface-2);
+  color: var(--wb-fg-2);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.no996-restored .dept-target-note.is-done {
+  border-color: color-mix(in srgb, var(--wb-ok) 28%, transparent);
+  background: var(--wb-ok-soft);
+  color: var(--wb-fg);
+}
+.no996-restored .dept-target-note.is-error {
+  border-color: color-mix(in srgb, var(--wb-danger) 30%, transparent);
+  background: var(--wb-danger-soft);
+  color: var(--wb-fg);
+}

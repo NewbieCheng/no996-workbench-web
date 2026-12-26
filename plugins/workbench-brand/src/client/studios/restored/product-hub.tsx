@@ -8,6 +8,8 @@ import restoredCss from './shared/restored.css'
 // position.css 同时承载产品中心 .ph-* 布局样式，保留引入；深入定位六章 UI 已删除。
 import positionCss from './position.css'
 import productHubCss from './shared/shared-controls.css'
+import productStudioCss from './product-hub/product-hub.css'
+import productStudioRedesignCss from './product-hub/product-hub-redesign.css'
 import { Button, Dialog, acquireSharedStyle } from '../../../../../../shared/workbench-ui/client/ui.tsx'
 import {
   RestoredBody,
@@ -61,6 +63,12 @@ import {
   buildProductArtifacts,
   downloadMarkdownFile,
 } from './product-hub/artifacts.ts'
+import { handoffProductDocTarget } from './product-hub/target-handoff.ts'
+import type { ProductDocTargetKey } from './product-hub/target-draft.ts'
+import { handoffProductSellingPointTarget } from './product-hub/selling-point-target-handoff.ts'
+import type { ProductSellingPointTarget } from './product-hub/selling-point-target-draft.ts'
+import { handoffProductExtractionTarget } from './product-hub/extraction-target-handoff.ts'
+import type { ProductExtractionTarget } from './product-hub/extraction-target-draft.ts'
 import { extractionCurrentValue } from './product-hub/extraction.ts'
 import { seedImageForId } from './product-hub/seed-import.ts'
 import type {
@@ -96,6 +104,8 @@ import { ProductSupplementDialog } from './product-hub/views/ProductSupplementDi
 import { CreateProductDialog } from './product-hub/views/CreateProductDialog.tsx'
 import { ProductSourceDialog } from './product-hub/views/ProductSourceDialog.tsx'
 import { ProductArchiveDialog } from './product-hub/views/ProductArchiveDialog.tsx'
+import { ProductStudioHero } from './product-hub/views/ProductStudioHero.tsx'
+import { ProductStartPanel } from './product-hub/views/ProductStartPanel.tsx'
 
 /* ------------------------------------------------------------------ */
 /* Page                                                                */
@@ -104,7 +114,10 @@ import { ProductArchiveDialog } from './product-hub/views/ProductArchiveDialog.t
 export function RestoredProductHubStudio({ context, actions, injectStyle = true }: StudioPageProps) {
   const titleId = useId()
   useEffect(() => acquireSharedStyle(), [])
-  useRestoredStyle('product-hub', injectStyle === false ? '' : `${restoredCss}\n${positionCss}\n${productHubCss}`)
+  useRestoredStyle(
+    'product-hub',
+    injectStyle === false ? '' : `${restoredCss}\n${positionCss}\n${productHubCss}\n${productStudioCss}\n${productStudioRedesignCss}`,
+  )
 
   const scopeKey = useMemo(
     () => studioScopeKey('product-hub', { spaceId: context?.spaceId, projectId: context?.projectId }),
@@ -115,6 +128,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const [query, setQuery] = useState('')
   const [notice, setNotice] = useState('')
   const [runState, setRunState] = useState<ExtractState>('idle')
+  const [targetHandoffBusy, setTargetHandoffBusy] = useState(false)
   const [runMessage, setRunMessage] = useState('')
   const [runStep, setRunStep] = useState<AnalysisStep | null>(null)
   const [composing, setComposing] = useState(false)
@@ -126,6 +140,18 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const [createAttachments, setCreateAttachments] = useState<string[]>([])
   const nameInputRef = useRef<HTMLInputElement | null>(null)
   const createFileRef = useRef<HTMLInputElement | null>(null)
+  /** One native-draft handoff at a time for whole-draft and stage-document paths. */
+  const handoffBusyRef = useRef(false)
+  const runStateRef = useRef(runState)
+  runStateRef.current = runState
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   const draft = useProductDraft(context, scopeKey)
   const {
@@ -169,6 +195,8 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
     stateSourceId: state.sourceId,
     setNotice,
   })
+  const extractionStateRef = useRef(extraction.extractState)
+  extractionStateRef.current = extraction.extractState
   const docRun = useProductDocRun({
     context,
     actions,
@@ -396,18 +424,136 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
       notify(actions, message, 'warning')
       return
     }
-    const ok = await handoffDraft(actions, {
-      pageId: 'product-hub',
-      methodId: 'product-hub',
-      title: `产品中心 · ${form.name || '产品草稿'}`,
-      draftText: draftSummary,
-      context,
-      selectedItemIds: form.materialRefIds,
-      mode: 'generate',
-    })
-    const message = ok ? '已将产品草稿带到 AI 对话，请在官方会话中确认发送。' : '带入 AI 对话失败，当前草稿已保留。'
-    setNotice(message)
-    notify(actions, message, ok ? 'ok' : 'error')
+    if (
+      handoffBusyRef.current
+      || runStateRef.current === 'running'
+      || extractionStateRef.current === 'running'
+    ) return
+    handoffBusyRef.current = true
+    setTargetHandoffBusy(true)
+    try {
+      const ok = await handoffDraft(actions, {
+        pageId: 'product-hub',
+        methodId: 'product-hub',
+        title: `产品中心 · ${form.name || '产品草稿'}`,
+        draftText: draftSummary,
+        context,
+        selectedItemIds: form.materialRefIds,
+        mode: 'generate',
+      })
+      if (!mountedRef.current) return
+      const message = ok ? '已将产品草稿带到 AI 对话，请在官方会话中确认发送。' : '带入 AI 对话失败，当前草稿已保留。'
+      setNotice(message)
+      notify(actions, message, ok ? 'ok' : 'error')
+    } catch {
+      if (!mountedRef.current) return
+      const message = '带入 AI 对话失败，当前草稿已保留。'
+      setNotice(message)
+      notify(actions, message, 'error')
+    } finally {
+      handoffBusyRef.current = false
+      if (mountedRef.current) setTargetHandoffBusy(false)
+    }
+  }
+
+  const handleDocTarget = async (
+    artifactKey: ProductDocTargetKey,
+    excerpt: string,
+    mode: 'selection' | 'whole',
+  ): Promise<{ readonly ok: boolean; readonly message: string }> => {
+    const busy = handoffBusyRef.current
+      || runStateRef.current === 'running'
+      || extractionStateRef.current === 'running'
+    if (busy) {
+      return { ok: false, message: '正在执行或已有一份产品草稿带入进行中，请稍候再试；当前文档与确认状态保持不变。' }
+    }
+    handoffBusyRef.current = true
+    setTargetHandoffBusy(true)
+    try {
+      return await handoffProductDocTarget(
+        {
+          actions,
+          context,
+          productName: formRef.current.name,
+          running: false,
+          getDoc: (key) => {
+            const latest = normalizeAnalysisState(formRef.current.analysis)
+            return key === 'knowledge' ? latest.knowledge : latest.insights
+          },
+        },
+        artifactKey,
+        excerpt,
+        mode,
+      )
+    } catch {
+      return { ok: false, message: '未能把这份阶段文档带到原生对话；当前文档与确认状态保持不变。' }
+    } finally {
+      handoffBusyRef.current = false
+      if (mountedRef.current) setTargetHandoffBusy(false)
+    }
+  }
+
+  const handleSellingPointTarget = async (
+    target: ProductSellingPointTarget,
+  ): Promise<{ readonly ok: boolean; readonly message: string }> => {
+    if (
+      handoffBusyRef.current
+      || runStateRef.current === 'running'
+      || extractionStateRef.current === 'running'
+    ) {
+      return { ok: false, message: '正在执行或已有一份产品草稿带入进行中，请稍候再试；当前卖点、依据与候选保持不变。' }
+    }
+    handoffBusyRef.current = true
+    setTargetHandoffBusy(true)
+    try {
+      return await handoffProductSellingPointTarget(
+        {
+          actions,
+          context,
+          productName: formRef.current.name,
+          running: false,
+        },
+        target,
+      )
+    } catch {
+      return { ok: false, message: '未能把这条卖点的修改位置带到原生对话；当前卖点、依据与候选保持不变。' }
+    } finally {
+      handoffBusyRef.current = false
+      if (mountedRef.current) setTargetHandoffBusy(false)
+    }
+  }
+
+  const handleExtractionTarget = async (
+    target: ProductExtractionTarget,
+  ): Promise<{ readonly ok: boolean; readonly message: string }> => {
+    if (
+      handoffBusyRef.current
+      || runStateRef.current === 'running'
+      || extractionStateRef.current === 'running'
+    ) {
+      return { ok: false, message: '正在执行或已有一份产品草稿带入进行中，请稍候再试；候选、勾选与草稿保持不变。' }
+    }
+    handoffBusyRef.current = true
+    setTargetHandoffBusy(true)
+    try {
+      return await handoffProductExtractionTarget(
+        {
+          actions,
+          context,
+          productName: formRef.current.name,
+          currentKey,
+          sourceText: formRef.current.intake?.text ?? '',
+          batch: extraction.extractBatch,
+          running: false,
+        },
+        target,
+      )
+    } catch {
+      return { ok: false, message: '未能把这条识别候选的修改位置带到原生对话；候选、勾选与草稿保持不变。' }
+    } finally {
+      handoffBusyRef.current = false
+      if (mountedRef.current) setTargetHandoffBusy(false)
+    }
   }
 
   const handleSaveClick = (event?: FormEvent): void => {
@@ -501,9 +647,11 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
   const activeArtifactTitle = archive.archiveTarget === 'legacy' ? '' : artifacts[archive.archiveTarget].title
   const currentRow = findCurrentRow(productRows, currentKey)
   const runPrefix = runPrefixOf(runState)
+  const libraryEmpty = searchableProducts.length === 0
+  const currentProductName = form.name.trim() || selectedProductRef?.label || currentRow?.label || '未命名产品'
 
   return (
-    <RestoredRoot pageId="product-hub" className="wb-ui" labelledBy={titleId}>
+    <RestoredRoot pageId="product-hub" className="wb-ui ph-studio" labelledBy={titleId}>
       <RestoredHeader
         title="产品中心"
         titleId={titleId}
@@ -514,9 +662,11 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
         }
         compact={<StudioViewCompactSelect view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="产品中心视图" />}
         actions={
-          <Button variant="secondary" size="sm" onClick={startNewProduct}>
-            + 新建产品
-          </Button>
+          view === 'history' ? (
+            <Button variant="secondary" size="sm" onClick={startNewProduct}>
+              + 新建产品
+            </Button>
+          ) : undefined
         }
         onBack={actions?.onBack}
       />
@@ -559,6 +709,26 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
             />
           ) : (
             <div className="ph-work">
+              <ProductStudioHero
+                libraryEmpty={libraryEmpty}
+                productCount={searchableProducts.length}
+                currentName={currentProductName}
+                profileLabel={profileState.label}
+                profileTone={profileState.tone}
+                confirmedStages={profileState.confirmedStages}
+                supplementSummary={supplementSummary}
+                connected={docRun.connected}
+                aiReason={docRun.aiReason}
+                onNewProduct={startNewProduct}
+              />
+              {libraryEmpty ? (
+                <ProductStartPanel
+                  pendingSeedCount={seedImport.pendingSeedCount}
+                  seedImporting={seedImport.seedImporting}
+                  onNewProduct={startNewProduct}
+                  onImportSeeds={() => void seedImport.runSeedImport('manual')}
+                />
+              ) : null}
               <ProductListPanel
                 hostCount={hostProducts.length}
                 searchableCount={searchableProducts.length}
@@ -601,10 +771,10 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                 {actions?.bringToConversation ? (
                   <Button
                     variant="secondary"
-                    disabled={runState === 'running'}
+                    disabled={runState === 'running' || targetHandoffBusy}
                     onClick={() => void handleHandoff()}
                   >
-                    仅带到 AI 对话
+                    {targetHandoffBusy ? '正在带入…' : '仅带到 AI 对话'}
                   </Button>
                 ) : null}
                 {runState === 'running' ? (
@@ -640,6 +810,8 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                 onSelectAll: extraction.selectAllExtractCandidates,
                 onApply: () => void extraction.applyExtraction(),
                 onDismiss: extraction.dismissExtraction,
+                targetBusy: targetHandoffBusy,
+                onTarget: typeof actions?.bringToConversation === 'function' ? handleExtractionTarget : undefined,
               }}
               onFieldChange={(field, value) => updateForm((prev) => ({ ...prev, [field]: value }))}
               onToggleMaterial={toggleMaterial}
@@ -710,12 +882,14 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   runState={runState}
                   runStep={runStep}
                   extractState={extraction.extractState}
+                  targetBusy={targetHandoffBusy}
                   onEdit={editKnowledge}
                   onStartManual={() => startManualDoc(0)}
                   onGenerate={() => void docRun.runDocStage(0)}
                   onConfirm={() => confirmStage(0)}
                   onNext={() => selectAnalysisStep(1)}
                   onCancel={cancelRun}
+                  onTargetDoc={typeof actions?.bringToConversation === 'function' ? handleDocTarget : undefined}
                 />
               ) : null}
               {analysis.activeStep === 1 ? (
@@ -729,12 +903,14 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   runState={runState}
                   runStep={runStep}
                   extractState={extraction.extractState}
+                  targetBusy={targetHandoffBusy}
                   onEdit={editInsights}
                   onStartManual={() => startManualDoc(1)}
                   onGenerate={() => void docRun.runDocStage(1)}
                   onConfirm={() => confirmStage(1)}
                   onNext={() => selectAnalysisStep(2)}
                   onCancel={cancelRun}
+                  onTargetDoc={typeof actions?.bringToConversation === 'function' ? handleDocTarget : undefined}
                 />
               ) : null}
               {analysis.activeStep === 2 ? (
@@ -748,6 +924,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   runState={runState}
                   runStep={runStep}
                   extractState={extraction.extractState}
+                  targetBusy={targetHandoffBusy}
                   candidates={selling.candidates}
                   pointsExpanded={selling.pointsExpanded}
                   candidatesExpanded={selling.candidatesExpanded}
@@ -764,6 +941,7 @@ export function RestoredProductHubStudio({ context, actions, injectStyle = true 
                   onRemoveCandidate={selling.removeCandidate}
                   onAdopt={() => void selling.adoptCandidates()}
                   onDismissCandidates={selling.dismissCandidates}
+                  onTargetSellingPoint={typeof actions?.bringToConversation === 'function' ? handleSellingPointTarget : undefined}
                 />
               ) : null}
             </Dialog>

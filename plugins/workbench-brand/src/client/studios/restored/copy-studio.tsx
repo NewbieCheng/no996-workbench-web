@@ -7,7 +7,7 @@
  * storage or chat UI here.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { Copy, Sparkles } from 'lucide-react'
+import { Sparkles } from 'lucide-react'
 import {
   acquireSharedStyle,
   Button,
@@ -17,7 +17,7 @@ import {
 } from '../../../../../../shared/workbench-ui/client/ui.tsx'
 import { submitStudioAction } from '../studio-action.ts'
 import restoredCss from './shared/restored.css'
-import visualCss from './visual-studios.css'
+import copyCss from './copy/copy-workspace.css'
 import {
   RestoredBody,
   RestoredColumnDivider,
@@ -59,6 +59,8 @@ import {
   validRefId,
   type CopyDraft,
 } from './copy/model.ts'
+import { CopyTargetOutputPane } from './copy/components/CopyTargetOutputPane.tsx'
+import { handoffCopyTarget } from './copy/target-handoff.ts'
 
 type CopyRunState = 'idle' | 'running' | 'pending' | 'done' | 'error' | 'cancelled'
 
@@ -70,7 +72,7 @@ export function RestoredCopyStudio(props: StudioPageProps) {
 function CopySession({ context, actions, injectStyle = true }: StudioPageProps) {
   const titleId = useId()
   useEffect(() => acquireSharedStyle(), [])
-  useRestoredStyle('copy-studio', injectStyle ? `${restoredCss}\n${visualCss}` : '')
+  useRestoredStyle('copy-studio', injectStyle ? `${restoredCss}\n${copyCss}` : '')
 
   const products = context?.products ?? []
   const personas = context?.personas ?? []
@@ -123,6 +125,7 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
   const [runState, setRunState] = useState<CopyRunState>('idle')
   const [runMessage, setRunMessage] = useState('')
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const [targetHandoffBusy, setTargetHandoffBusy] = useState(false)
   const [composing, setComposing] = useState(false)
 
   const history = useStudioHistory<CopyDraft>(context, 'copy')
@@ -133,6 +136,20 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
   const savePendingRef = useRef(false)
   const queuedSnapshotRef = useRef<{ json: string; data: CopyDraft; source?: StudioHistoryEntry<CopyDraft>['source'] } | null>(null)
   historyRef.current = history
+  /** One native-draft handoff at a time, shared by whole-draft and located paths. */
+  const handoffBusyRef = useRef(false)
+  const outputRef = useRef(output)
+  outputRef.current = output
+  const runStateRef = useRef(runState)
+  runStateRef.current = runState
+  const mountedRef = useRef(true)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   const adapterStatus = context?.execution?.status() ?? null
   const connected = adapterStatus?.state === 'ready'
@@ -407,24 +424,67 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
   }
 
   const handleHandoff = async (): Promise<void> => {
-    if (!actions?.bringToConversation) return
+    if (
+      !actions?.bringToConversation
+      || handoffBusyRef.current
+      || handoffState === 'sending'
+      || runStateRef.current === 'running'
+    ) return
+    handoffBusyRef.current = true
     setHandoffState('sending')
-    const ok = await handoffDraft(actions, {
-      pageId: 'copy',
-      methodId: 'copy',
-      title: `爆款文案 · ${topic.trim() || platformLabel}`,
-      draftText: promptPreview,
-      context,
-      mode: 'generate',
-    })
-    setHandoffState(ok ? 'done' : 'error')
-    notify(
-      actions,
-      ok
-        ? '已将草稿带到官方 AI 对话，请在官方输入框中确认发送。'
-        : '带入 AI 对话失败，本地草稿已保留，可稍后重试。',
-      ok ? 'ok' : 'error',
-    )
+    try {
+      const ok = await handoffDraft(actions, {
+        pageId: 'copy',
+        methodId: 'copy',
+        title: `爆款文案 · ${topic.trim() || platformLabel}`,
+        draftText: promptPreview,
+        context,
+        mode: 'generate',
+      })
+      if (!mountedRef.current) return
+      setHandoffState(ok ? 'done' : 'error')
+      notify(
+        actions,
+        ok
+          ? '已将草稿带到官方 AI 对话，请在官方输入框中确认发送。'
+          : '带入 AI 对话失败，本地草稿已保留，可稍后重试。',
+        ok ? 'ok' : 'error',
+      )
+    } finally {
+      handoffBusyRef.current = false
+    }
+  }
+
+  const handleCopyTarget = async (
+    excerpt: string,
+    mode: 'selection' | 'whole',
+  ): Promise<{ readonly ok: boolean; readonly message: string }> => {
+    const runningNow = runStateRef.current === 'running'
+    if (handoffBusyRef.current || runningNow || handoffState === 'sending') {
+      return { ok: false, message: '已有一份文案草稿或修改说明正在带入，请稍候再试；当前文案保持不变。' }
+    }
+    handoffBusyRef.current = true
+    setTargetHandoffBusy(true)
+    try {
+      return await handoffCopyTarget(
+        {
+          actions,
+          context,
+          title: `爆款文案 · ${topic.trim() || platformLabel}`,
+          running: runningNow,
+          getOutput: () => outputRef.current,
+        },
+        platformLabel,
+        styleLabel,
+        excerpt,
+        mode,
+      )
+    } catch {
+      return { ok: false, message: '未能把文案修改说明带到原生对话；当前文案和历史保持不变。' }
+    } finally {
+      handoffBusyRef.current = false
+      if (mountedRef.current) setTargetHandoffBusy(false)
+    }
   }
 
   const handleGenerate = async (): Promise<void> => {
@@ -586,14 +646,25 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
   }
 
   const running = runState === 'running'
-  const runTone =
-    runState === 'error'
-      ? { color: '#b42318' }
-      : runState === 'done'
-        ? { color: '#176b45' }
+  const trimmedOutput = output.trim()
+  const heroState = running
+    ? { key: 'running', label: '正在生成' }
+    : runState === 'pending'
+      ? { key: 'pending', label: '等待会话回填' }
+      : runState === 'error'
+        ? { key: 'error', label: '上次执行未完成' }
         : runState === 'cancelled'
-          ? { color: '#92400e' }
-          : { color: 'var(--dsw-alias-label-secondary, #52525b)' }
+          ? { key: 'cancelled', label: '本次已取消 · 草稿保留' }
+          : runState === 'done'
+            ? { key: 'done', label: trimmedOutput ? '已成稿 · 待校对' : '执行完成' }
+            : trimmedOutput
+              ? { key: 'draft', label: connected ? '草稿已就位 · AI 就绪' : '草稿已就位 · AI 未连接' }
+              : { key: connected ? 'ready' : 'offline', label: connected ? 'AI 就绪 · 等待落笔' : '未连接 AI · 可先写简报' }
+  const versionSummary = history.status === 'loading'
+    ? '正在读取版本'
+    : history.entries.length > 0
+      ? `${history.entries.length} 个历史版本`
+      : '尚无历史版本'
 
   return (
     <RestoredRoot pageId="copy" labelledBy={titleId}>
@@ -603,11 +674,7 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
         aiStatus={connected ? 'ready' : 'unavailable'}
         aiStatusTitle={connected ? '已连接 AI 执行' : (adapterReason || '未连接 AI 执行')}
         leading={
-          <>
-            <StudioViewSwitch view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="爆款文案视图" />
-            <Select variant="toolbar" value={platform} options={[...PLATFORM_OPTIONS]} onChange={setPlatform} ariaLabel="平台" />
-            <Select variant="toolbar" value={style} options={[...STYLE_OPTIONS]} onChange={setStyle} ariaLabel="风格" />
-          </>
+          <StudioViewSwitch view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="爆款文案视图" />
         }
         compact={<StudioViewCompactSelect view={view} onChange={setView} historyCount={history.entries.length} ariaLabel="爆款文案视图" />}
         actions={
@@ -617,8 +684,8 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
         }
         onBack={actions?.onBack}
       />
-      <RestoredBody>
-        <div className="rv-wrap">
+      <RestoredBody defaultWidth={1320}>
+        <div className={`cp-workspace${view === 'history' ? ' is-history' : ''}`} data-copy-workspace="">
           {view === 'history' ? (
             <StudioHistoryView
               pageLabel="爆款文案"
@@ -637,225 +704,278 @@ function CopySession({ context, actions, injectStyle = true }: StudioPageProps) 
               onClear={() => void handleClearHistory()}
             />
           ) : (
-            <div className="rv-split">
-              <div className="rv-pane rv-pane--left">
-                <div
-                  className="rv-card"
+            <>
+              <header className="cp-hero" data-copy-hero="">
+                <div className="cp-heroCopy">
+                  <p className="cp-kicker">
+                    <span className="cp-kickerBar" aria-hidden="true" />
+                    <span>COPY DESK · 爆款文案工作台</span>
+                  </p>
+                  <h2 className="cp-heroTitle">
+                    把卖点，写成让人<span className="cp-heroAccent">读完</span>的那一段。
+                  </h2>
+                  <p className="cp-heroLead">
+                    左边把平台、受众与卖点讲清楚，右边就是你的成稿桌面。AI 生成的文案回到稿纸上，可以直接校对、复制；选中一句再点「指哪改」，只改那一处。
+                  </p>
+                </div>
+                <dl className="cp-heroMeta" aria-label="当前创作概览">
+                  <div className="cp-heroMetaItem">
+                    <dt>当前状态</dt>
+                    <dd>
+                      <span className={`cp-heroStatus is-${heroState.key}`} data-copy-hero-state={heroState.key}>
+                        <span className="cp-heroStatusDot" aria-hidden="true" />
+                        {heroState.label}
+                      </span>
+                    </dd>
+                  </div>
+                  <div className="cp-heroMetaItem">
+                    <dt>写作目标</dt>
+                    <dd>{goalLabel}</dd>
+                  </div>
+                  <div className="cp-heroMetaItem">
+                    <dt>历史版本</dt>
+                    <dd>{versionSummary}</dd>
+                  </div>
+                  <div className="cp-heroMetaItem">
+                    <dt>当前稿</dt>
+                    <dd>{trimmedOutput ? `${trimmedOutput.length} 字` : '尚未成稿'}</dd>
+                  </div>
+                </dl>
+              </header>
+
+              <div className="cp-desk" data-copy-desk="">
+                <aside
+                  className="cp-brief"
+                  aria-label="简报与需求"
                   onCompositionStart={() => setComposing(true)}
                   onCompositionEnd={() => setComposing(false)}
                 >
-                  {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
-                    <p className="rv-notice" role="alert">
-                      草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
-                    </p>
-                  ) : null}
-                  <div className="rv-field">
-                    <label className="rv-label" htmlFor={`${titleId}-topic`}><span>主题 / 产品名称<span className="rv-labelReq">*</span></span></label>
-                    <Input
-                      id={`${titleId}-topic`}
-                      type="text"
-                      value={topic}
-                      onChange={(e) => {
-                        setTopic(e.currentTarget.value)
-                        setHandoffState('idle')
-                      }}
-                      placeholder="例如：秋冬哑光陶瓷保温杯，主打早八通勤"
-                    />
-                  </div>
-                  <div className="rv-field">
-                    <label className="rv-label" htmlFor={`${titleId}-selling`}><span>核心卖点</span></label>
-                    <TextArea
-                      id={`${titleId}-selling`}
-                      value={sellingPoints}
-                      onChange={(e) => {
-                        setSellingPoints(e.currentTarget.value)
-                        setHandoffState('idle')
-                      }}
-                      placeholder="列出 2-4 个客观卖点，例如：陶瓷内胆不串味、12小时保温、仅重 230g"
-                    />
-                  </div>
-                  <div className="rv-fieldRow">
-                    <div className="rv-field">
-                      <label className="rv-label" htmlFor={`${titleId}-audience`}><span>目标人群</span></label>
-                      <Input
-                        id={`${titleId}-audience`}
-                        type="text"
-                        value={audience}
-                        onChange={(e) => {
-                          setAudience(e.currentTarget.value)
-                          setHandoffState('idle')
-                        }}
-                        placeholder="例如：上班族 / 咖啡爱好者"
-                      />
-                    </div>
-                    <div className="rv-field">
-                      <label className="rv-label" htmlFor={`${titleId}-extra`}><span>补充要求</span></label>
-                      <Input
-                        id={`${titleId}-extra`}
-                        type="text"
-                        value={extra}
-                        onChange={(e) => {
-                          setExtra(e.currentTarget.value)
-                          setHandoffState('idle')
-                        }}
-                        placeholder="例如：300字内，带互动结尾"
-                      />
+                  <div className="cp-briefHead">
+                    <span className="cp-sectionNo" aria-hidden="true">01</span>
+                    <div className="cp-sectionBody">
+                      <p className="cp-eyebrow">THE BRIEF</p>
+                      <h2 className="cp-sectionTitle">简报与需求</h2>
+                      <p className="cp-sectionLead">
+                        先选平台与调性，再交代给谁看、要让他做什么。卖点越具体，成稿越准。
+                      </p>
                     </div>
                   </div>
-                  <div className="rv-fieldRow">
-                    <div className="rv-field">
-                      <label className="rv-label" htmlFor={`${titleId}-product`}><span>关联产品</span></label>
-                      <Select
-                        id={`${titleId}-product`}
-                        variant="field"
-                        ariaLabel="关联产品"
-                        value={productRefId}
-                        options={productOptions}
-                        onChange={(value) => {
-                          setProductRefId(value)
-                          setHandoffState('idle')
-                        }}
-                      />
+                  <div className="cp-briefBody">
+                    <div className="cp-fields">
+                      <div className="cp-fieldRow">
+                        <div className="cp-field">
+                          <label className="cp-label" htmlFor={`${titleId}-platform`}><span>发布平台</span></label>
+                          <Select
+                            id={`${titleId}-platform`}
+                            variant="field"
+                            ariaLabel="平台"
+                            value={platform}
+                            options={[...PLATFORM_OPTIONS]}
+                            onChange={setPlatform}
+                          />
+                        </div>
+                        <div className="cp-field">
+                          <label className="cp-label" htmlFor={`${titleId}-style`}><span>表达风格</span></label>
+                          <Select
+                            id={`${titleId}-style`}
+                            variant="field"
+                            ariaLabel="风格"
+                            value={style}
+                            options={[...STYLE_OPTIONS]}
+                            onChange={setStyle}
+                          />
+                        </div>
+                      </div>
+                      <div className="cp-field">
+                        <label className="cp-label" htmlFor={`${titleId}-topic`}>
+                          <span>主题 / 产品名称<span className="cp-labelReq">*</span></span>
+                          <span className="cp-labelHint">必填</span>
+                        </label>
+                        <Input
+                          id={`${titleId}-topic`}
+                          type="text"
+                          value={topic}
+                          onChange={(e) => {
+                            setTopic(e.currentTarget.value)
+                            setHandoffState('idle')
+                          }}
+                          placeholder="例如：秋冬哑光陶瓷保温杯，主打早八通勤"
+                        />
+                      </div>
+                      <div className="cp-field">
+                        <label className="cp-label" htmlFor={`${titleId}-selling`}>
+                          <span>核心卖点</span>
+                          <span className="cp-labelHint">2–4 个客观卖点</span>
+                        </label>
+                        <TextArea
+                          id={`${titleId}-selling`}
+                          value={sellingPoints}
+                          onChange={(e) => {
+                            setSellingPoints(e.currentTarget.value)
+                            setHandoffState('idle')
+                          }}
+                          placeholder="列出 2-4 个客观卖点，例如：陶瓷内胆不串味、12小时保温、仅重 230g"
+                        />
+                      </div>
+                      <div className="cp-fieldRow">
+                        <div className="cp-field">
+                          <label className="cp-label" htmlFor={`${titleId}-audience`}><span>目标人群</span></label>
+                          <Input
+                            id={`${titleId}-audience`}
+                            type="text"
+                            value={audience}
+                            onChange={(e) => {
+                              setAudience(e.currentTarget.value)
+                              setHandoffState('idle')
+                            }}
+                            placeholder="例如：上班族 / 咖啡爱好者"
+                          />
+                        </div>
+                        <div className="cp-field">
+                          <label className="cp-label" htmlFor={`${titleId}-extra`}><span>补充要求</span></label>
+                          <Input
+                            id={`${titleId}-extra`}
+                            type="text"
+                            value={extra}
+                            onChange={(e) => {
+                              setExtra(e.currentTarget.value)
+                              setHandoffState('idle')
+                            }}
+                            placeholder="例如：300字内，带互动结尾"
+                          />
+                        </div>
+                      </div>
+                      <div className="cp-fieldRow">
+                        <div className="cp-field">
+                          <label className="cp-label" htmlFor={`${titleId}-product`}><span>关联产品</span></label>
+                          <Select
+                            id={`${titleId}-product`}
+                            variant="field"
+                            ariaLabel="关联产品"
+                            value={productRefId}
+                            options={productOptions}
+                            onChange={(value) => {
+                              setProductRefId(value)
+                              setHandoffState('idle')
+                            }}
+                          />
+                        </div>
+                        <div className="cp-field">
+                          <label className="cp-label" htmlFor={`${titleId}-persona`}><span>关联人设</span></label>
+                          <Select
+                            id={`${titleId}-persona`}
+                            variant="field"
+                            ariaLabel="关联人设"
+                            value={personaRefId}
+                            options={personaOptions}
+                            onChange={(value) => {
+                              setPersonaRefId(value)
+                              setHandoffState('idle')
+                            }}
+                          />
+                        </div>
+                      </div>
+                      <div className="cp-field">
+                        <label className="cp-label" htmlFor={`${titleId}-goal`}><span>写作目标</span></label>
+                        <Select
+                          id={`${titleId}-goal`}
+                          variant="field"
+                          ariaLabel="写作目标"
+                          value={goal}
+                          options={[...GOAL_OPTIONS]}
+                          onChange={(value) => {
+                            setGoal(value)
+                            setHandoffState('idle')
+                          }}
+                        />
+                      </div>
                     </div>
-                    <div className="rv-field">
-                      <label className="rv-label" htmlFor={`${titleId}-persona`}><span>关联人设</span></label>
-                      <Select
-                        id={`${titleId}-persona`}
-                        variant="field"
-                        ariaLabel="关联人设"
-                        value={personaRefId}
-                        options={personaOptions}
-                        onChange={(value) => {
-                          setPersonaRefId(value)
-                          setHandoffState('idle')
-                        }}
-                      />
-                    </div>
-                  </div>
-                  <div className="rv-field">
-                    <label className="rv-label" htmlFor={`${titleId}-goal`}><span>写作目标</span></label>
-                    <Select
-                      id={`${titleId}-goal`}
-                      variant="field"
-                      ariaLabel="写作目标"
-                      value={goal}
-                      options={[...GOAL_OPTIONS]}
-                      onChange={(value) => {
-                        setGoal(value)
-                        setHandoffState('idle')
-                      }}
-                    />
-                  </div>
-                  {!connected ? (
-                    <p className="rv-notice" role="note" data-copy-adapter-reason="">
-                      {adapterReason}
-                    </p>
-                  ) : null}
-                  {notice ? <p className="rv-notice" role="status" aria-live="polite">{notice}</p> : null}
-                  {runState !== 'idle' && runMessage ? (
-                    <p
-                      className="rv-notice"
-                      role={runState === 'error' ? 'alert' : 'status'}
-                      aria-live="polite"
-                      data-copy-run-state={runState}
-                      style={runTone}
-                    >
-                      {runMessage}
-                    </p>
-                  ) : null}
-                  {handoffState !== 'idle' ? (
-                    <p className="rv-notice" role="status" aria-live="polite">
-                      {handoffState === 'sending'
-                        ? '正在打开官方 AI 对话并带入草稿…'
-                        : handoffState === 'done'
-                          ? '已把草稿带到官方 AI 对话；是否发送由你在官方输入框中确认。'
-                          : '未能带入 AI 对话，本地草稿已保留，可稍后重试。'}
-                    </p>
-                  ) : null}
-                  <div className="rv-actions">
-                    <Button
-                      variant="primary"
-                      disabled={!connected || running}
-                      aria-busy={running || undefined}
-                      title={connected ? '通过当前空间的官方 AI 会话生成文案' : adapterReason}
-                      onClick={() => void handleGenerate()}
-                    >
-                      <Sparkles size={14} aria-hidden="true" />
-                      <span>{running ? '生成中…' : '立即生成'}</span>
-                    </Button>
-                    {running ? (
-                      <Button type="button" variant="secondary" onClick={() => abortRef.current?.abort()}>
-                        取消执行
-                      </Button>
+                    {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
+                      <div className="cp-notices">
+                        <p className="cp-note cp-note--alert" role="alert">
+                          草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
+                        </p>
+                      </div>
                     ) : null}
-                    {actions?.bringToConversation ? (
-                      <Button
-                        variant="secondary"
-                        disabled={!promptPreview.trim() || handoffState === 'sending' || running}
-                        title="仅把当前草稿带入官方 AI 对话，不会自动发送"
-                        onClick={() => void handleHandoff()}
-                      >
-                        {handoffState === 'sending' ? '正在带入…' : '仅带到 AI 对话'}
-                      </Button>
+                    {!connected || notice || handoffState !== 'idle' ? (
+                      <div className="cp-notices">
+                        {!connected ? (
+                          <p className="cp-note" role="note" data-copy-adapter-reason="">
+                            {adapterReason}
+                          </p>
+                        ) : null}
+                        {notice ? <p className="cp-note" role="status" aria-live="polite">{notice}</p> : null}
+                        {handoffState !== 'idle' ? (
+                          <p className="cp-note" role="status" aria-live="polite">
+                            {handoffState === 'sending'
+                              ? '正在打开官方 AI 对话并带入草稿…'
+                              : handoffState === 'done'
+                                ? '已把草稿带到官方 AI 对话；是否发送由你在官方输入框中确认。'
+                                : '未能带入 AI 对话，本地草稿已保留，可稍后重试。'}
+                          </p>
+                        ) : null}
+                      </div>
                     ) : null}
-                  </div>
-                </div>
-              </div>
-              <RestoredColumnDivider
-                label="拖动调整左右面板比例"
-                previewSelector=".rv-pane--left"
-                widthVariable="--rv-left-width"
-                defaultRatio={0.5}
-                minWidth={300}
-                minMainWidth={280}
-              />
-              <div className="rv-pane rv-pane--right">
-                <div className="rv-cardHead">
-                  <h2 className="rv-cardTitle">
-                    <Sparkles size={14} aria-hidden="true" />
-                    <span>{output ? 'AI 生成文案' : '产出预览'}</span>
-                  </h2>
-                  {output ? (
-                    <Button size="sm"
-                      variant="secondary"
-                      onClick={() => {
-                        if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-                          void navigator.clipboard.writeText(output).then(() => setNotice('已复制'))
-                        }
-                      }}
-                    >
-                      <Copy size={12} aria-hidden="true" />
-                      <span>复制</span>
-                    </Button>
-                  ) : null}
-                </div>
-                {running ? (
-                  <div className="rv-idleCanvas">
-                    <span className="rv-idleIcon" aria-hidden="true"><Sparkles size={20} /></span>
-                    <p className="rv-idleTitle">正在生成文案…</p>
-                    <p className="rv-idleDesc">正在通过当前空间官方会话处理中，请稍候。</p>
-                  </div>
-                ) : output ? (
-                  <pre className="rv-outputPre">{output}</pre>
-                ) : runState === 'pending' ? (
-                  <div className="rv-idleCanvas">
-                    <span className="rv-idleIcon" aria-hidden="true"><Sparkles size={20} /></span>
-                    <p className="rv-idleTitle">等待官方会话处理</p>
-                    <p className="rv-idleDesc">{runMessage || '当前尚未回填结果，可在右侧官方会话查看进度。'}</p>
-                  </div>
-                ) : (
-                  <div className="rv-idleCanvas">
-                    <span className="rv-idleIcon" aria-hidden="true"><Sparkles size={20} /></span>
-                    <p className="rv-idleTitle">准备就绪</p>
-                    <p className="rv-idleDesc">填写左侧主题与卖点后，点击「立即生成」产出文案。</p>
-                    <div className="rv-idlePills">
-                      <span className="rv-idlePill">{platformLabel}</span>
-                      <span className="rv-idlePill">{styleLabel}</span>
+                    <div className="cp-actions">
+                      <div className="cp-primarySlot">
+                        <Button
+                          variant="primary"
+                          disabled={!connected || running}
+                          aria-busy={running || undefined}
+                          title={connected ? '通过当前空间的官方 AI 会话生成文案' : adapterReason}
+                          onClick={() => void handleGenerate()}
+                        >
+                          <Sparkles size={14} aria-hidden="true" />
+                          <span>{running ? '生成中…' : '立即生成'}</span>
+                        </Button>
+                      </div>
+                      {running || actions?.bringToConversation ? (
+                        <div className="cp-secondaryActions">
+                          {running ? (
+                            <Button type="button" variant="secondary" onClick={() => abortRef.current?.abort()}>
+                              取消执行
+                            </Button>
+                          ) : null}
+                          {actions?.bringToConversation ? (
+                            <Button
+                              variant="secondary"
+                              disabled={!promptPreview.trim() || handoffState === 'sending' || running || targetHandoffBusy}
+                              title="仅把当前草稿带入官方 AI 对话，不会自动发送"
+                              onClick={() => void handleHandoff()}
+                            >
+                              {handoffState === 'sending' || targetHandoffBusy ? '正在带入…' : '仅带到 AI 对话'}
+                            </Button>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      <p className="cp-actionNote">
+                        只有官方会话核验完成后，结果才会回填稿纸；取消或失败时，输入与现有稿件保持原样。也可以只把简报带到对话中，由你确认是否发送。
+                      </p>
                     </div>
                   </div>
-                )}
+                </aside>
+                <RestoredColumnDivider
+                  label="拖动调整简报与稿纸的比例"
+                  previewSelector=".cp-brief"
+                  widthVariable="--cp-brief-width"
+                  defaultRatio={0.35}
+                  minWidth={300}
+                  maxWidth={520}
+                  minMainWidth={440}
+                />
+                <CopyTargetOutputPane
+                  output={output}
+                  running={running}
+                  runState={runState}
+                  runMessage={runMessage}
+                  platformLabel={platformLabel}
+                  styleLabel={styleLabel}
+                  targetDisabled={targetHandoffBusy || handoffState === 'sending'}
+                  onCopyNotice={setNotice}
+                  onTarget={typeof actions?.bringToConversation === 'function' ? handleCopyTarget : undefined}
+                />
               </div>
-            </div>
+            </>
           )}
         </div>
       </RestoredBody>

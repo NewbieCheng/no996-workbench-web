@@ -4,7 +4,7 @@
  * 四个入口只在各自文件里声明业务字段与校验规则；请求构建、竞态保护、
  * 回执保存和提示语义统一收口在这里。视图仍通过 props 接收数据与回调。
  */
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { StudioActions, StudioContext } from '../../../types.ts'
 import { notify } from '../../shared/restored.tsx'
 import { useStudioDeliveryHistoryFocus, type StudioViewMode } from '../../shared/history.tsx'
@@ -14,6 +14,12 @@ import type {
   VisualCandidateField,
   VisualPageMeta,
 } from '../config.ts'
+import { handoffVisualOutputTarget } from '../output-target-handoff.ts'
+import type {
+  VisualOutputTarget,
+  VisualOutputTargetHandler,
+  VisualOutputTargetOutcome,
+} from '../output-target.ts'
 import {
   buildVisualExecutionInput,
   buildVisualRewriteInput,
@@ -50,6 +56,7 @@ export function useVisualWorkbench<T extends object>(args: VisualWorkbenchArgs<T
   useStudioDeliveryHistoryFocus(pageId, () => setView('history'))
   const [notice, setNotice] = useState('')
   const [handoffState, setHandoffState] = useState<VisualHandoffState>('idle')
+  const [targetHandoffBusy, setTargetHandoffBusy] = useState(false)
   const draft = useVisualDraftState<T>(pageId, context, createDefault, normalize, describe)
   const { data: state, history } = draft
   const formFingerprint = JSON.stringify(state)
@@ -67,6 +74,18 @@ export function useVisualWorkbench<T extends object>(args: VisualWorkbenchArgs<T
     && (history.conflict || (history.error && history.status !== 'unavailable'))
     ? `草稿保存状态：${history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；可在历史页保存为版本或重试读取。' : history.error}`
     : ''
+  /** One native-draft handoff at a time, shared by whole-draft and targeted paths. */
+  const handoffBusyRef = useRef(false)
+  const mountedRef = useRef(true)
+  const latestRef = useRef({ exec, stale })
+  latestRef.current = { exec, stale }
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   const handleSave = () => saveVisualVersion(draft, context, actions, setNotice)
 
@@ -119,7 +138,16 @@ export function useVisualWorkbench<T extends object>(args: VisualWorkbenchArgs<T
   }
 
   const handleHandoff = async (): Promise<void> => {
-    if (!actions?.bringToConversation || handoffState === 'sending') return
+    if (!actions?.bringToConversation
+      || handoffBusyRef.current
+      || handoffState === 'sending'
+      || targetHandoffBusy) return
+    const latest = latestRef.current
+    if (latest.exec.busy || latest.exec.rewrite.phase === 'pending') {
+      notify(actions, '当前有视觉执行或局部改写尚未完成，请稍候再带入；已填写的需求与草稿仍保留。', 'warning')
+      return
+    }
+    handoffBusyRef.current = true
     setHandoffState('sending')
     try {
       const meta = describe(state, context)
@@ -127,24 +155,72 @@ export function useVisualWorkbench<T extends object>(args: VisualWorkbenchArgs<T
       const handoff = buildVisualStudioHandoff(pageId, meta, context, scopeKey, history.revision || 1)
       const result = await actions.bringToConversation(handoff)
       if (result === false) {
-        setHandoffState('error')
+        if (mountedRef.current) setHandoffState('error')
         notify(actions, '未能带入 AI 对话，请稍后重试；已填写的需求与草稿仍保留。', 'error')
         return
       }
-      setHandoffState('done')
+      if (mountedRef.current) setHandoffState('done')
       notify(actions, '已将需求草稿带到官方 AI 对话，请在官方对话中确认发送。', 'success')
     } catch {
-      setHandoffState('error')
+      if (mountedRef.current) setHandoffState('error')
       notify(actions, '未能带入 AI 对话，请稍后重试；已填写的需求与草稿仍保留。', 'error')
+    } finally {
+      handoffBusyRef.current = false
     }
   }
+
+  const handleOutputTarget = async (target: VisualOutputTarget): Promise<VisualOutputTargetOutcome> => {
+    if (handoffBusyRef.current) {
+      return { ok: false, message: '已有一份视觉草稿或文字修改说明正在带入，请稍候再试；文字方案与草稿保持不变。' }
+    }
+    const latest = latestRef.current
+    const rewritePending = latest.exec.rewrite.phase === 'pending'
+    if (latest.exec.busy) {
+      return { ok: false, message: '当前有视觉执行进行中，请稍候再带入修改说明；文字方案与草稿保持不变。' }
+    }
+    if (rewritePending) {
+      return { ok: false, message: '局部改写尚未完成回填，请稍候再带入修改说明；文字方案与草稿保持不变。' }
+    }
+    if (latest.stale) {
+      return { ok: false, message: '左侧表单已变更，旧文字候选仅供复制；未带入修改说明，请重新生成后再试。' }
+    }
+    handoffBusyRef.current = true
+    setTargetHandoffBusy(true)
+    try {
+      return await handoffVisualOutputTarget(
+        {
+          actions,
+          context,
+          pageId,
+          running: latest.exec.busy,
+          stale: latest.stale,
+          rewritePending,
+          getField: (fieldKey) => {
+            const result = latestRef.current.exec.result
+            if (result.phase !== 'done') return null
+            return result.candidates.find((field) => field.key === fieldKey) ?? null
+          },
+        },
+        target,
+      )
+    } catch {
+      return { ok: false, message: '未能把这项文字的修改位置带到原生对话；文字方案与草稿保持不变。' }
+    } finally {
+      handoffBusyRef.current = false
+      if (mountedRef.current) setTargetHandoffBusy(false)
+    }
+  }
+
+  const targetHandler: VisualOutputTargetHandler | undefined =
+    typeof actions?.bringToConversation === 'function' ? handleOutputTarget : undefined
 
   const handleCopy = (text: string): void => {
     void copyTextToClipboard(text).then((result) => setNotice(result.ok ? '已复制到剪贴板' : '复制失败'))
   }
 
   return {
-    view, setView, notice, handoffState, draft, exec, history, historyActions, errors,
+    view, setView, notice, handoffState, targetHandoffBusy, targetHandler,
+    draft, exec, history, historyActions, errors,
     formFingerprint, studioReady, running, stale, persistError,
     handleSave, handleGenerate, handleAdopt, handleRewrite, handleHandoff, handleCopy,
   }

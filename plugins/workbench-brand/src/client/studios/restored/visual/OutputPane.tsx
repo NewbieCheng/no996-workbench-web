@@ -6,8 +6,10 @@
 import { useId } from 'react'
 import { Copy, Sparkles } from 'lucide-react'
 import type { VisualPageId } from '../../pages/visual-model.ts'
-import { Button, Input, TextArea } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { Button } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { candidateDisplayLabel } from './model.ts'
+import { TargetedCandidateField } from './TargetedCandidateField.tsx'
+import type { VisualOutputTargetHandler } from './output-target.ts'
 import type { ExecResultState, RewriteRunState, VisualCandidateField } from './config.ts'
 export function OutputPane({
   pageId,
@@ -22,6 +24,8 @@ export function OutputPane({
   onRewrite,
   onCancel,
   saving = false,
+  onTarget,
+  targetBusy = false,
 }: {
   pageId: VisualPageId
   result: ExecResultState
@@ -35,6 +39,10 @@ export function OutputPane({
   onRewrite: (field: VisualCandidateField) => void
   onCancel: () => void
   saving?: boolean
+  /** Optional: carry a selected phrase (or the whole field) to the native chat. */
+  onTarget?: VisualOutputTargetHandler
+  /** True while another native-draft handoff is in flight. */
+  targetBusy?: boolean
 }) {
   const uid = useId()
   const rewriteRunning = rewrite.phase === 'running'
@@ -158,50 +166,19 @@ export function OutputPane({
             {result.candidates.map((field) => {
               const inputId = `${uid}-candidate-${field.key.replace(/[^A-Za-z0-9_-]/g, '-')}`
               return (
-                <div key={field.key} className="rv-field" data-visual-candidate={field.key}>
-                  <label className="rv-label" htmlFor={inputId}>
-                    <span>{field.label}</span>
-                    <span className="rv-count">{field.value.length}/{field.maxLength}</span>
-                  </label>
-                  {field.multiline ? (
-                    <TextArea
-                      id={inputId}
-                      rows={field.key === 'aiPlan' || field.key.endsWith(':copy') ? 3 : 2}
-                      value={field.value}
-                      maxLength={field.maxLength}
-                      disabled={rewriteRunning}
-                      data-visual-candidate-input={field.key}
-                      onChange={(event) => onCandidateChange(field.key, event.currentTarget.value)}
-                    />
-                  ) : (
-                    <Input
-                      id={inputId}
-                      type="text"
-                      value={field.value}
-                      maxLength={field.maxLength}
-                      disabled={rewriteRunning}
-                      data-visual-candidate-input={field.key}
-                      onChange={(event) => onCandidateChange(field.key, event.currentTarget.value)}
-                    />
-                  )}
-                  <div className="rv-actions" style={{ justifyContent: 'space-between' }}>
-                    {field.hint ? (
-                      <span className="rv-count" style={{ textAlign: 'left' }}>{field.hint}</span>
-                    ) : <span />}
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      data-visual-rewrite-target={field.key}
-                      disabled={stale || rewriteRunning || !field.value.trim()}
-                      aria-label={`改写此项：${candidateDisplayLabel(field.label)}`}
-                      title="只局部改写这一项候选，不改动其他字段与左侧草稿"
-                      onClick={() => onRewrite(field)}
-                    >
-                      {rewriteRunning && rewrite.targetKey === field.key ? '正在改写…' : '改写此项'}
-                    </Button>
-                  </div>
-                </div>
+                <TargetedCandidateField
+                  key={field.key}
+                  field={field}
+                  inputId={inputId}
+                  rewriteRunning={rewriteRunning}
+                  rewriteTargetKey={rewrite.targetKey}
+                  stale={stale}
+                  targetDisabled={stale || rewriteRunning || rewrite.phase === 'pending'}
+                  targetBusy={targetBusy}
+                  onCandidateChange={onCandidateChange}
+                  onRewrite={onRewrite}
+                  onTarget={onTarget}
+                />
               )
             })}
           </div>

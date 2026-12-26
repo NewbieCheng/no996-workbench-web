@@ -22,6 +22,8 @@ import {
   type XhsRunTask,
 } from '../options.ts'
 import type { XhsExtendedState, XhsRefItem } from '../pages.ts'
+import type { XhsTextTargetHandler } from '../text-target-draft.ts'
+import { XhsSuggestions } from './XhsSuggestions.tsx'
 
 export interface XhsFormPaneProps {
   readonly uid: string
@@ -63,6 +65,8 @@ export interface XhsFormPaneProps {
   readonly onHandoff: () => void
   readonly onResetDraft: () => void
   readonly onCancelRun: () => void
+  /** Optional: carry an AI input-suggestion excerpt (or whole suggestion) to native chat. */
+  readonly onTargetText?: XhsTextTargetHandler
 }
 
 /** 小红书左侧创作输入栏（受控）：模式、参考、素材、结构与动作条。 */
@@ -76,11 +80,14 @@ export function XhsFormPane(props: XhsFormPaneProps) {
   return (
     <aside className="xhs-pane xhs-pane--form" aria-label="创作输入">
       <div className="xhs-pane__head">
-        <span className="xhs-pane__title">这篇笔记想分享什么？</span>
+        <div className="xhs-pane__headCopy">
+          <span className="xhs-pane__kicker">BRIEF · 图文简报</span>
+          <span className="xhs-pane__title">这篇笔记想分享什么？</span>
+        </div>
         <span className="xhs-badge">{persistNote}</span>
       </div>
       <div className="xhs-pane__body">
-        <div className="no996-workmode-switch no996-topbarSeg" role="group" aria-label="创作模式">
+        <div className="xhs-modeSwitch no996-workmode-switch no996-topbarSeg" role="group" aria-label="创作模式">
           <Pressable
             className={!isReferenceMode ? 'is-active' : ''}
             aria-pressed={!isReferenceMode}
@@ -98,9 +105,14 @@ export function XhsFormPane(props: XhsFormPaneProps) {
             <span>参考复刻</span>
           </Pressable>
         </div>
+        <p className="xhs-modeHint">
+          {isReferenceMode
+            ? '先拆参考笔记的结构，再换进你自己的想法、素材与真实经历。'
+            : '直接写原创：把想法记成简报，再生成标题正文与逐页配图。'}
+        </p>
 
         {isReferenceMode ? (
-          <StudioSection title="参考笔记" badge="只借鉴结构">
+          <StudioSection title="参考笔记" badge="只借鉴结构" className="xhs-refCompose">
             <TextArea
               id={`${uid}-reference`}
               label="参考笔记"
@@ -186,7 +198,7 @@ export function XhsFormPane(props: XhsFormPaneProps) {
           </StudioSection>
         ) : null}
 
-        <StudioSection title="想法与素材">
+        <StudioSection title="灵感简报" badge="先写想法">
           <>
             <div className="xhs-field-meta">
               <span className="xhs-counter">{state.topic.length}/1000</span>
@@ -210,6 +222,35 @@ export function XhsFormPane(props: XhsFormPaneProps) {
             />
           </>
 
+          <div className="xhs-field-block xhs-suggestBlock">
+            <span className="xhs-label">输入建议</span>
+            <div className="xhs-formRow">
+              {SUGGESTION_STARTERS.slice(0, 1).map((starter) => (
+                <Pressable key={starter} className="xhs-chip-btn" onClick={() => props.onAppendTopic(starter)}>
+                  {starter}
+                </Pressable>
+              ))}
+              <Button size="sm"
+                data-studio-action="angles"
+                disabled={anglesDisabled}
+                title={!executionReady ? (executionReason || '当前 AI 执行未就绪') : !state.topic.trim() ? '请先写下想法' : '根据当前想法生成 3 条输入建议'}
+                onClick={props.onAngles}
+              >
+                {activeTask === 'angles' && runningText ? '正在生成建议…' : 'AI 生成建议'}
+              </Button>
+            </div>
+            {state.suggestions.length > 0 ? (
+              <XhsSuggestions
+                suggestions={state.suggestions}
+                disabled={runState === 'running'}
+                onAppendTopic={props.onAppendTopic}
+                onTarget={props.onTargetText}
+              />
+            ) : null}
+          </div>
+        </StudioSection>
+
+        <StudioSection title="简报补充" badge="按需填写">
           <>
             <TextArea
               id={`${uid}-material`}
@@ -248,39 +289,6 @@ export function XhsFormPane(props: XhsFormPaneProps) {
               <span className="xhs-hint">文本文件（.txt/.md）会追加为素材文字。</span>
             </div>
           </>
-
-          <div className="xhs-field-block">
-            <span className="xhs-label">输入建议</span>
-            <div className="xhs-formRow">
-              {SUGGESTION_STARTERS.slice(0, 1).map((starter) => (
-                <Pressable key={starter} className="xhs-chip-btn" onClick={() => props.onAppendTopic(starter)}>
-                  {starter}
-                </Pressable>
-              ))}
-              <Button size="sm"
-                data-studio-action="angles"
-                disabled={anglesDisabled}
-                title={!executionReady ? (executionReason || '当前 AI 执行未就绪') : !state.topic.trim() ? '请先写下想法' : '根据当前想法生成 3 条输入建议'}
-                onClick={props.onAngles}
-              >
-                {activeTask === 'angles' && runningText ? '正在生成建议…' : 'AI 生成建议'}
-              </Button>
-            </div>
-            {state.suggestions.length > 0 ? (
-              <div className="xhs-suggestList" role="group" aria-label="AI 输入建议">
-                {state.suggestions.map((suggestion, index) => (
-                  <Pressable
-                    key={`${index}-${suggestion.slice(0, 12)}`}
-                    className="xhs-suggestChip"
-                    title="点选只填进上方想法框"
-                    onClick={() => props.onAppendTopic(suggestion)}
-                  >
-                    {suggestion}
-                  </Pressable>
-                ))}
-              </div>
-            ) : null}
-          </div>
 
           <div className="xhs-field-block">
             <span className="xhs-label" id={`${uid}-structure-label`}>笔记结构</span>

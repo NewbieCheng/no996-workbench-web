@@ -1,5 +1,5 @@
 /**
- * React controller for the three visual pages' real image results.
+ * React controller for the four visual pages' real image results.
  *
  * Session identity is the only browser-stored value (sessionStorage pointer
  * scoped by space/project/page); images, versions and references are always
@@ -21,8 +21,18 @@ import {
   type VisualImageIssue,
 } from './receipts.ts'
 
-export type VisualPageKind = 'product-images' | 'poster-remake' | 'detail-page'
+export type VisualPageKind = 'product-images' | 'posters' | 'poster-remake' | 'detail-page'
 export type NoticeTone = 'info' | 'success' | 'warning' | 'error'
+
+/**
+ * Only 海报复刻 requires a user-owned reference image and its rights
+ * confirmation. 模板海报 is a template/text-plan workflow, never a remake:
+ * it must not be blocked by the reference-image gate or hide verified images
+ * waiting for a reference attachment.
+ */
+export function visualPageRequiresReferenceRights(pageId: VisualPageKind): boolean {
+  return pageId === 'poster-remake'
+}
 
 export interface SessionNotice {
   readonly tone: NoticeTone
@@ -125,7 +135,7 @@ function makeObjectUrl(bytes: Uint8Array, mediaType: string): string | null {
 
 export function useOfficialImageSession(options: OfficialImageSessionOptions): OfficialImageSessionController {
   const { pageId, title, context, actions, channel: injectedChannel, pollMs = DEFAULT_POLL_MS } = options
-  const gateRequired = pageId === 'poster-remake'
+  const gateRequired = visualPageRequiresReferenceRights(pageId)
   const entryAvailable = typeof actions?.openSession === 'function'
   const storageKey = storageKeyFor(pageId, context)
   const channel = useMemo<VisualImageChannel>(

@@ -20,9 +20,9 @@
     "test:architecture": "node scripts/architecture/architecture-check.mjs"
   },
   "dependencies": {
-    "@deepseek-ai/dsh": "0.4.0-alpha.1",
-    "@deepseek-ai/dsh-web-app": "0.4.0-alpha.1",
-    "@deepseek-ai/dsh-web-frontend": "0.4.0-alpha.1",
+    "@deepseek-ai/dsh": "0.4.0-alpha.2",
+    "@deepseek-ai/dsh-web-app": "0.4.0-alpha.2",
+    "@deepseek-ai/dsh-web-frontend": "0.4.0-alpha.2",
     "@newbiecheng/dsh-no996-editor": "0.31.0",
     "@pinhai/ali-fonts": "^1.0.4",
     "dsh-codex-subscription": "3.6.3",

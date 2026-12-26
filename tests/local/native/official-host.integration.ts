@@ -1,5 +1,5 @@
 /**
- * P1.1 显式集成测试：真实启动项目内官方 @deepseek-ai/dsh 0.4.0-alpha.1 Web。
+ * P1.1 显式集成测试：真实启动项目内官方 @deepseek-ai/dsh 0.4.0-alpha.2 Web。
  * 运行：
  *   node_modules/node/bin/node.exe --experimental-strip-types --test tests/local/native/official-host.integration.ts
  * 全部临时数据只创建在 .verify/p1-native/integration-* 下，结束即删除；不调用模型、不读取真实用户 .dsh。
@@ -83,7 +83,7 @@ test('cold start on empty DSH_HOME: auto profile, overlays, auth exchange, redac
     onLog: (entry) => { callbackEntries.push(entry.line) },
   })
   try {
-    assert.equal(host.version, '0.4.0-alpha.1')
+    assert.equal(host.version, '0.4.0-alpha.2')
     assert.equal(host.host, '127.0.0.1')
     assert.match(host.origin, /^http:\/\/127\.0\.0\.1:\d+$/)
     assert.ok(host.port > 0 && host.port <= 65535)

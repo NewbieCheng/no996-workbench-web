@@ -257,6 +257,11 @@ export function RestoredExtensionStudio(props: StudioPageProps) {
                 studioReady={studioReady}
                 executionReason={context?.execution?.status().reason}
                 onOrganizedTextChange={draft.setOrganizedText}
+                onOrganizedTarget={
+                  typeof actions?.bringToConversation === 'function'
+                    ? pageActions.handleOrganizedTarget
+                    : undefined
+                }
                 onQueryChange={draft.setQuery}
                 onOnlySelectedChange={draft.setOnlySelected}
                 onViewModeChange={draft.setViewMode}

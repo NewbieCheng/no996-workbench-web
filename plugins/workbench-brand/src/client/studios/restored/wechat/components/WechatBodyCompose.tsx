@@ -1,6 +1,7 @@
 import {
   Button,
   Input,
+  Pressable,
   TextArea,
 } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
 import { Glyph } from '../glyphs.tsx'
@@ -22,43 +23,60 @@ export interface WechatBodyComposeProps {
   readonly onLayout: () => void
   readonly onRewrite: () => void
   readonly onCancelRun: () => void
+  /** Same local edit as the preview editor's「插入小标题」; appends a heading scaffold. */
+  readonly onInsertHeading?: () => void
 }
 
-/** 「已有正文」入口：纯本地编辑与排版预览，不调用 AI。 */
+/** 「已有正文」入口：编辑台版心里的标题与正文原稿，纯本地编辑，不调用 AI。 */
 export function WechatBodyCompose(props: WechatBodyComposeProps) {
   const { uid, title, content, rewriteDisabled, executionReady, executionReason, activeTask, runState, actionHint, actionIsError } = props
   const running = runState === 'running'
+  const headings = content.split('\n').filter((line) => /^#{2,4}\s+/.test(line.trim())).length
   return (
     <div className="wx-bodyCompose">
-      <Input
-        id={`${uid}-body-title`}
-        label="文章标题（可选）"
-        hint="标题与正文直接保存为本地草稿，不调用 AI，也不受主题或模型状态影响。"
-        className="ssc-inputWrap"
-        inputClassName="ssc-input"
-        data-studio-field="title"
-        aria-label="文章标题"
-        type="text"
-        maxLength={WECHAT_TITLE_MAX}
-        value={title}
-        placeholder="输入文章标题，例如：AI 时代，什么能力更值钱？"
-        onChange={(event) => props.onTitleChange(event.target.value)}
-      />
-      <label className="ssc-hint" htmlFor={`${uid}-body-live`}>已有正文 · 直接编辑并查看排版预览</label>
-      <TextArea
-        id={`${uid}-body-live`}
-        className="ssc-textareaWrap"
-        textareaClassName="ssc-textarea wx-bodyInput"
-        data-studio-field="body"
-        aria-label="正文"
-        rows={14}
-        value={content}
-        placeholder={'直接输入或粘贴已有正文…\n\n用「## 小标题」分节，空行分段。'}
-        onChange={(event) => props.onContentChange(event.target.value)}
-      />
-      <div className="wx-countRow">
-        <span className="ssc-counter">{content.length} 字 · 未发布</span>
-        <span className="ssc-hint">手动编辑不依赖 AI；右侧同步预览。</span>
+      <div className="wx-manuscript">
+        <div className="wx-manuscript__head">
+          <span className="wx-eyebrow">原稿 · 标题与正文</span>
+          <span className="wx-manuscript__meta">{headings > 0 ? `${headings} 个小节` : '尚未分节'}</span>
+        </div>
+        <Input
+          id={`${uid}-body-title`}
+          label="文章标题（可选）"
+          hint="标题与正文直接保存为本地草稿，不调用 AI，也不受主题或模型状态影响。"
+          containerClassName="wx-titleField"
+          inputClassName="wx-titleInput"
+          data-studio-field="title"
+          aria-label="文章标题"
+          type="text"
+          maxLength={WECHAT_TITLE_MAX}
+          value={title}
+          placeholder="输入文章标题，例如：AI 时代，什么能力更值钱？"
+          onChange={(event) => props.onTitleChange(event.target.value)}
+        />
+        <div className="wx-manuscript__rule" aria-hidden="true" />
+        <div className="wx-manuscript__bar">
+          <label className="wx-eyebrow" htmlFor={`${uid}-body-live`}>正文 · 直接编辑并查看排版预览</label>
+          {props.onInsertHeading ? (
+            <Pressable className="ssc-text-btn wx-manuscript__insert" onClick={props.onInsertHeading}>
+              ＋ 插入小标题
+            </Pressable>
+          ) : null}
+        </div>
+        <TextArea
+          id={`${uid}-body-live`}
+          containerClassName="wx-bodyFieldOuter"
+          textareaClassName="wx-bodyInput wx-manuscriptBody"
+          data-studio-field="body"
+          aria-label="正文"
+          rows={14}
+          value={content}
+          placeholder={'直接输入或粘贴已有正文…\n\n用「## 小标题」分节，空行分段。'}
+          onChange={(event) => props.onContentChange(event.target.value)}
+        />
+        <div className="wx-countRow">
+          <span className="ssc-counter">{content.length} 字 · 未发布</span>
+          <span className="ssc-hint">手动编辑不依赖 AI；右侧同步预览。</span>
+        </div>
       </div>
       <div className="wx-prepActions" data-studio-actions="">
         <Button variant="primary"
@@ -99,7 +117,7 @@ export function WechatBodyCompose(props: WechatBodyComposeProps) {
           </p>
         ) : null}
       </div>
-      <p className="ssc-hint">默认直接排版，不改动原文；只有点击「AI 整理排版」才会调用 AI，且需你确认后才替换。</p>
+      <p className="ssc-hint wx-bodyCompose__foot">默认直接排版，不改动原文；只有点击「AI 整理排版」才会调用 AI，且需你确认后才替换。</p>
     </div>
   )
 }

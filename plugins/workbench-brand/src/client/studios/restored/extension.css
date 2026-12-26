@@ -116,6 +116,14 @@
   line-height: 1.55;
 }
 
+.no996-restored.no996-restored--extension .rext-organizeTargetRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 /* ------------------------------------------------------------------ */
 /* Page toolbar / tabs                                                 */
 /* ------------------------------------------------------------------ */

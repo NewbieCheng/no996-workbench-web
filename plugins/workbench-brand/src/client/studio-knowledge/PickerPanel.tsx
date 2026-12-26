@@ -7,7 +7,7 @@ import {
 } from './refs-config.ts'
 import type { LoadedReceiptItem, PickerPhase } from './picker-types.ts'
 import { KnowledgePickerDocumentRow } from './PickerDocumentRow.tsx'
-import { Pressable } from '../../../../../shared/workbench-ui/client/ui.tsx'
+import { Button, Pressable } from '../../../../../shared/workbench-ui/client/ui.tsx'
 
 export interface KnowledgePickerPanelProps {
   readonly uid: string
@@ -23,8 +23,10 @@ export interface KnowledgePickerPanelProps {
   readonly busy: boolean
   readonly selectedCount: number
   readonly overLimit: boolean
+  readonly loadedCount?: number
   readonly onRefresh: () => void
   readonly onClearSelection: () => void
+  readonly onClearLoaded?: () => void
   readonly onToggle: (rel: string) => void
   readonly onCategoryChange: (rel: string, value: string) => void
   readonly onLoadSelected: () => void
@@ -46,8 +48,10 @@ export function KnowledgePickerPanel({
   busy,
   selectedCount,
   overLimit,
+  loadedCount = 0,
   onRefresh,
   onClearSelection,
+  onClearLoaded,
   onToggle,
   onCategoryChange,
   onLoadSelected,
@@ -120,6 +124,27 @@ export function KnowledgePickerPanel({
         >
           已选 {selectedCount} / {MAX_KNOWLEDGE_REFERENCES}
         </span>
+        {loadedCount > 0 && onClearLoaded ? (
+          <>
+            <span
+              className="no996-studio__hint"
+              data-studio-knowledge-panel-loaded-count={String(loadedCount)}
+            >
+              已载入 {loadedCount} 篇（仅当前会话引用）
+            </span>
+            <Button
+              variant="secondary"
+              tone="danger"
+              size="sm"
+              data-studio-knowledge-panel-clear-loaded=""
+              aria-label={`清除已载入的 ${loadedCount} 篇资料引用（仅当前会话，不删除知识库原件）`}
+              title="仅移除当前创作会话已载入的引用；不删除知识库原件，也不会清空未载入的勾选。"
+              onClick={onClearLoaded}
+            >
+              清除已载入
+            </Button>
+          </>
+        ) : null}
       </div>
 
       {phase === 'listing' ? (

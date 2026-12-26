@@ -2,6 +2,8 @@ import {useRef,useState,useEffect} from 'react'
 import {copyTextToClipboard} from '../../../clipboard.ts'
 import type {StudioHistoryController} from '../../shared/history.tsx'
 import {compilePrompt,createDepartmentSession,submitDepartmentRequest,verifyDepartmentResult} from './skill.ts'
+import {handoffDepartmentResultTarget} from './department-result-target-handoff.ts'
+import type {DepartmentResultTarget,DepartmentResultTargetOutcome} from './target-draft.ts'
 import type {DepartmentSkillStudioProps,DeptDraft,PanelConfig} from './types.ts'
 
 export function useDepartmentSession(cfg:PanelConfig,props:DepartmentSkillStudioProps,history:StudioHistoryController<DeptDraft>,draft:DeptDraft){
@@ -10,6 +12,7 @@ export function useDepartmentSession(cfg:PanelConfig,props:DepartmentSkillStudio
   const [last,setLast]=useState<{sessionId:string;request:string}|null>(null)
   const [result,setResult]=useState('')
   const pending=useRef<AbortController|null>(null)
+  const targetPending=useRef(false)
   useEffect(()=>()=>pending.current?.abort(),[])
   const show=(text:string,error=false)=>setStatus({text,error})
   function restore(data:DeptDraft,sessionId?:string){
@@ -57,5 +60,19 @@ export function useDepartmentSession(cfg:PanelConfig,props:DepartmentSkillStudio
     catch(error){show(error instanceof Error?error.message:'未能核验本次调用',true)}
     finally{setBusy(false)}
   }
-  return {status,busy,copy,submit,verify,restore,last,open,result}
+  async function targetResult(target:DepartmentResultTarget):Promise<DepartmentResultTargetOutcome>{
+    if(targetPending.current)return {ok:false,message:'上一段修改说明仍在带入原会话；原回复、填写草稿与历史记录保持不变。'}
+    targetPending.current=true
+    try{
+      return await handoffDepartmentResultTarget({
+        kind:cfg.kind,
+        result,
+        sessionId:last?.sessionId,
+        busy,
+        chatDock:props.chatDock,
+        writeDraft:props.writeDraft,
+      },target)
+    }finally{targetPending.current=false}
+  }
+  return {status,busy,copy,submit,verify,restore,last,open,result,targetResult}
 }

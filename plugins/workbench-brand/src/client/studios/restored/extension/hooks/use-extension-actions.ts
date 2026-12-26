@@ -18,6 +18,8 @@ import {
 } from '../options.ts'
 import { selectedMaterialEntries } from '../materials.ts'
 import { buildMaterialHandoff, buildOrganizeRequest } from '../requests.ts'
+import { handoffExtensionOrganizedTarget } from '../target-handoff.ts'
+import type { ExtensionOrganizedTarget, ExtensionOrganizedTargetOutcome } from '../target-draft.ts'
 import type { useExtensionDraftState } from './use-extension-draft.ts'
 
 export function useExtensionActions({
@@ -37,6 +39,8 @@ export function useExtensionActions({
   const [runState, setRunState] = useState<ExtensionRunState>('idle')
   const [runMessage, setRunMessage] = useState('')
   const handoffBusyRef = useRef(false)
+  const targetBusyRef = useRef(false)
+  const runBusyRef = useRef(false)
   const abortRef = useRef<AbortController | null>(null)
 
   const resetHandoff = (): void => {
@@ -45,7 +49,7 @@ export function useExtensionActions({
   }
 
   const runHandoff = async (): Promise<void> => {
-    if (handoffBusyRef.current) return
+    if (handoffBusyRef.current || targetBusyRef.current) return
     const chosen = selectedMaterialEntries(entries, selectedKeys)
     if (chosen.length === 0) {
       setHandoffState('error')
@@ -79,6 +83,32 @@ export function useExtensionActions({
     }
   }
 
+  /**
+   * Carry a selected excerpt (or the whole note) of the local organized text
+   * to the native chat as a rewrite hint. Never alters the note, selections,
+   * run state or history, and never starts capture/upload/publish/send.
+   */
+  const handleOrganizedTarget = async (
+    target: ExtensionOrganizedTarget,
+  ): Promise<ExtensionOrganizedTargetOutcome> => {
+    if (targetBusyRef.current) {
+      return { ok: false, message: '上一段整理文字仍在带入原生对话；当前整理文字与素材勾选保持不变。' }
+    }
+    targetBusyRef.current = true
+    try {
+      return await handoffExtensionOrganizedTarget({
+        actions,
+        context,
+        text: draft.organizedText,
+        running: runBusyRef.current || runState === 'running',
+        pending: runState === 'pending',
+        handoffBusy: handoffBusyRef.current,
+      }, target)
+    } finally {
+      targetBusyRef.current = false
+    }
+  }
+
   /* ---------------- 官方 AI 直接执行（仅文本整理素材，不采集/不上传） ---------------- */
 
   const handleOrganize = async (): Promise<void> => {
@@ -99,6 +129,7 @@ export function useExtensionActions({
     }
     const controller = new AbortController()
     abortRef.current = controller
+    runBusyRef.current = true
     setRunState('running')
     setRunMessage('正在整理所选素材的文本说明…')
     const previousText = draft.organizedText.trim()
@@ -177,12 +208,13 @@ export function useExtensionActions({
         notify(actions, `执行失败：${message}`, 'error')
       }
     } finally {
+      runBusyRef.current = false
       if (abortRef.current === controller) abortRef.current = null
     }
   }
 
   return {
     handoffState, handoffMessage, runState, runMessage, abortRef,
-    resetHandoff, runHandoff, handleOrganize,
+    resetHandoff, runHandoff, handleOrganizedTarget, handleOrganize,
   }
 }

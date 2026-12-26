@@ -42,16 +42,25 @@ export function buildProductColumns(handlers: ProductColumnHandlers): ProductTab
             <img
               src={row.image}
               alt=""
-              width={44}
-              height={44}
-              style={{ width: 44, height: 44, objectFit: 'cover', borderRadius: 8, flex: 'none' }}
+              width={46}
+              height={46}
+              style={{ width: 46, height: 46, objectFit: 'cover', borderRadius: 2, border: '1px solid var(--border)', flex: 'none' }}
             />
           ) : (
             <span
               aria-hidden="true"
-              style={{ width: 44, height: 44, display: 'grid', placeItems: 'center', borderRadius: 8, flex: 'none' }}
+              style={{
+                width: 46,
+                height: 46,
+                display: 'grid',
+                placeItems: 'center',
+                borderRadius: 2,
+                border: '1px solid var(--border)',
+                color: 'var(--muted-foreground)',
+                flex: 'none',
+              }}
             >
-              <Package size={20} />
+              <Package size={19} strokeWidth={1.6} />
             </span>
           )}
           <span className="ph-productCell">

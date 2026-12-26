@@ -33,7 +33,7 @@ export function StudioKnowledgePicker(props: StudioKnowledgePickerProps) {
         panelId={picker.panelId}
         triggerRef={picker.triggerRef}
         onTriggerClick={picker.handleTriggerClick}
-        onClearLoaded={picker.onClearLoaded}
+        onClearLoaded={picker.handleClearLoaded}
       />
       {picker.open ? (
         <KnowledgePickerPanel
@@ -50,8 +50,10 @@ export function StudioKnowledgePicker(props: StudioKnowledgePickerProps) {
           busy={picker.busy}
           selectedCount={picker.selectedCount}
           overLimit={picker.overLimit}
+          loadedCount={picker.loadedCount}
           onRefresh={() => { void picker.loadIndex() }}
           onClearSelection={picker.handleClearSelection}
+          onClearLoaded={picker.handleClearLoaded}
           onToggle={picker.handleToggle}
           onCategoryChange={picker.handleCategoryChange}
           onLoadSelected={() => { void picker.handleLoadSelected() }}

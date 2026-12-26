@@ -1,7 +1,6 @@
 import { submitStudioAction } from '../studio-action.ts'
 import { copyTextToClipboard } from '../clipboard.ts'
 import {
-  useCallback,
   useEffect,
   useId,
   useMemo,
@@ -12,6 +11,7 @@ import {
 } from 'react'
 import restoredCss from './shared/restored.css'
 import titlesCss from './titles.css'
+import titlesEditorialCss from './titles-editorial.css'
 import titlesUiCss from './shared/shared-controls.css'
 import {
   RestoredBody,
@@ -56,7 +56,8 @@ import { useTitlesPersistence } from './titles/useTitlesPersistence.ts'
 import { TitlesForm } from './titles/components/TitlesForm.tsx'
 import { TitlesMetrics, TitlesRelay } from './titles/components/TitlesWorkspace.tsx'
 import { TitlesResultPanel } from './titles/components/TitlesResultPanel.tsx'
-import { TitlesZoomDialog } from './titles/components/TitlesZoomDialog.tsx'
+import { TitlesHero } from './titles/components/TitlesHero.tsx'
+import { handoffTitlesTarget } from './titles/target-handoff.ts'
 
 export function RestoredTitlesStudio(props: StudioPageProps) {
   const scopeKey = scopeKeyOf(props.context)
@@ -65,7 +66,7 @@ export function RestoredTitlesStudio(props: StudioPageProps) {
 
 function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps) {
   useEffect(() => acquireSharedStyle(), [])
-  useRestoredStyle('titles', injectStyle ? `${restoredCss}\n${titlesCss}\n${titlesUiCss}` : '')
+  useRestoredStyle('titles', injectStyle ? `${restoredCss}\n${titlesCss}\n${titlesEditorialCss}\n${titlesUiCss}` : '')
 
   const method = getStudioMethodConfig('titles')
   const products = context?.products ?? []
@@ -101,7 +102,6 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
       : (method.defaultParams.count ?? countOptions[0]?.value ?? '5')
   })
 
-  const [resultView, setResultView] = useState<'list' | 'chart'>('list')
   const [pageView, setPageView] = useState<'work' | 'history'>('work')
   useStudioDeliveryHistoryFocus('titles', () => setPageView('history'))
   const [items, setItems] = useState<ManualTitleItem[]>([])
@@ -110,32 +110,31 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingText, setEditingText] = useState('')
   const [copiedId, setCopiedId] = useState<string | null>(null)
-  const [zoomed, setZoomed] = useState(false)
   const [handoffState, setHandoffState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle')
+  const [targetHandoffBusy, setTargetHandoffBusy] = useState(false)
   const [runState, setRunState] = useState<'idle' | 'running' | 'pending' | 'error' | 'done'>('idle')
   const [runMessage, setRunMessage] = useState('')
   const [composing, setComposing] = useState(false)
 
   const itemSeq = useRef(0)
-  const tabRefs = useRef<Record<'list' | 'chart', HTMLButtonElement | null>>({ list: null, chart: null })
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const abortRef = useRef<AbortController | null>(null)
   const latestSnapshot = useRef('')
+  /** One native-draft handoff at a time, shared by whole-draft and per-title paths. */
+  const handoffBusyRef = useRef(false)
+  const itemsRef = useRef(items)
+  itemsRef.current = items
+  const runStateRef = useRef(runState)
+  runStateRef.current = runState
+  const mountedRef = useRef(true)
 
   useEffect(() => {
+    mountedRef.current = true
     return () => {
+      mountedRef.current = false
       if (copyTimer.current) clearTimeout(copyTimer.current)
     }
   }, [])
-
-  useEffect(() => {
-    if (!zoomed) return undefined
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setZoomed(false)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [zoomed])
 
   const selectedProduct = useMemo(
     () => products.find((product) => product.id === productRefId) ?? null,
@@ -379,6 +378,8 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
     setSelectedId(null)
     setEditingId(null)
     setEditingText('')
+    setRunState('idle')
+    setRunMessage('')
     notify(actions, '已重置本页本地草稿。', 'info')
   }
 
@@ -462,39 +463,71 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
     notify(actions, `已复制 ${items.length} 条本地标题草稿。`, 'ok')
   }
 
-  const handleHandoff = async (): Promise<void> => {
-    if (!actions?.bringToConversation || !draftText.trim() || handoffState === 'sending') return
-    setHandoffState('sending')
-    const ok = await handoffDraft(actions, {
-      pageId: 'titles',
-      methodId: 'titles',
-      title: `${topic.trim() || audience.trim() || '标题草稿'} · 爆款标题`,
-      draftText,
-      context,
-      items: items.map((item) => ({ id: item.id, text: item.text })),
-      selectedItemIds: selectedId ? [selectedId] : [],
-      targetItemId: selectedId,
-      mode: 'generate',
-    })
-    if (ok) {
-      setHandoffState('done')
-      notify(actions, '已将标题草稿带入 AI 对话，请在官方对话中确认发送。', 'ok')
-    } else {
-      setHandoffState('error')
-      notify(actions, '未能带入 AI 对话，请稍后重试；本地草稿已保留。', 'error')
+  const handleItemTarget = async (
+    item: ManualTitleItem,
+    excerpt: string,
+    mode: 'selection' | 'whole',
+  ): Promise<{ readonly ok: boolean; readonly message: string }> => {
+    const runningNow = runStateRef.current === 'running'
+    if (handoffBusyRef.current || runningNow || handoffState === 'sending') {
+      return { ok: false, message: '已有一份标题草稿或修改说明正在带入，请稍候再试；本地草稿保持不变。' }
+    }
+    handoffBusyRef.current = true
+    setTargetHandoffBusy(true)
+    try {
+      return await handoffTitlesTarget(
+        {
+          actions,
+          context,
+          title: `${topic.trim() || audience.trim() || '标题草稿'} · 爆款标题`,
+          running: runningNow,
+          getItems: () => itemsRef.current,
+        },
+        item.id,
+        platform,
+        excerpt,
+        mode,
+      )
+    } catch {
+      return { ok: false, message: '未能把这一条标题带到原生对话；本地草稿保持不变。' }
+    } finally {
+      handoffBusyRef.current = false
+      if (mountedRef.current) setTargetHandoffBusy(false)
     }
   }
 
-  const onTabsKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home' && event.key !== 'End') return
-    event.preventDefault()
-    let next: 'list' | 'chart' = resultView
-    if (event.key === 'ArrowLeft') next = resultView === 'list' ? 'chart' : 'list'
-    else if (event.key === 'ArrowRight') next = resultView === 'list' ? 'chart' : 'list'
-    else if (event.key === 'Home') next = 'list'
-    else next = 'chart'
-    setResultView(next)
-    tabRefs.current[next]?.focus()
+  const handleHandoff = async (): Promise<void> => {
+    if (
+      !actions?.bringToConversation
+      || !draftText.trim()
+      || handoffState === 'sending'
+      || handoffBusyRef.current
+    ) return
+    handoffBusyRef.current = true
+    setHandoffState('sending')
+    try {
+      const ok = await handoffDraft(actions, {
+        pageId: 'titles',
+        methodId: 'titles',
+        title: `${topic.trim() || audience.trim() || '标题草稿'} · 爆款标题`,
+        draftText,
+        context,
+        items: items.map((item) => ({ id: item.id, text: item.text })),
+        selectedItemIds: selectedId ? [selectedId] : [],
+        targetItemId: selectedId,
+        mode: 'generate',
+      })
+      if (!mountedRef.current) return
+      if (ok) {
+        setHandoffState('done')
+        notify(actions, '已将标题草稿带入 AI 对话，请在官方对话中确认发送。', 'ok')
+      } else {
+        setHandoffState('error')
+        notify(actions, '未能带入 AI 对话，请稍后重试；本地草稿已保留。', 'error')
+      }
+    } finally {
+      handoffBusyRef.current = false
+    }
   }
 
   const onPageViewKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
@@ -523,11 +556,6 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
       : undefined
 
   const detailsId = `${uid}-details`
-  const listPanelId = `${uid}-panel-list`
-  const chartPanelId = `${uid}-panel-chart`
-  const listTabId = `${uid}-tab-list`
-  const chartTabId = `${uid}-tab-chart`
-  const zoomTitleId = `${uid}-zoom-title`
   const pageWorkTabId = `${uid}-page-tab-work`
   const pageHistoryTabId = `${uid}-page-tab-history`
   const pageWorkPanelId = `${uid}-page-panel-work`
@@ -556,39 +584,6 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
       草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
     </p>
   ) : null
-
-  const resultTabs = (
-    <div className="tl-tabs no996-seg" role="tablist" aria-label="标题结果视图" onKeyDown={onTabsKeyDown}>
-      <Pressable
-        ref={(node) => {
-          tabRefs.current.list = node
-        }}
-        role="tab"
-        id={listTabId}
-        aria-selected={resultView === 'list'}
-        aria-controls={listPanelId}
-        tabIndex={resultView === 'list' ? 0 : -1}
-        className="tl-tab"
-        onClick={() => setResultView('list')}
-      >
-        候选列表
-      </Pressable>
-      <Pressable
-        ref={(node) => {
-          tabRefs.current.chart = node
-        }}
-        role="tab"
-        id={chartTabId}
-        aria-selected={resultView === 'chart'}
-        aria-controls={chartPanelId}
-        tabIndex={resultView === 'chart' ? 0 : -1}
-        className="tl-tab"
-        onClick={() => setResultView('chart')}
-      >
-        进化图
-      </Pressable>
-    </div>
-  )
 
   return (
     <RestoredRoot pageId="titles" className="tl-page wb-ui" labelledBy={`${uid}-title`}>
@@ -640,7 +635,7 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
         }
       />
 
-      <RestoredBody defaultWidth={1120} minWidth={640} innerClassName="tl-page__body">
+      <RestoredBody defaultWidth={1360} minWidth={640} innerClassName="tl-page__body">
         {pageView === 'work' ? (
           <div
             id={pageWorkPanelId}
@@ -648,124 +643,161 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
             aria-labelledby={pageWorkTabId}
             className="tl-work"
           >
-            <TitlesForm
-              uid={uid}
-              method={method}
-              audience={audience}
-              topic={topic}
-              platform={platform}
-              toneIntensity={toneIntensity}
-              supplement={supplement}
-              productRefId={productRefId}
-              personaRefId={personaRefId}
-              goal={goal}
-              count={count}
-              productOptions={productOptions}
-              personaOptions={personaOptions}
-              countOptions={countOptions}
-              detailsOpen={detailsOpen}
-              detailsId={detailsId}
-              filledDetailCount={filledDetailCount}
-              productsCount={products.length}
-              personasCount={personas.length}
-              persistAlert={persistAlert}
+            <TitlesHero
               runState={runState}
-              runMessage={runMessage}
-              handoffState={handoffState}
-              handoffAvailable={handoffAvailable}
-              canHandoff={canHandoff}
-              studioReady={studioReady}
-              primaryLabel={primaryLabel}
-              primaryDisabled={primaryDisabled}
-              primaryTitle={primaryTitle}
+              items={items}
               selectedId={selectedId}
-              onCompositionStart={() => setComposing(true)}
-              onCompositionEnd={() => setComposing(false)}
-              onToggleDetails={() => setDetailsOpen((open) => !open)}
-              onAudienceChange={(value) => {
-                setAudience(value)
-                setHandoffState('idle')
-              }}
-              onTopicChange={(value) => {
-                setTopic(value)
-                setHandoffState('idle')
-              }}
-              onPlatformChange={(option) => {
-                setPlatform(option)
-                setHandoffState('idle')
-              }}
-              onToneChange={(value) => {
-                setToneIntensity(value)
-                setHandoffState('idle')
-              }}
-              onSupplementChange={(value) => {
-                setSupplement(value)
-                setHandoffState('idle')
-              }}
-              onProductChange={(value) => {
-                setProductRefId(value)
-                setHandoffState('idle')
-              }}
-              onPersonaChange={(value) => {
-                setPersonaRefId(value)
-                setHandoffState('idle')
-              }}
-              onGoalChange={(value) => {
-                setGoal(value)
-                setHandoffState('idle')
-              }}
-              onCountChange={(value) => {
-                setCount(value)
-                setHandoffState('idle')
-              }}
-              onApplyExample={applyExample}
-              onResetForm={resetForm}
-              onSubmit={(event) => {
-                event.preventDefault()
-                if (!primaryDisabled) void handleGenerate(false)
-              }}
-              onGenerateRewrite={() => void handleGenerate(true)}
-              onCancelRun={() => abortRef.current?.abort()}
-              onHandoff={() => void handleHandoff()}
+              platform={platform}
+              goalLabel={goalLabel}
+              countLabel={countLabel}
+              selectedPersonaLabel={selectedPersona?.label ?? null}
+              historyStatus={history.status}
+              historySaving={history.saving}
             />
 
-            <TitlesMetrics />
+            <div className={`tl-lab${items.length > 0 ? ' tl-lab--filled' : ''}`}>
+              <section className="tl-lab__brief" aria-labelledby={`${uid}-brief-title`}>
+                <header className="tl-sectionHead">
+                  <span className="tl-sectionNo" aria-hidden="true">01</span>
+                  <div className="tl-sectionHead__text">
+                    <span className="tl-kicker">创作简报 · BRIEF</span>
+                    <h2 className="tl-sectionTitle" id={`${uid}-brief-title`}>先交代清楚，再开始起题</h2>
+                    <p className="tl-sectionDesc">
+                      写清受众与主题，选好平台与口吻；需要时再展开产品、人设与约束。
+                    </p>
+                  </div>
+                </header>
+                <TitlesForm
+                  uid={uid}
+                  method={method}
+                  audience={audience}
+                  topic={topic}
+                  platform={platform}
+                  toneIntensity={toneIntensity}
+                  supplement={supplement}
+                  productRefId={productRefId}
+                  personaRefId={personaRefId}
+                  goal={goal}
+                  count={count}
+                  productOptions={productOptions}
+                  personaOptions={personaOptions}
+                  countOptions={countOptions}
+                  detailsOpen={detailsOpen}
+                  detailsId={detailsId}
+                  filledDetailCount={filledDetailCount}
+                  productsCount={products.length}
+                  personasCount={personas.length}
+                  persistAlert={persistAlert}
+                  runState={runState}
+                  runMessage={runMessage}
+                  handoffState={handoffState}
+                  handoffBusy={targetHandoffBusy}
+                  handoffAvailable={handoffAvailable}
+                  canHandoff={canHandoff}
+                  studioReady={studioReady}
+                  primaryLabel={primaryLabel}
+                  primaryDisabled={primaryDisabled}
+                  primaryTitle={primaryTitle}
+                  selectedId={selectedId}
+                  onCompositionStart={() => setComposing(true)}
+                  onCompositionEnd={() => setComposing(false)}
+                  onToggleDetails={() => setDetailsOpen((open) => !open)}
+                  onAudienceChange={(value) => {
+                    setAudience(value)
+                    setHandoffState('idle')
+                  }}
+                  onTopicChange={(value) => {
+                    setTopic(value)
+                    setHandoffState('idle')
+                  }}
+                  onPlatformChange={(option) => {
+                    setPlatform(option)
+                    setHandoffState('idle')
+                  }}
+                  onToneChange={(value) => {
+                    setToneIntensity(value)
+                    setHandoffState('idle')
+                  }}
+                  onSupplementChange={(value) => {
+                    setSupplement(value)
+                    setHandoffState('idle')
+                  }}
+                  onProductChange={(value) => {
+                    setProductRefId(value)
+                    setHandoffState('idle')
+                  }}
+                  onPersonaChange={(value) => {
+                    setPersonaRefId(value)
+                    setHandoffState('idle')
+                  }}
+                  onGoalChange={(value) => {
+                    setGoal(value)
+                    setHandoffState('idle')
+                  }}
+                  onCountChange={(value) => {
+                    setCount(value)
+                    setHandoffState('idle')
+                  }}
+                  onApplyExample={applyExample}
+                  onResetForm={resetForm}
+                  onSubmit={(event) => {
+                    event.preventDefault()
+                    if (!primaryDisabled) void handleGenerate(false)
+                  }}
+                  onGenerateRewrite={() => void handleGenerate(true)}
+                  onCancelRun={() => abortRef.current?.abort()}
+                  onHandoff={() => void handleHandoff()}
+                />
+              </section>
 
-            <div className="tl-workspace">
-              <TitlesRelay />
-              <TitlesResultPanel
-                uid={uid}
-                method={method}
-                platform={platform}
-                resultView={resultView}
-                tabs={resultTabs}
+              <section className="tl-lab__candidates" aria-label="标题候选工作区">
+                <TitlesResultPanel
+                  uid={uid}
+                  method={method}
+                  platform={platform}
+                  items={items}
+                  selectedId={selectedId}
+                  editingId={editingId}
+                  editingText={editingText}
+                  copiedId={copiedId}
+                  newTitle={newTitle}
+                  onCopyAll={() => void handleCopyAll()}
+                  onResetAll={resetAll}
+                  onToggleSelect={(id) => setSelectedId((previous) => (previous === id ? null : id))}
+                  onStartEdit={startEdit}
+                  onEditingTextChange={setEditingText}
+                  onCancelEdit={() => {
+                    setEditingId(null)
+                    setEditingText('')
+                  }}
+                  onSaveEdit={(event, id) => saveEdit(event, id)}
+                  onRemoveItem={removeItem}
+                  onCopyItem={(item) => void handleCopy(item)}
+                  onNewTitleChange={setNewTitle}
+                  onAddItem={addItem}
+                  targetDisabled={runState === 'running' || targetHandoffBusy || handoffState === 'sending'}
+                  onTargetItem={typeof actions?.bringToConversation === 'function' ? handleItemTarget : undefined}
+                />
+              </section>
+            </div>
+
+            <footer className="tl-dock" aria-label="版本与创作状态">
+              <TitlesMetrics items={items} selectedId={selectedId} />
+              <TitlesRelay
                 items={items}
                 selectedId={selectedId}
-                editingId={editingId}
-                editingText={editingText}
-                copiedId={copiedId}
-                newTitle={newTitle}
-                listPanelId={listPanelId}
-                listTabId={listTabId}
-                chartPanelId={chartPanelId}
-                chartTabId={chartTabId}
-                onCopyAll={() => void handleCopyAll()}
-                onResetAll={resetAll}
-                onToggleSelect={(id) => setSelectedId((previous) => (previous === id ? null : id))}
-                onStartEdit={startEdit}
-                onEditingTextChange={setEditingText}
-                onCancelEdit={() => {
-                  setEditingId(null)
-                  setEditingText('')
-                }}
-                onSaveEdit={(event, id) => saveEdit(event, id)}
-                onRemoveItem={removeItem}
-                onCopyItem={(item) => void handleCopy(item)}
-                onNewTitleChange={setNewTitle}
-                onAddItem={addItem}
-                onOpenZoom={() => setZoomed(true)}
+                runState={runState}
+                runMessage={runMessage}
+                handoffState={handoffState}
+                handoffAvailable={handoffAvailable}
+                studioReady={studioReady}
+                savingHistory={history.saving}
+                historyReady={history.status === 'ready'}
+                onSaveVersion={() => void saveCurrentVersion()}
+                onOpenHistory={() => setPageView('history')}
+                onClearTarget={() => setSelectedId(null)}
               />
-            </div>
+            </footer>
           </div>
         ) : (
           <div
@@ -792,9 +824,6 @@ function TitlesSession({ context, actions, injectStyle = true }: StudioPageProps
           </div>
         )}
 
-        {zoomed && pageView === 'work' ? (
-          <TitlesZoomDialog titleId={zoomTitleId} onClose={() => setZoomed(false)} />
-        ) : null}
       </RestoredBody>
     </RestoredRoot>
   )

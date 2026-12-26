@@ -12,6 +12,10 @@ import {
   type StudioHistoryEntry,
 } from './model.ts'
 import type { StudioDelivery } from '../../../../../../../../shared/studio-delivery.ts'
+import {
+  studioConversationDisplayName,
+  studioWorkDisplayName,
+} from '../../../../../../../../shared/studio-work-label.ts'
 import { historyEntrySummary, historyEntryTitle } from './format.ts'
 
 export interface HistoryReaderProps<T> {
@@ -41,12 +45,23 @@ export function HistoryReader<T>({
   const execution = selectedEntry.source?.execution
   const displayTitle = historyEntryTitle(selectedEntry)
   const displaySummary = historyEntrySummary(selectedEntry)
+  const readableWork = studioWorkDisplayName({ pageLabel, title: displayTitle })
+  const conversationLabel = selectedEntry.source?.sessionId
+    ? studioConversationDisplayName({
+        pageLabel,
+        title: displayTitle,
+        execution: Boolean(selectedEntry.source.execution),
+        taskRoot: Boolean(selectedEntry.source.delivery),
+      }).label
+    : null
 
   return (
     <article
       className="no996-history__reader"
       data-studio-history-detail={selectedEntry.id}
       data-studio-delivery-content={deliveryMeta?.id}
+      data-history-conversation={conversationLabel ?? undefined}
+      data-history-work-label={readableWork}
       aria-label={`${displayTitle} 详情`}
     >
       <header className="no996-history__readerHead">
@@ -208,7 +223,13 @@ export function HistoryReader<T>({
             <div><dt>版本修订</dt><dd>修订 {selectedEntry.revision ?? '—'}</dd></div>
             <div><dt>来源</dt><dd>{provenanceSource(selectedEntry.source)}</dd></div>
             {selectedEntry.source?.sessionId ? (
-              <div><dt>原始会话</dt><dd title={selectedEntry.source.sessionId}>{selectedEntry.source.sessionId}</dd></div>
+              <div>
+                <dt>原始会话</dt>
+                <dd title={`本作对话标识：${selectedEntry.source.sessionId}`}>
+                  {conversationLabel}
+                  {selectedEntry.source.turn !== undefined ? ` · 第 ${selectedEntry.source.turn} 轮` : ''}
+                </dd>
+              </div>
             ) : null}
             {deliveryMeta?.memberName ? (
               <div><dt>执行成员</dt><dd>{deliveryMeta.memberName}</dd></div>

@@ -19,6 +19,7 @@ import { LocalReview } from './department-studios/legal-review/index.tsx'
 import { config as legal } from './department-studios/legal-review/config.ts'
 import { config as business } from './department-studios/business-brief/config.ts'
 import { StudioForm } from './department-studios/shared/StudioForm.tsx'
+import { DepartmentResultTargetField } from './department-studios/shared/DepartmentResultTargetField.tsx'
 import { useDepartmentSession } from './department-studios/shared/useDepartmentSession.ts'
 import type { DepartmentSkillStudioProps, DeptDraft } from './department-studios/shared/types.ts'
 export type { DepartmentPanelKind, DepartmentSkillStudioProps } from './department-studios/shared/types.ts'
@@ -44,6 +45,7 @@ function DepartmentWorkspace(props: DepartmentSkillStudioProps) {
   }))
   useEffect(() => acquireSharedStyle(), [])
   const session = useDepartmentSession(cfg, props, history, draft)
+  const canTargetResult = Boolean(session.result && session.last?.sessionId && props.chatDock && props.writeDraft)
   const switchProps = { view, onChange: setView, historyCount: history.entries.length }
   function applyReviewBody(body: string) {
     setDraft((current) => ({ ...current, body }))
@@ -94,7 +96,12 @@ function DepartmentWorkspace(props: DepartmentSkillStudioProps) {
         </>}
         {view === 'work' && session.result && <div data-department-result="">
           <StudioSection title={isLegal ? '复核结果' : '提案结果'}>
-            <div className="dept-result-body">{session.result}</div>
+            <DepartmentResultTargetField
+              kind={cfg.kind}
+              result={session.result}
+              targetDisabled={session.busy}
+              onTarget={canTargetResult ? session.targetResult : undefined}
+            />
           </StudioSection>
         </div>}
         {view === 'history' ? <StudioHistoryView

@@ -4,7 +4,7 @@
  * 只展示调用方传入的真实阶段状态与原文摘录；不保存第二份分析状态，
  * 点击后由页面切换到原阶段详情。
  */
-import { AlertTriangle, FileText, Target, Users } from 'lucide-react'
+import { AlertTriangle } from 'lucide-react'
 import { Pressable } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
 import type { AnalysisStep } from './types.ts'
 
@@ -27,8 +27,6 @@ export interface ProductStageSummary {
   readonly onArchive?: () => void
 }
 
-const STAGE_ICONS = [FileText, Users, Target] as const
-
 export function ProductStageSummaries(props: {
   readonly items: readonly ProductStageSummary[]
   readonly onOpen: (step: AnalysisStep) => void
@@ -38,12 +36,11 @@ export function ProductStageSummaries(props: {
   return (
     <div className="ph-summaryGrid" data-product-summaries="">
       {items.map((item) => {
-        const Icon = STAGE_ICONS[item.step] ?? FileText
         const stateId = item.step === 0 ? 'knowledge' : item.step === 1 ? 'insights' : 'selling-points'
         return (
           <article
             key={item.step}
-            className={`ph-summaryCard${item.locked ? ' is-locked' : ''}`}
+            className={`ph-summaryCard is-${item.stateTone}${item.locked ? ' is-locked' : ''}${item.active ? ' is-active' : ''}`}
             data-product-summary-active={item.active ? 'true' : undefined}
             data-product-summary={item.step}
             data-product-summary-state={item.stateTone}
@@ -57,8 +54,10 @@ export function ProductStageSummaries(props: {
             >
               <span className="ph-summaryTop">
                 <span className="ph-summaryIndex">
-                  <Icon size={14} aria-hidden="true" />
-                  <span>阶段 {item.step + 1}</span>
+                  <span className="ph-summaryNum" aria-hidden="true">
+                    {String(item.step + 1).padStart(2, '0')}
+                  </span>
+                  <span className="ph-summaryIndexText">阶段 {item.step + 1}</span>
                 </span>
                 <span className={`ph-state is-${item.stateTone}`} data-product-summary-chip={item.step}>
                   {item.stateLabel}

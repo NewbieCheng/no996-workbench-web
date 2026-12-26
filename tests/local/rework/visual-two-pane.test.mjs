@@ -1,5 +1,5 @@
 /**
- * Directed tests for the three visual pages' two-pane default.
+ * Directed tests for the four visual pages' two-pane default.
  *
  * All receipts, attachment bytes and controller props here are synthetic
  * fixtures marked test-only. Nothing in this file launches DSH, calls a model,
@@ -47,6 +47,7 @@ const channelModule = await loadTs('plugins/workbench-brand/src/client/studios/r
 const paneModule = await loadTs('plugins/workbench-brand/src/client/studios/restored/visual-chat/VisualTwoPane.tsx')
 const configModule = await loadTs('plugins/workbench-brand/src/client/studios/restored/visual-chat/config.ts')
 const entryModule = await loadTs('plugins/workbench-brand/src/client/studios/restored/visual-chat/VisualStudioEntry.tsx')
+const sessionModule = await loadTs('plugins/workbench-brand/src/client/studios/restored/visual-chat/useOfficialImageSession.ts')
 
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])
 const digestHex = (bytes) => createHash('sha256').update(bytes).digest('hex')
@@ -398,8 +399,9 @@ function renderPane(pageId, session, extra = {}) {
   }))
 }
 
-test('SSR: default three pages render honest empty states with no images, composer or progress fabrication', () => {
-  for (const pageId of ['product-images', 'poster-remake', 'detail-page']) {
+test('SSR: default four pages render honest empty states with no images, composer or progress fabrication', () => {
+  for (const pageId of ['product-images', 'posters', 'poster-remake', 'detail-page']) {
+    const copy = configModule.visualTwoPaneCopy(pageId)
     const html = renderPane(pageId, makeSession())
     assert.ok(html.includes('data-vc-page="' + pageId + '"'))
     assert.ok(html.includes('data-vc-two-pane=""'))
@@ -408,7 +410,7 @@ test('SSR: default three pages render honest empty states with no images, compos
     assert.ok(html.includes('官方 AI 对话'))
     assert.ok(html.includes('开始官方对话'))
     assert.ok(html.includes('data-visual-open-legacy=""'))
-    assert.ok(html.includes('旧版文字方案（仅文字，不是图片）'))
+    assert.ok(html.includes(copy.legacyLabel))
     assert.equal((html.match(/<textarea\b/g) ?? []).length, 0, `${pageId} has no inline form or composer`)
     assert.equal((html.match(/<img\b/g) ?? []).length, 0, `${pageId} shows no image without a verified attachment`)
     assert.equal(/<(progress|canvas|video)\b/i.test(html), false)
@@ -528,8 +530,8 @@ test('SSR: detail page attaches each verified screen and marks a real tall image
   assert.equal(html.includes('data-vc-gate='), false)
 })
 
-test('entry SSR defers the legacy workbench behind the explicit link for the three pages', () => {
-  for (const pageId of ['product-images', 'poster-remake', 'detail-page']) {
+test('entry SSR defers the legacy workbench behind the explicit link for the four pages', () => {
+  for (const pageId of ['product-images', 'posters', 'poster-remake', 'detail-page']) {
     const title = configModule.visualTwoPaneCopy(pageId).title
     const html = renderToStaticMarkup(React.createElement(entryModule.VisualStudioEntry, {
       pageId,
@@ -542,4 +544,37 @@ test('entry SSR defers the legacy workbench behind the explicit link for the thr
     assert.equal(html.includes('旧版文字方案表单'), false)
     assert.equal((html.match(/<textarea\b/g) ?? []).length, 0)
   }
+})
+
+test('posters uses the two-pane route without the reference-image remake gate', () => {
+  for (const pageId of ['product-images', 'posters', 'detail-page']) {
+    assert.equal(sessionModule.visualPageRequiresReferenceRights(pageId), false, `${pageId} needs no reference-image rights gate`)
+  }
+  assert.equal(sessionModule.visualPageRequiresReferenceRights('poster-remake'), true)
+
+  const copy = configModule.visualTwoPaneCopy('posters')
+  assert.ok(copy.title.includes('模板海报'))
+  assert.ok(copy.legacyLabel.includes('模板选择'))
+  assert.ok(copy.chatLead.includes('旧版文字工作台'))
+  assert.ok(copy.emptyDesc.includes('模板选择'))
+  assert.ok(copy.emptyDesc.includes('文字方案'))
+  assert.ok(copy.emptyDesc.includes('核验'))
+
+  const empty = renderPane('posters', makeSession())
+  assert.equal(empty.includes('data-vc-gate='), false, 'posters must not show the remake rights/reference gate')
+  assert.equal(empty.includes('data-vc-action="confirm-rights"'), false)
+  assert.equal(empty.includes('data-vc-references='), false)
+  assert.equal(empty.includes('<img'), false, 'text plans are never rendered as images')
+  assert.ok(empty.includes('还没有已核验图片'))
+  assert.ok(empty.includes('data-visual-open-legacy=""'))
+  assert.ok(empty.includes(copy.legacyLabel))
+  assert.ok(empty.includes(copy.headHint))
+
+  const verified = fixtureDisplayImage('img-1', 1024, 1536, 11)
+  const withImage = renderPane('posters', makeSession({ sessionId: 's', images: [verified] }))
+  assert.equal(withImage.includes('data-vc-gate='), false, 'verified posters images are not held for a reference photo')
+  assert.ok(withImage.includes(`data-verified-image="${ATTACHMENT_ID}"`))
+  assert.ok(withImage.includes('模板海报 · 第 1 版'))
+  assert.ok(withImage.includes('1024×1536'))
+  assert.equal(withImage.includes('data-vc-references='), false)
 })

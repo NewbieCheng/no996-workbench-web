@@ -41,7 +41,7 @@ export interface RelayStage {
   readonly principle: string
 }
 
-/** 与 main 分支 `TITLES_STAGES` 对齐的角色说明；这里只作待接入的流程展示。 */
+/** 与 main 分支 `TITLES_STAGES` 对齐的角色说明数据；当前页面没有真实阶段回执时不渲染。 */
 export const RELAY_STAGES: readonly RelayStage[] = [
   {
     id: 'understander',

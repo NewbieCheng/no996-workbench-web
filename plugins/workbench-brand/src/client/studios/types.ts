@@ -392,6 +392,18 @@ export interface StudioHandoff {
   readonly draftText: string
 }
 
+/** One user-chosen local image to add to the already bound native composer. */
+export interface StudioDraftFileInput {
+  readonly blob: Blob
+  readonly fileName: string
+  /** When set, the native conversation must match the page's verified source session. */
+  readonly expectedSessionId?: string
+}
+
+export type StudioDraftFileResult =
+  | { readonly ok: true; readonly mode: 'upload' | 'inline' }
+  | { readonly ok: false; readonly message: string }
+
 export interface StudioActions {
   /** Return to the caller; in-memory input for this scope is kept for the next mount. */
   readonly onBack?: () => void
@@ -400,7 +412,13 @@ export interface StudioActions {
    * official conversation and lets the user review/send. Returning a promise
    * is supported; pending/error/timeout states stay honest.
    */
-  readonly bringToConversation?: (handoff: StudioHandoff) => void | boolean | Promise<void | boolean>
+  readonly bringToConversation?: (
+    handoff: StudioHandoff,
+    options?: {
+      /** Exact official Session already verified by the page (for example a per-page source). */
+      readonly targetSessionId?: string | null
+    },
+  ) => void | boolean | Promise<void | boolean>
   /** Open a page from the directory (used when `pageId` is null). */
   readonly onSelectPage?: (pageId: StudioPageId) => void
   /** Open one exact official conversation in the right dock. Never sends. */
@@ -411,6 +429,12 @@ export interface StudioActions {
    * copying text; it never submits a prompt on the user's behalf.
    */
   readonly referenceResult?: (sessionId: string, text: string) => Promise<'referenced' | 'copied' | 'failed'>
+  /**
+   * Explicit user click only: stage a local image on the already-open official
+   * composer as an attachment. Never creates a session, replaces the draft,
+   * attaches unrelated files or submits/sends the message.
+   */
+  readonly attachDraftFile?: (input: StudioDraftFileInput) => StudioDraftFileResult | Promise<StudioDraftFileResult>
   /** Optional toast hook; failures inside it never break the page. */
   readonly notify?: (message: string, tone?: 'info' | 'success' | 'error') => void
 }

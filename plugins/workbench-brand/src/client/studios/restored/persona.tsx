@@ -35,6 +35,9 @@ import type {
 } from '../types.ts'
 import restoredCss from './shared/restored.css'
 import personaCss from './persona.css'
+import personaWorkspaceCss from './persona-workspace.css'
+import personaRedesignCss from './persona-redesign.css'
+import personaRedesignToolsCss from './persona-redesign-tools.css'
 import personaControlsCss from './shared/shared-controls.css'
 import { Button, acquireSharedStyle } from '../../../../../../shared/workbench-ui/client/ui.tsx'
 import {
@@ -96,8 +99,10 @@ import { usePersonaIntroEditing } from './persona/hooks/usePersonaIntroEditing.t
 import { PersonaWorkspaceView } from './persona/views/PersonaWorkspaceView.tsx'
 import { PersonaOverlays } from './persona/views/PersonaOverlays.tsx'
 import { PersonaMoreMenu } from './persona/views/PersonaMoreMenu.tsx'
+import { handoffPersonaTarget } from './persona/target-handoff.ts'
+import type { PersonaTarget } from './persona/target-draft.ts'
 
-const PERSONA_PAGE_CSS = `${restoredCss}\n${personaCss}\n${personaControlsCss}`
+const PERSONA_PAGE_CSS = `${restoredCss}\n${personaCss}\n${personaWorkspaceCss}\n${personaRedesignCss}\n${personaRedesignToolsCss}\n${personaControlsCss}`
 
 function personaAiSourceOf(outcome: StudioExecutionOutcome): StudioHistoryEntry<PersonaDraft>['source'] {
   return {
@@ -167,6 +172,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   const [aiState, setAiState] = useState<PersonaAiState>('idle')
   const [aiMessage, setAiMessage] = useState('')
   const [savingVersion, setSavingVersion] = useState(false)
+  const [targetHandoffBusy, setTargetHandoffBusy] = useState(false)
   const [saveState, setSaveState] = useState<'idle' | 'saved' | 'error'>('idle')
   const [saveMessage, setSaveMessage] = useState('')
   const [knowledgeDoc, setKnowledgeDoc] = useState<VerifiedKnowledgeDoc | null>(null)
@@ -225,6 +231,16 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   const initialSnapshotJsonRef = useRef(snapshotJson)
   const snapshotRef = useRef<PersonaDraft>(snapshot)
   snapshotRef.current = snapshot
+  const introTextRef = useRef(introText)
+  introTextRef.current = introText
+  const draftRef = useRef(draft)
+  draftRef.current = draft
+  const documentDraftRef = useRef(documentDraft)
+  documentDraftRef.current = documentDraft
+  const aiStateRef = useRef(aiState)
+  aiStateRef.current = aiState
+  /** One located persona handoff at a time across intro, template draft and archive fields. */
+  const handoffBusyRef = useRef(false)
 
   const persistSnapshot = useCallback(async (
     json: string,
@@ -658,6 +674,43 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
   const filledIntroCount = introFields
     .filter((field) => !isIntroPending(introValueOf(draft, field.key))).length
   const activeIntroTab = introTab >= 0 && introTab < INTRO_GROUPS.length ? introTab : 0
+  const personaTargetBusy = aiState === 'running' || aiState === 'pending'
+  const handlePersonaTarget = async (target: PersonaTarget): Promise<{ readonly ok: boolean; readonly message: string }> => {
+    const runningNow = aiStateRef.current === 'running' || aiStateRef.current === 'pending'
+    if (handoffBusyRef.current || runningNow) {
+      return { ok: false, message: '当前有 AI 任务或另一份人设修改说明正在处理，请稍候再试；草稿、确认状态与正式档案保持不变。' }
+    }
+    handoffBusyRef.current = true
+    setTargetHandoffBusy(true)
+    try {
+      return await handoffPersonaTarget(
+        {
+          actions,
+          context,
+          personaTitle: personaTitleOf(snapshotRef.current),
+          running: runningNow,
+          getTargetText: (nextTarget) => {
+            if (nextTarget.kind === 'intro') return introTextRef.current
+            if (nextTarget.kind === 'templateDraft') return documentDraftRef.current?.content ?? ''
+            const index = nextTarget.fieldIndex
+            if (typeof index !== 'number' || !Number.isInteger(index)
+              || index < 0 || index >= introFields.length) return ''
+            const field = introFields[index]
+            return field ? introValueOf(draftRef.current, field.key) : ''
+          },
+        },
+        target,
+      )
+    } catch {
+      return { ok: false, message: '未能把人设修改位置带到原生对话；当前草稿、确认状态与正式档案保持不变。' }
+    } finally {
+      handoffBusyRef.current = false
+      if (mountedRef.current) setTargetHandoffBusy(false)
+    }
+  }
+  const personaTargetHandler = typeof actions?.bringToConversation === 'function'
+    ? handlePersonaTarget
+    : undefined
 
   return (
     <RestoredRoot
@@ -690,7 +743,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
               onClick={() => {
                 const next = !templatePickerOpen
                 setTemplatePickerOpen(next)
-                if (next) templateDrawerRef.current?.scrollIntoView({ block: 'nearest' })
+                if (next) templateDrawerRef.current?.scrollIntoView({ block: 'center' })
               }}
             >
               <IconChevronDown size={14} />
@@ -698,7 +751,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
             </Button>
             {aiAssistant}
             <Button
-              variant="primary"
+              variant="secondary"
               size="sm"
               data-persona-new=""
               onClick={() => createNewDraft()}
@@ -726,7 +779,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
         }
       />
 
-      <RestoredBody defaultWidth={1040} minWidth={640}>
+      <RestoredBody defaultWidth={1240} minWidth={640}>
         <StudioToastStack
           items={[
             ...(alert ? [{
@@ -767,6 +820,9 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
         />
         <PersonaWorkspaceView
           uid={uid}
+          targetDisabled={personaTargetBusy}
+          targetBusy={targetHandoffBusy}
+          onTarget={personaTargetHandler}
           templatePickerOpen={templatePickerOpen}
           templateDrawerRef={templateDrawerRef}
           currentPersonaTitle={catalog.currentPersonaTitle}
@@ -790,6 +846,7 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
           }}
           historyDetailOpen={historyDetailOpen}
           onCloseHistory={() => setHistoryDetailOpen(false)}
+          onOpenHistory={() => setHistoryDetailOpen(true)}
           history={{
             entries: history.entries,
             status: history.status,
@@ -819,6 +876,9 @@ export function RestoredPersonaStudio(props: StudioPageProps & { aiAssistant?: R
             onIntroChange: setIntroText,
             onClear: () => setIntroText(''),
             onGenerate: () => void runIntroSkill(),
+            targetDisabled: personaTargetBusy,
+            targetBusy: targetHandoffBusy,
+            onTarget: personaTargetHandler,
           }}
           archiveCard={{
             draft,

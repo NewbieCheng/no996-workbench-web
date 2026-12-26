@@ -5,11 +5,10 @@
  * 候选默认全部未勾选，用户显式勾选并点击“确认写入所选”后由页面写入草稿。
  */
 import { Sparkles } from 'lucide-react'
-import { Button, Checkbox, Input, TextArea } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
-import {
-  EXTRACTION_FIELD_LABELS,
-  EXTRACTION_VALUE_LIMITS,
-} from './extraction.ts'
+import { Button, TextArea } from '../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { EXTRACTION_FIELD_LABELS } from './extraction.ts'
+import { ExtractionCandidateCard } from './ExtractionCandidateCard.tsx'
+import type { ExtractionTargetHandler } from './extraction-target-draft.ts'
 import type {
   ExtractionBatch,
   ExtractionFieldKey,
@@ -34,6 +33,10 @@ export interface ProductIntakePanelProps {
   readonly onSelectAll: (selected: boolean) => void
   readonly onApply: () => void
   readonly onDismiss: () => void
+  /** Another native-draft handoff is in flight; disable only target buttons. */
+  readonly targetBusy?: boolean
+  /** Optional: carry one candidate excerpt (or whole value) to native chat. */
+  readonly onTarget?: ExtractionTargetHandler
 }
 
 export function ProductIntakePanel(props: ProductIntakePanelProps) {
@@ -55,6 +58,8 @@ export function ProductIntakePanel(props: ProductIntakePanelProps) {
     onSelectAll,
     onApply,
     onDismiss,
+    targetBusy = false,
+    onTarget,
   } = props
   const running = runState === 'running'
   const candidates = batch?.candidates ?? []
@@ -129,45 +134,20 @@ export function ProductIntakePanel(props: ProductIntakePanelProps) {
             每条候选都带原文引用；只有勾选并点击「确认写入所选」才会更新对应字段，未勾选的字段保持原样。
             候选 30 分钟内有效；切换产品或修改原始资料后自动作废。
           </p>
-          {batch.candidates.map((candidate, index) => {
-            const existing = candidate.field === 'sellingPoint' ? '' : existingValueOf(candidate.field)
-            const fieldLabel = EXTRACTION_FIELD_LABELS[candidate.field]
-            return (
-              <div
-                className="ph-extractItem"
-                key={candidate.id}
-                data-extract-candidate={candidate.field}
-                data-extract-candidate-id={candidate.id}
-              >
-                <div className="ph-itemHead">
-                  <Checkbox
-                    checked={candidate.selected}
-                    onChange={() => onToggle(candidate.id)}
-                    aria-label={`选择识别字段 ${fieldLabel} ${index + 1}`}
-                    label={<span className="ph-extractField">{fieldLabel}</span>}
-                  />
-                  <Input
-                    type="text"
-                    value={candidate.value}
-                    maxLength={EXTRACTION_VALUE_LIMITS[candidate.field]}
-                    placeholder={`候选${fieldLabel}`}
-                    aria-label={`候选字段 ${fieldLabel} 值`}
-                    onChange={(event) => onUpdate(candidate.id, { value: event.currentTarget.value })}
-                  />
-                </div>
-                <p className="ph-extractQuote" data-extract-quote="">
-                  <span className="ph-extractQuoteLabel">原文依据：</span>
-                  {candidate.quote}
-                </p>
-                {existing && existing !== candidate.value ? (
-                  <p className="ph-extractCurrent">当前草稿：{existing}（勾选并确认后将替换为上方候选）</p>
-                ) : null}
-                {candidate.field === 'sellingPoint' ? (
-                  <p className="ph-extractCurrent">确认后追加到核心卖点，依据使用上面的原文引用；达到上限或重复时跳过。</p>
-                ) : null}
-              </div>
-            )
-          })}
+          {batch.candidates.map((candidate, index) => (
+            <ExtractionCandidateCard
+              key={candidate.id}
+              candidate={candidate}
+              index={index}
+              fieldLabel={EXTRACTION_FIELD_LABELS[candidate.field]}
+              existingValue={candidate.field === 'sellingPoint' ? '' : existingValueOf(candidate.field)}
+              targetDisabled={running || Boolean(blockedReason)}
+              targetBusy={targetBusy}
+              onToggle={() => onToggle(candidate.id)}
+              onValueChange={(value) => onUpdate(candidate.id, { value })}
+              onTarget={onTarget}
+            />
+          ))}
           <div className="ph-stageActions">
             <Button
               variant="primary"

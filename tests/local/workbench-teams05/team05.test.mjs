@@ -319,7 +319,7 @@ test('Phase3 step05: two native DSH Agent Teams members, one shared task, target
       pkgVersions[name] = JSON.parse(readFileSync(join(repoRoot, 'node_modules', '@deepseek-ai', name, 'package.json'), 'utf8')).version
     }
     facts.versions = pkgVersions
-    check('official Host version is 0.4.0-alpha.1', gen1.host.version === '0.4.0-alpha.1', gen1.host.version)
+    check('official Host version is 0.4.0-alpha.2', gen1.host.version === '0.4.0-alpha.2', gen1.host.version)
 
     // Preset roster/read are available over official RPC in stock Host.
     const rosterBefore = await gen1.rpc('agentPresets/list', {})

@@ -1,5 +1,5 @@
 /**
- * Pure evidence extraction and attachment verification for the three visual
+ * Pure evidence extraction and attachment verification for the four visual
  * pages' real image results.
  *
  * This module never renders chat, sends prompts, reads credentials, or talks

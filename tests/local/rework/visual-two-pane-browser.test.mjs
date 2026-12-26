@@ -34,6 +34,7 @@ import { useOfficialImageSession } from './plugins/workbench-brand/src/client/st
 import { createOfficialVisualImageChannel } from './plugins/workbench-brand/src/client/studios/restored/visual-chat/official-channel.ts'
 import restoredCss from './plugins/workbench-brand/src/client/studios/restored/shared/restored.css'
 import visualChatCss from './plugins/workbench-brand/src/client/studios/restored/visual-chat/visual-chat.css'
+import visualChatGalleryCss from './plugins/workbench-brand/src/client/studios/restored/visual-chat/visual-chat-gallery.css'
 import { SHARED_CSS } from './shared/workbench-ui/client/ui.tsx'
 
 let root = null
@@ -74,7 +75,7 @@ function Host({ pageId, withEntry }) {
   const title = VISUAL_TWO_PANE_COPY[pageId].title
   React.useEffect(() => {
     const style = document.createElement('style')
-      style.textContent = SHARED_CSS + '\\n' + restoredCss + '\\n' + visualChatCss
+      style.textContent = SHARED_CSS + '\\n' + restoredCss + '\\n' + visualChatCss + '\\n' + visualChatGalleryCss
     document.head.appendChild(style)
     return () => style.remove()
   }, [])

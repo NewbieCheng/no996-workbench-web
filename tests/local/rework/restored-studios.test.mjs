@@ -90,6 +90,19 @@ test('StudioHost serves the restored components for all 11 restored pages', () =
   }
 })
 
+test('titles SSR shows real empty-state summary without placeholder metrics, relay round or chart tab', () => {
+  const html = renderHost({ pageId: 'titles', context: { spaceId: 'test-space' } })
+  for (const expected of ['创作状态', '标题候选', '尚无标题草稿', '尚未运行 AI', '仅带到 AI 对话']) {
+    assert.ok(html.includes(expected), `titles SSR missing ${expected}`)
+  }
+  for (const placeholder of [
+    '进化图', '尚无生成结果', '第 0 轮', '待接入', '首选综合分',
+    '预估点击率', '可信度', '最优曲线', '迭代轮次', '—',
+  ]) {
+    assert.equal(html.includes(placeholder), false, `titles SSR still renders placeholder ${placeholder}`)
+  }
+})
+
 test('all 17 studios omit obsolete draft footers with and without AI handoff', () => {
   const ids = new Set(studioUi.STUDIO_PAGE_IDS)
   assert.equal(ids.size, 17)
@@ -371,8 +384,9 @@ test('all restored pages share one main-branch topbar, centered body and drag ha
     assert.equal(/<option\b/.test(source), false, `${file} still renders a native <option>`)
     assert.equal(source.includes('HTMLSelectElement'), false, `${file} still relies on HTMLSelectElement`)
   }
+  // Titles removed its secondary result tabs together with the unbacked chart
+  // view; digital-human still carries the shared secondary tab class.
   for (const [file, token] of [
-    ['titles', 'no996-seg'],
     ['digital-human', 'no996-seg'],
   ]) {
     assert.ok(readPageSource(file).includes(token), `${file} missing shared secondary tab class ${token}`)

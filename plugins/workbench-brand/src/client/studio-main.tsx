@@ -6,7 +6,14 @@
  * and no chat/input UI is recreated.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { StudioHost, type StudioActions, type StudioHandoff, type StudioPageId } from './studios/index.ts'
+import {
+  StudioHost,
+  type StudioActions,
+  type StudioDraftFileInput,
+  type StudioDraftFileResult,
+  type StudioHandoff,
+  type StudioPageId,
+} from './studios/index.ts'
 import { createStudioExecutionBridge, type StudioExecutionBridge } from './studios/studio-execution-bridge.ts'
 import { PersonaAssistantHost } from './studio-persona-assistant.tsx'
 import { StudioRunStatusBar } from './studios/StudioRunStatusBar.tsx'
@@ -14,8 +21,10 @@ import { useStudioStyle } from './studios/useStudioStyle.ts'
 import { createStudioStorage } from './studio-storage.ts'
 import { createSerializedRunPersister } from './studio-run-persist.ts'
 import type { NativeChatDockHandle } from './chat/index.ts'
+import { resolveDraftImageTarget } from './chat/draft-writer.ts'
 import type { StudioExecutionAdapter, StudioReference, StudioStorage } from './studios/types.ts'
 import { createStudioKnowledgeClient, type StudioKnowledgeClient } from './studio-knowledge.ts'
+import { isConfirmedSessionTarget, placeDraftInOfficialChat } from './studio-handoff-target.ts'
 import { StudioKnowledgePicker } from './studio-knowledge-picker.tsx'
 import { StudioTopbarExtrasProvider } from './studios/restored/shared/StudioTopbarExtras.tsx'
 import { guardStudioExecutionWithKnowledge } from './studio-knowledge-guard.ts'
@@ -49,6 +58,11 @@ export interface StudioPanelProps {
   documentId?: string | null
   /** Official conversation.input draft writer for the already retained target session. */
   writeDraft?: (sessionId: string, text: string) => boolean
+  /** Explicit user-click attachment staging through the exported ConversationController draft API. */
+  attachDraftImage?: (
+    sessionId: string,
+    input: StudioDraftFileInput,
+  ) => StudioDraftFileResult | Promise<StudioDraftFileResult>
   /** Brand-owned same-origin studio storage; injectable for isolated UI tests. */
   studioStorage?: StudioStorage | null
   /** Same-origin knowledge client; injectable for isolated UI tests. Loads only after click. */
@@ -85,6 +99,7 @@ export function StudioPanel({
   projectId = null,
   documentId = null,
   writeDraft,
+  attachDraftImage,
   studioStorage,
   knowledgeClient,
 }: StudioPanelProps) {
@@ -127,8 +142,7 @@ export function StudioPanel({
       if (!chatDock) return false
       try {
         chatDock.open({ presentation: 'dock', target: sessionId, ...(label ? { label } : {}) })
-        const target = chatDock.getSnapshot().target
-        return target?.kind === 'session' && target.sessionId === sessionId
+        return isConfirmedSessionTarget(chatDock.getSnapshot(), sessionId)
       } catch {
         return false
       }
@@ -137,33 +151,53 @@ export function StudioPanel({
       if (!chatDock || !text.trim()) return 'failed'
       try {
         chatDock.open({ presentation: 'dock', target: sessionId, label: '历史结果' })
-        const target = chatDock.getSnapshot().target
-        if (target?.kind !== 'session' || target.sessionId !== sessionId) return 'failed'
+        if (!isConfirmedSessionTarget(chatDock.getSnapshot(), sessionId)) return 'failed'
       } catch {
         return 'failed'
       }
       const copied = await copyHandoffText(text)
       return copied ? 'copied' : 'failed'
     },
-    bringToConversation: async (handoff: StudioHandoff) => {
+    attachDraftFile: async (input) => {
+      const target = chatDock?.getSnapshot?.().target
+      const destination = resolveDraftImageTarget(target, input.expectedSessionId)
+      if (!destination.ok) return destination
+      if (!attachDraftImage) {
+        return { ok: false, message: '当前宿主未提供原生图片附件入口；仍可复制或下载局部图。' }
+      }
+      try {
+        return await attachDraftImage(destination.sessionId, input)
+      } catch {
+        return { ok: false, message: '原生图片附件未能加入，尚未发送；局部图未被修改。' }
+      }
+    },
+    bringToConversation: async (handoff: StudioHandoff, options) => {
       // Prepare the user's draft for transfer, then open the real official
       // conversation. The draft is never auto-sent and no local chat is drawn.
       const draftText = handoff.draftText ?? ''
       let placed = false
       if (chatDock) {
-        chatDock.open({ presentation: 'dock' })
-        const target = chatDock.getSnapshot().target
-        if (target?.kind === 'session' && draftText && writeDraft) {
-          try { placed = writeDraft(target.sessionId, draftText) } catch { placed = false }
-        }
-        if (placed) return true
+        const targetSessionId = options?.targetSessionId
+        const strict = Boolean(targetSessionId?.trim()) || handoff.mode === 'rewrite'
+        const result = await placeDraftInOfficialChat({
+          chatDock,
+          writeDraft,
+          draftText,
+          targetSessionId,
+          requireTarget: strict,
+        })
+        if (result.placed) return true
+        // Targeted carries must never borrow another Session or create one just
+        // because the verified target could not be confirmed; report the real
+        // failure so the page keeps its draft and boundary.
+        if (strict) return false
         return await copyHandoffText(draftText)
       }
       const copied = await copyHandoffText(draftText)
       openConversation()
       return copied
     },
-  }), [openWorkbench, openStudio, openConversation, chatDock, writeDraft])
+  }), [openWorkbench, openStudio, openConversation, chatDock, writeDraft, attachDraftImage])
 
   const effectivePageId: StudioPageId = pageId ?? 'titles'
   const bridge = useMemo(() => {

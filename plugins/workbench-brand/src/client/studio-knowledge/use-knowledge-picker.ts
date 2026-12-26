@@ -140,6 +140,10 @@ export function useStudioKnowledgePicker({
   }
 
   function handleClearLoaded(): void {
+    if (phase === 'listing' || phase === 'loading') {
+      seqRef.current += 1
+      setPhase('idle')
+    }
     setReceipt(null)
     setError(null)
     onClearLoaded?.()

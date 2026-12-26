@@ -15,6 +15,7 @@ export interface VisualLeftPaneProps {
   readonly studioReady: boolean
   readonly executionReason: string | undefined
   readonly handoffAvailable: boolean
+  readonly targetBusy?: boolean
   readonly onGenerate: () => void
   readonly onCancel: () => void
   readonly onHandoff: () => void
@@ -29,6 +30,7 @@ export function VisualLeftPane({
   studioReady,
   executionReason,
   handoffAvailable,
+  targetBusy = false,
   onGenerate,
   onCancel,
   onHandoff,
@@ -69,10 +71,10 @@ export function VisualLeftPane({
             <Button
               type="button"
               variant="secondary"
-              disabled={running || handoffState === 'sending'}
+              disabled={running || handoffState === 'sending' || targetBusy}
               onClick={onHandoff}
             >
-              {handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
+              {handoffState === 'sending' ? '正在带入 AI 对话…' : targetBusy ? '正在带入…' : '仅带到 AI 对话'}
             </Button>
           ) : null}
         </div>

@@ -30,7 +30,7 @@ npm start (scripts/start-workbench.mjs)
             └─ 装配器 server/workbench-app/adapter.ts
                  ├─ 叠加配置 config/workbench-web.patch.yml
                  ├─ 官方 CLI profile 登记（预装/用户插件）
-                 └─ 每个空间独占一个官方 DSH Web Host（基线 0.4.0-alpha.1）
+                 └─ 每个空间独占一个官方 DSH Web Host（基线 0.4.0-alpha.2）
                       ├─ 独占可写 DSH_HOME 与动态端口（127.0.0.1:<port>）
                       ├─ 官方 /api/* 与 WebSocket（对话、模型、工具、审批、Team）
                       └─ 本仓库业务路由 /local/v1/*（auth: required）

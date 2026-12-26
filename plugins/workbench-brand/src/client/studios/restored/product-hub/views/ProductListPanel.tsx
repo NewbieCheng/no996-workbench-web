@@ -1,5 +1,5 @@
 /**
- * 产品列表受控面板：搜索、空态、示例导入入口与数据表。
+ * 产品台账受控面板：搜索、空态、示例导入入口与数据表。
  * 只接收数据与回调，不直接读写宿主存储；行点击由页面注入。
  */
 import { FileText, Plus, Search } from 'lucide-react'
@@ -32,34 +32,28 @@ export function ProductListPanel(props: {
 }) {
   const {
     hostCount, searchableCount, filteredCount, query, onQueryChange, pendingSeedCount, seedImporting,
-    onImportSeeds, onNewProduct, rows, currentKey, hasDraft, onRowClick,
+    onImportSeeds, rows, currentKey, hasDraft, onRowClick,
   } = props
+  const hasLibrary = searchableCount > 0
+  const actions = hasLibrary && pendingSeedCount > 0 ? (
+    <Button
+      variant="secondary"
+      size="sm"
+      disabled={seedImporting}
+      onClick={onImportSeeds}
+      data-product-import-seeds=""
+    >
+      <Plus size={12} aria-hidden="true" />
+      <span>{seedImporting ? '导入中…' : `导入示例产品（${pendingSeedCount}）`}</span>
+    </Button>
+  ) : null
   return (
     <StudioSection
-      title="产品列表"
-      subtitle="当前空间的产品档案与本地草稿；点击一行切换，下方会载入对应的产品档案与三阶段分析。"
+      title="产品台账"
+      subtitle="当前空间的产品档案与本地草稿；点击一行切换，下方载入对应档案、阶段路线与成果。"
       badge={`${filteredCount} 款`}
-      className="ph-list"
-      actions={
-        <>
-          {pendingSeedCount > 0 ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={seedImporting}
-              onClick={onImportSeeds}
-              data-product-import-seeds=""
-            >
-              <Plus size={12} aria-hidden="true" />
-              <span>{seedImporting ? '导入中…' : `导入示例产品（${pendingSeedCount}）`}</span>
-            </Button>
-          ) : null}
-          <Button variant="secondary" size="sm" onClick={onNewProduct}>
-            <Plus size={12} aria-hidden="true" />
-            <span>新建产品</span>
-          </Button>
-        </>
-      }
+      className="ph-ledger"
+      actions={actions}
     >
       <div className="ph-listToolbar">
         <Input
@@ -94,21 +88,6 @@ export function ProductListPanel(props: {
             <strong>还没有产品档案</strong>
             <p>{PRODUCT_TABLE_EMPTY_TEXT}</p>
           </div>
-          {pendingSeedCount > 0 ? (
-            <Button
-              variant="secondary"
-              disabled={seedImporting}
-              onClick={onImportSeeds}
-              data-product-import-seeds-empty=""
-            >
-              <Plus size={13} aria-hidden="true" />
-              <span>{seedImporting ? '导入中…' : '导入示例产品'}</span>
-            </Button>
-          ) : null}
-          <Button variant="primary" onClick={onNewProduct}>
-            <Plus size={13} aria-hidden="true" />
-            <span>新建产品</span>
-          </Button>
         </div>
       ) : query.trim() && filteredCount === 0 ? (
         <div className="ph-emptyBox" role="status" data-product-empty="search">
@@ -117,23 +96,24 @@ export function ProductListPanel(props: {
             <strong>没有匹配的产品</strong>
             <p>未找到与「{query.trim()}」匹配的产品；可清除搜索查看全部。</p>
           </div>
-          <Button variant="secondary" onClick={() => onQueryChange('')}>
+          <Button variant="secondary" size="sm" onClick={() => onQueryChange('')}>
             清除搜索
           </Button>
         </div>
-      ) : null}
-      <StudioDataTable<ProductListRow>
-        columns={buildProductColumns({
-          hasDraft,
-          isSelected: (row) => row.key === currentKey,
-        })}
-        rows={rows}
-        rowKey={productRowKey}
-        selectedKey={currentKey}
-        onRowClick={onRowClick}
-        emptyText={PRODUCT_TABLE_EMPTY_TEXT}
-        className="ph-table"
-      />
+      ) : (
+        <StudioDataTable<ProductListRow>
+          columns={buildProductColumns({
+            hasDraft,
+            isSelected: (row) => row.key === currentKey,
+          })}
+          rows={rows}
+          rowKey={productRowKey}
+          selectedKey={currentKey}
+          onRowClick={onRowClick}
+          emptyText={PRODUCT_TABLE_EMPTY_TEXT}
+          className="ph-table"
+        />
+      )}
       <p className="ph-hint">
         草稿自动保存在当前空间；点成果卡查看、编辑和确认，归档入库在成果卡中显式操作。
       </p>

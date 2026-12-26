@@ -153,6 +153,7 @@ function LegacyProductImagesStudio({ context, actions }: StudioPageProps) {
             studioReady={wb.studioReady}
             executionReason={exec.status?.reason}
             handoffAvailable={Boolean(actions?.bringToConversation)}
+            targetBusy={wb.targetHandoffBusy}
             onGenerate={() => void wb.handleGenerate()}
             onCancel={exec.cancel}
             onHandoff={() => void wb.handleHandoff()}
@@ -258,6 +259,8 @@ function LegacyProductImagesStudio({ context, actions }: StudioPageProps) {
             onAdopt={() => void wb.handleAdopt()}
             onCandidateChange={exec.setCandidate}
             onRewrite={(field) => void wb.handleRewrite(field)}
+            onTarget={wb.targetHandler}
+            targetBusy={wb.targetHandoffBusy}
             onCancel={exec.cancel}
             saving={history.saving}
           />
@@ -270,7 +273,11 @@ function LegacyProductImagesStudio({ context, actions }: StudioPageProps) {
 /* -------------------------------------------------------------------------- */
 /* 2. 模板海报 (posters)
 /* -------------------------------------------------------------------------- */
-export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
+/**
+ * 旧版模板海报文字方案工作台：模板选择、编辑、生成、采用与历史完整保留，
+ * 只能从新两栏入口的显式 legacy 链接进入，不再作为默认页面。
+ */
+function LegacyPostersStudio({ context, actions }: StudioPageProps) {
   const wb = useVisualWorkbench<PostersDraft>({
     pageId: 'posters',
     label: '模板海报',
@@ -325,6 +332,7 @@ export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
             studioReady={wb.studioReady}
             executionReason={exec.status?.reason}
             handoffAvailable={Boolean(actions?.bringToConversation)}
+            targetBusy={wb.targetHandoffBusy}
             onGenerate={() => void wb.handleGenerate()}
             onCancel={exec.cancel}
             onHandoff={() => void wb.handleHandoff()}
@@ -470,6 +478,8 @@ export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
             onAdopt={() => void wb.handleAdopt()}
             onCandidateChange={exec.setCandidate}
             onRewrite={(field) => void wb.handleRewrite(field)}
+            onTarget={wb.targetHandler}
+            targetBusy={wb.targetHandoffBusy}
             onCancel={exec.cancel}
             saving={history.saving}
           />
@@ -537,6 +547,7 @@ function LegacyPosterRemakeStudio({ context, actions }: StudioPageProps) {
             studioReady={wb.studioReady}
             executionReason={exec.status?.reason}
             handoffAvailable={Boolean(actions?.bringToConversation)}
+            targetBusy={wb.targetHandoffBusy}
             onGenerate={() => void wb.handleGenerate()}
             onCancel={exec.cancel}
             onHandoff={() => void wb.handleHandoff()}
@@ -625,6 +636,8 @@ function LegacyPosterRemakeStudio({ context, actions }: StudioPageProps) {
             onAdopt={() => void wb.handleAdopt()}
             onCandidateChange={exec.setCandidate}
             onRewrite={(field) => void wb.handleRewrite(field)}
+            onTarget={wb.targetHandler}
+            targetBusy={wb.targetHandoffBusy}
             onCancel={exec.cancel}
             saving={history.saving}
           />
@@ -726,6 +739,7 @@ function LegacyDetailPageStudio({ context, actions }: StudioPageProps) {
             studioReady={wb.studioReady}
             executionReason={exec.status?.reason}
             handoffAvailable={Boolean(actions?.bringToConversation)}
+            targetBusy={wb.targetHandoffBusy}
             onGenerate={() => void wb.handleGenerate()}
             onCancel={exec.cancel}
             onHandoff={() => void wb.handleHandoff()}
@@ -840,6 +854,8 @@ function LegacyDetailPageStudio({ context, actions }: StudioPageProps) {
             onAdopt={() => void wb.handleAdopt()}
             onCandidateChange={exec.setCandidate}
             onRewrite={(field) => void wb.handleRewrite(field)}
+            onTarget={wb.targetHandler}
+            targetBusy={wb.targetHandoffBusy}
             onCancel={exec.cancel}
             saving={history.saving}
           />
@@ -850,8 +866,20 @@ function LegacyDetailPageStudio({ context, actions }: StudioPageProps) {
 }
 
 /* -------------------------------------------------------------------------- */
-/* 两栏入口：产品细节图 / 海报复刻 / 电商详情页沿用 VisualStudioEntry 路由      */
+/* 两栏入口：产品细节图 / 模板海报 / 海报复刻 / 电商详情页沿用 VisualStudioEntry */
 /* -------------------------------------------------------------------------- */
+
+export function RestoredPostersStudio({ context, actions }: StudioPageProps) {
+  return (
+    <VisualStudioEntry
+      pageId="posters"
+      title="模板海报"
+      context={context}
+      actions={actions}
+      legacy={<LegacyPostersStudio context={context} actions={actions} />}
+    />
+  )
+}
 
 export function RestoredProductImagesStudio({ context, actions }: StudioPageProps) {
   return (

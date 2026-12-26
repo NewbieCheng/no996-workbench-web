@@ -571,9 +571,13 @@ test('提案标题、正文、来源与记忆回执解析保持原截断和校�
 
 test('拆出的模块无 React/DOM 依赖，persona.tsx 保留原路径、入口与 JSX', () => {
   const moduleFiles = readdirSync(personaDir).filter((name) => name.endsWith('.ts')).sort()
-  assert.deepEqual(moduleFiles, ['archive.ts', 'draft.ts', 'intro.ts', 'options.ts', 'proposal.ts', 'types.ts'])
+  assert.deepEqual(moduleFiles, [
+    'archive.ts', 'draft.ts', 'intro.ts', 'options.ts', 'proposal.ts',
+    'target-draft.ts', 'target-handoff.ts', 'types.ts',
+  ])
   const allowedSpecifiers = new Set([
     './types.ts', './options.ts', './draft.ts', './archive.ts', './proposal.ts', './intro.ts', '../../types.ts',
+    './target-draft.ts', '../shared/shell/handoff.ts',
   ])
   for (const file of moduleFiles) {
     const source = readFileSync(resolve(personaDir, file), 'utf8')
@@ -602,7 +606,10 @@ test('拆出的模块无 React/DOM 依赖，persona.tsx 保留原路径、入口
     'PersonaMoreMenu.tsx must use the shared workbench-ui Button',
   )
   assert.equal(moreMenuSource.includes('<RestoredTopbarButton'), false)
-  for (const subpath of ['./persona/types.ts', './persona/options.ts', './persona/draft.ts', './persona/archive.ts', './persona/intro.ts']) {
+  for (const subpath of [
+    './persona/types.ts', './persona/options.ts', './persona/draft.ts', './persona/archive.ts', './persona/intro.ts',
+    './persona/target-handoff.ts', './persona/target-draft.ts',
+  ]) {
     assert.ok(personaSource.includes(`from '${subpath}'`), `persona.tsx missing explicit import ${subpath}`)
   }
   const memoryHookSource = read('plugins/workbench-brand/src/client/studios/restored/persona/hooks/usePersonaMemoryProposal.ts')

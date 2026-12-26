@@ -1,0 +1,955 @@
+/*
+ * 爆款文案工作台 — page-owned editorial desk stylesheet.
+ *
+ * Every selector is scoped under `.no996-restored .cp-workspace`, so none of
+ * this leaks into other studios. Controls keep their shared skin from
+ * `shared/workbench-ui`; this file only owns layout, typography of the
+ * manuscript and the warm-paper surface. Colours bridge to the shared
+ * `--wb-*` / `--slr-*` semantic tokens and the host's dual dark markers.
+ */
+
+.no996-restored .cp-workspace {
+  --slr-display: 'Noto Serif SC', 'Source Han Serif SC', 'Source Han Serif CN', 'Songti SC', 'STSong', 'SimSun', Georgia, serif;
+  --cp-sans: var(--wb-font);
+  --cp-paper: color-mix(in srgb, var(--wb-surface) 91%, #e7d5b9);
+  --cp-sheet: color-mix(in srgb, var(--wb-surface) 96.5%, #d8b98f);
+  --cp-rule: color-mix(in srgb, var(--wb-fg) 20%, transparent);
+  --cp-rule-soft: color-mix(in srgb, var(--wb-fg) 10%, transparent);
+  --cp-rule-faint: color-mix(in srgb, var(--wb-fg) 6%, transparent);
+  --cp-accent-ink: color-mix(in srgb, var(--wb-accent) 84%, var(--wb-fg));
+
+  display: flex;
+  flex-direction: column;
+  gap: clamp(18px, 2vw, 26px);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  color: var(--wb-fg);
+  font-family: var(--cp-sans);
+}
+
+body[data-ds-dark-theme] .no996-restored .cp-workspace,
+html.dark .no996-restored .cp-workspace {
+  --cp-paper: #171512;
+  --cp-sheet: #201c18;
+  --cp-rule: color-mix(in srgb, var(--wb-fg) 26%, transparent);
+  --cp-rule-soft: color-mix(in srgb, var(--wb-fg) 13%, transparent);
+  --cp-rule-faint: color-mix(in srgb, var(--wb-fg) 8%, transparent);
+}
+
+/* Warm, full-bleed desk band for the working view; history keeps its own page. */
+.no996-restored .cp-workspace:not(.is-history) {
+  width: calc(100% + 2 * var(--restored-gutter, 24px));
+  margin-inline: calc(-1 * var(--restored-gutter, 24px));
+  flex: 0 0 auto;
+  padding: clamp(22px, 2.6vw, 40px) var(--restored-gutter, 24px) clamp(30px, 3.4vw, 52px);
+  background: var(--cp-paper);
+  border-top: 1px solid var(--cp-rule-soft);
+  border-bottom: 1px solid var(--cp-rule-soft);
+}
+
+.no996-restored .cp-workspace.is-history {
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+/* ------------------------------------------------------------------ */
+/* Masthead / hero                                                     */
+/* ------------------------------------------------------------------ */
+
+.no996-restored .cp-workspace .cp-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(300px, 0.78fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-items: end;
+  padding-bottom: clamp(22px, 2.6vw, 34px);
+  border-bottom: 1px solid var(--cp-rule);
+}
+
+.no996-restored .cp-workspace .cp-hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 64px;
+  height: 2px;
+  background: var(--wb-accent);
+}
+
+.no996-restored .cp-workspace .cp-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-kickerBar {
+  flex: none;
+  width: 28px;
+  height: 2px;
+  background: var(--wb-accent);
+}
+
+.no996-restored .cp-workspace .cp-heroTitle {
+  max-width: 15em;
+  margin: 18px 0 0;
+  font-family: var(--slr-display);
+  font-size: clamp(28px, 3.6vw, 48px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: var(--wb-fg);
+  text-wrap: balance;
+}
+
+.no996-restored .cp-workspace .cp-heroAccent {
+  margin: 0 0.06em;
+  font-style: normal;
+  color: var(--cp-accent-ink);
+}
+
+.no996-restored .cp-workspace .cp-heroLead {
+  max-width: 41em;
+  margin: 16px 0 0;
+  font-size: clamp(13.5px, 1.08vw, 15.5px);
+  line-height: 1.9;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-heroMeta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--cp-rule);
+  border-left: 1px solid var(--cp-rule-soft);
+}
+
+.no996-restored .cp-workspace .cp-heroMetaItem {
+  min-width: 0;
+  padding: 14px 16px 14px 18px;
+  border-right: 1px solid var(--cp-rule-soft);
+  border-bottom: 1px solid var(--cp-rule-soft);
+}
+
+.no996-restored .cp-workspace .cp-heroMetaItem dt {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.12em;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-heroMetaItem dd {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--wb-fg);
+  overflow-wrap: anywhere;
+}
+
+.no996-restored .cp-workspace .cp-heroStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+}
+
+.no996-restored .cp-workspace .cp-heroStatusDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--wb-muted);
+}
+
+.no996-restored .cp-workspace .cp-heroStatus.is-ready .cp-heroStatusDot,
+.no996-restored .cp-workspace .cp-heroStatus.is-done .cp-heroStatusDot,
+.no996-restored .cp-workspace .cp-heroStatus.is-draft .cp-heroStatusDot {
+  background: var(--wb-ok);
+}
+
+.no996-restored .cp-workspace .cp-heroStatus.is-running .cp-heroStatusDot {
+  background: var(--wb-accent);
+  animation: cp-dot-breathe 1.4s ease-in-out infinite;
+}
+
+.no996-restored .cp-workspace .cp-heroStatus.is-pending .cp-heroStatusDot,
+.no996-restored .cp-workspace .cp-heroStatus.is-cancelled .cp-heroStatusDot {
+  background: var(--wb-warn);
+}
+
+.no996-restored .cp-workspace .cp-heroStatus.is-error .cp-heroStatusDot {
+  background: var(--wb-danger);
+}
+
+/* ------------------------------------------------------------------ */
+/* The desk: compact brief left, manuscript stage right                */
+/* ------------------------------------------------------------------ */
+
+.no996-restored .cp-workspace .cp-desk {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+}
+
+.no996-restored .cp-workspace .cp-brief {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 var(--cp-brief-width, 35%);
+  gap: 14px;
+  min-width: 0;
+  max-width: 520px;
+  padding-right: clamp(10px, 1.2vw, 18px);
+  box-sizing: border-box;
+}
+
+.no996-restored .cp-workspace .cp-desk > [data-no996-col-divider] {
+  width: 16px;
+}
+
+.no996-restored .cp-workspace .cp-briefHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 2px solid var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-sectionNo {
+  flex: none;
+  margin-top: 1px;
+  font-family: var(--slr-display);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--wb-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.no996-restored .cp-workspace .cp-sectionBody {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.no996-restored .cp-workspace .cp-eyebrow {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-sectionTitle {
+  margin: 4px 0 0;
+  font-family: var(--slr-display);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-sectionLead {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-briefBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.no996-restored .cp-workspace .cp-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-width: 0;
+}
+
+.no996-restored .cp-workspace .cp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.no996-restored .cp-workspace .cp-fieldRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.no996-restored .cp-workspace .cp-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.015em;
+  color: var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-labelReq {
+  margin-left: 3px;
+  font-weight: 700;
+  color: var(--cp-accent-ink);
+}
+
+.no996-restored .cp-workspace .cp-labelHint {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-notices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.no996-restored .cp-workspace .cp-note {
+  margin: 0;
+  padding: 9px 12px;
+  border-left: 2px solid var(--cp-rule);
+  background: color-mix(in srgb, var(--wb-fg) 3%, transparent);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--wb-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.no996-restored .cp-workspace .cp-note--alert {
+  border-left-color: var(--wb-danger);
+  color: var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 15px;
+  border-top: 1px solid var(--cp-rule-soft);
+  min-width: 0;
+}
+
+.no996-restored .cp-workspace .cp-primarySlot {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+
+.no996-restored .cp-workspace .cp-primarySlot > * {
+  justify-self: stretch;
+  width: 100%;
+}
+
+.no996-restored .cp-workspace .cp-secondaryActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.no996-restored .cp-workspace .cp-actionNote {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--wb-fg-2);
+}
+
+/* ------------------------------------------------------------------ */
+/* Stage header, context strip and run feedback                        */
+/* ------------------------------------------------------------------ */
+
+.no996-restored .cp-workspace .cp-stage {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  gap: 0;
+  min-width: 0;
+  padding-left: clamp(4px, 0.8vw, 12px);
+  box-sizing: border-box;
+}
+
+.no996-restored .cp-workspace .cp-stageBar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 18px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 2px solid var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-stageHead {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.no996-restored .cp-workspace .cp-stageTitle {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 4px 0 0;
+  font-family: var(--slr-display);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-stageCount {
+  font-family: var(--cp-sans);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+  color: var(--wb-fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.no996-restored .cp-workspace .cp-stageTools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  padding-top: 2px;
+}
+
+.no996-restored .cp-workspace .cp-toolNote {
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--wb-fg-2);
+  white-space: nowrap;
+}
+
+.no996-restored .cp-workspace .cp-contextBar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-top: 14px;
+  border-top: 1px solid var(--cp-rule-soft);
+  border-bottom: 1px solid var(--cp-rule);
+  background: color-mix(in srgb, var(--wb-fg) 2.5%, transparent);
+}
+
+.no996-restored .cp-workspace .cp-contextGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.no996-restored .cp-workspace .cp-contextItem {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 16px;
+  border-right: 1px solid var(--cp-rule-soft);
+  white-space: nowrap;
+}
+
+.no996-restored .cp-workspace .cp-contextKey {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.13em;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-contextVal {
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.5;
+  color: var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-runSlot {
+  display: flex;
+  align-items: center;
+  padding: 8px 14px;
+  margin-left: auto;
+}
+
+.no996-restored .cp-workspace .cp-runChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+  color: var(--wb-fg);
+  white-space: nowrap;
+}
+
+.no996-restored .cp-workspace .cp-runDot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wb-muted);
+}
+
+.no996-restored .cp-workspace .cp-runChip.is-running .cp-runDot {
+  background: var(--wb-accent);
+  animation: cp-dot-breathe 1.4s ease-in-out infinite;
+}
+
+.no996-restored .cp-workspace .cp-runChip.is-done .cp-runDot,
+.no996-restored .cp-workspace .cp-runChip.is-draft .cp-runDot {
+  background: var(--wb-ok);
+}
+
+.no996-restored .cp-workspace .cp-runChip.is-pending .cp-runDot,
+.no996-restored .cp-workspace .cp-runChip.is-cancelled .cp-runDot {
+  background: var(--wb-warn);
+}
+
+.no996-restored .cp-workspace .cp-runChip.is-error .cp-runDot {
+  background: var(--wb-danger);
+}
+
+.no996-restored .cp-workspace .cp-runMessage {
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--cp-rule);
+  background: color-mix(in srgb, var(--wb-fg) 3%, transparent);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--wb-fg-2);
+  overflow-wrap: anywhere;
+}
+
+.no996-restored .cp-workspace .cp-runMessage.is-error {
+  border-left-color: var(--wb-danger);
+  background: color-mix(in srgb, var(--wb-danger) 7%, transparent);
+  color: var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-runMessage.is-done {
+  border-left-color: var(--wb-ok);
+  color: var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-runMessage.is-running {
+  border-left-color: var(--wb-accent);
+  color: var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-runMessage.is-pending,
+.no996-restored .cp-workspace .cp-runMessage.is-cancelled {
+  border-left-color: var(--wb-warn);
+  color: var(--wb-fg);
+}
+
+/* ------------------------------------------------------------------ */
+/* The manuscript sheet                                                */
+/* ------------------------------------------------------------------ */
+
+.no996-restored .cp-workspace .cp-sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: clamp(400px, 48vh, 580px);
+  margin-top: 18px;
+  padding: clamp(26px, 3.1vw, 46px) clamp(22px, 3.2vw, 48px) clamp(20px, 2.4vw, 32px);
+  background: var(--cp-sheet);
+  border: 1px solid var(--cp-rule-soft);
+  border-top: 3px solid var(--wb-fg);
+  border-radius: 2px;
+  box-sizing: border-box;
+}
+
+/* Existing output element keeps its class as a stable selection/copy hook. */
+.no996-restored .cp-workspace .cp-sheet .rv-outputPre {
+  max-height: min(58vh, 620px);
+  margin: 0;
+  padding: 0 8px 0 0;
+  overflow-y: auto;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: var(--cp-sans);
+  font-size: clamp(15px, 1.1vw, 16.5px);
+  font-weight: 400;
+  line-height: 1.98;
+  letter-spacing: 0.012em;
+  color: var(--wb-fg);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--wb-fg) 24%, transparent) transparent;
+}
+
+.no996-restored .cp-workspace .cp-sheet .rv-outputPre::first-line {
+  font-size: 1.2em;
+  font-weight: 700;
+  line-height: 1.7;
+  letter-spacing: -0.005em;
+}
+
+.no996-restored .cp-workspace .cp-sheetFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: clamp(22px, 2.8vw, 36px);
+  padding-top: 14px;
+  border-top: 1px solid var(--cp-rule-soft);
+}
+
+.no996-restored .cp-workspace .cp-sheetFootRule {
+  flex: none;
+  width: 22px;
+  height: 2px;
+  background: var(--wb-accent);
+}
+
+.no996-restored .cp-workspace .cp-sheetFootNote {
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-targetNote {
+  margin: 16px 0 0;
+  padding: 10px 13px;
+  border-left: 2px solid var(--wb-accent);
+  background: color-mix(in srgb, var(--wb-accent) 6%, transparent);
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--wb-fg);
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------ */
+/* Empty / running / pending manuscript states                         */
+/* ------------------------------------------------------------------ */
+
+.no996-restored .cp-workspace .cp-blank {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.no996-restored .cp-workspace .cp-blankTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--cp-rule-soft);
+}
+
+.no996-restored .cp-workspace .cp-blankKicker {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-blankBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  flex: 1 1 auto;
+  max-width: 35em;
+  padding: clamp(30px, 4.2vw, 56px) 0;
+}
+
+.no996-restored .cp-workspace .cp-blankMark {
+  display: block;
+  height: 0.46em;
+  margin-bottom: 20px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(64px, 6.4vw, 92px);
+  font-weight: 700;
+  line-height: 0.8;
+  color: var(--cp-accent-ink);
+  user-select: none;
+}
+
+.no996-restored .cp-workspace .cp-idleTitle {
+  margin: 0;
+  font-family: var(--slr-display);
+  font-size: clamp(26px, 2.5vw, 35px);
+  font-weight: 700;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  color: var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-idleDesc {
+  max-width: 36em;
+  margin: 14px 0 0;
+  font-size: 14px;
+  line-height: 1.9;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-blankRule {
+  width: 40px;
+  height: 2px;
+  margin: 22px 0 16px;
+  background: var(--wb-accent);
+}
+
+.no996-restored .cp-workspace .cp-blankGuide {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-blankGuide strong {
+  font-weight: 650;
+  color: var(--wb-fg);
+}
+
+.no996-restored .cp-workspace .cp-idlePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.no996-restored .cp-workspace .cp-idlePill {
+  padding: 3px 10px;
+  border: 1px solid var(--cp-rule);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--wb-fg) 2.5%, transparent);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  color: var(--wb-fg-2);
+}
+
+.no996-restored .cp-workspace .cp-idleCanvas {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  flex: 1 1 auto;
+  min-height: 280px;
+  padding: clamp(28px, 5vw, 64px) 0;
+}
+
+.no996-restored .cp-workspace .cp-idleCanvas .cp-idleMark {
+  display: block;
+  margin-bottom: 16px;
+  font-family: var(--slr-display);
+  font-size: clamp(34px, 4vw, 52px);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--cp-accent-ink);
+  user-select: none;
+}
+
+.no996-restored .cp-workspace .cp-runningRule {
+  display: block;
+  width: min(100%, 420px);
+  height: 2px;
+  margin-top: 24px;
+  background: var(--wb-accent);
+  transform-origin: left center;
+  animation: cp-running-rule 1.7s ease-in-out infinite;
+}
+
+@keyframes cp-running-rule {
+  0% {
+    opacity: 0.35;
+    transform: scaleX(0.15);
+  }
+  50% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scaleX(0.15);
+  }
+}
+
+@keyframes cp-dot-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Narrow brief column (container) and page breakpoints                */
+/* ------------------------------------------------------------------ */
+
+@container (max-width: 340px) {
+  .no996-restored .cp-workspace .cp-fieldRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1120px) {
+  .no996-restored .cp-workspace .cp-hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .no996-restored .cp-workspace .cp-heroMeta {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .no996-restored .cp-workspace:not(.is-history) {
+    gap: 22px;
+    padding-top: 22px;
+    padding-bottom: 32px;
+  }
+
+  .no996-restored .cp-workspace .cp-hero {
+    padding-bottom: 22px;
+  }
+
+  .no996-restored .cp-workspace .cp-heroTitle {
+    margin-top: 14px;
+    font-size: clamp(28px, 5vw, 42px);
+  }
+
+  .no996-restored .cp-workspace .cp-heroMeta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .no996-restored .cp-workspace .cp-desk {
+    flex-direction: column;
+    gap: 26px;
+  }
+
+  .no996-restored .cp-workspace .cp-desk > [data-no996-col-divider] {
+    display: none;
+  }
+
+  .no996-restored .cp-workspace .cp-brief {
+    flex: none;
+    width: 100% !important;
+    max-width: none;
+    padding-right: 0;
+  }
+
+  .no996-restored .cp-workspace .cp-stage {
+    flex: none;
+    width: 100%;
+    padding-left: 0;
+  }
+
+  .no996-restored .cp-workspace .cp-sheet {
+    min-height: 360px;
+    margin-top: 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .no996-restored .cp-workspace:not(.is-history) {
+    gap: 18px;
+    padding-top: 18px;
+    padding-bottom: 26px;
+  }
+
+  .no996-restored .cp-workspace .cp-heroTitle {
+    font-size: clamp(27px, 8vw, 34px);
+  }
+
+  .no996-restored .cp-workspace .cp-heroMetaItem {
+    padding: 12px 12px 12px 13px;
+  }
+
+  .no996-restored .cp-workspace .cp-heroMetaItem dd {
+    font-size: 14px;
+  }
+
+  .no996-restored .cp-workspace .cp-fieldRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .no996-restored .cp-workspace .cp-sectionNo {
+    font-size: 26px;
+  }
+
+  .no996-restored .cp-workspace .cp-contextItem {
+    padding: 9px 12px;
+  }
+
+  .no996-restored .cp-workspace .cp-runSlot {
+    padding: 8px 12px;
+  }
+
+  .no996-restored .cp-workspace .cp-sheet {
+    min-height: 320px;
+    padding: 24px 17px 19px;
+  }
+
+  .no996-restored .cp-workspace .cp-blankBody {
+    padding: 30px 0;
+  }
+
+  .no996-restored .cp-workspace .cp-idleTitle {
+    font-size: 26px;
+  }
+
+  .no996-restored .cp-workspace .cp-idleDesc {
+    font-size: 13.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .no996-restored .cp-workspace .cp-runningRule,
+  .no996-restored .cp-workspace .cp-heroStatusDot,
+  .no996-restored .cp-workspace .cp-runDot {
+    animation: none;
+  }
+
+  .no996-restored .cp-workspace .cp-runningRule {
+    opacity: 0.7;
+    transform: none;
+  }
+}

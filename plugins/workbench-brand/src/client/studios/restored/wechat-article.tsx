@@ -44,6 +44,8 @@ import {
 import { Glyph } from './wechat/glyphs.tsx'
 import {
   ARTICLE_KINDS,
+  TEMPLATES,
+  THEMES,
   WECHAT_EXAMPLES,
   type ArticleKind,
   type HandoffState,
@@ -55,6 +57,7 @@ import {
   pendingOutcomeLabel,
   wechatAiSource,
   type WechatState,
+  type WechatTargetSelection,
 } from './wechat/model.ts'
 import {
   MAX_IMAGE_DATA_URL_LENGTH,
@@ -66,13 +69,20 @@ import { compressImageToDataUrl } from './wechat/image.ts'
 import { useWechatPersistence } from './wechat/useWechatPersistence.ts'
 import { WechatBodyCompose } from './wechat/components/WechatBodyCompose.tsx'
 import { WechatIdeaPrep } from './wechat/components/WechatIdeaPrep.tsx'
+import { WechatMasthead, type WechatRunTone } from './wechat/components/WechatMasthead.tsx'
 import { WechatPreviewPanel } from './wechat/components/WechatPreviewPanel.tsx'
+import { handoffWechatTarget } from './wechat/target-handoff.ts'
 import sharedCss from './shared/restored.css'
 import { studioBinding, submitStudioAction } from '../studio-action.ts'
 import wechatCss from './wechat-article.css'
+import wechatWorkspaceCss from './wechat/wechat-article-workspace.css'
+import wechatDeskCss from './wechat/wechat-article-desk.css'
+import wechatProofCss from './wechat/wechat-article-proof.css'
 import wechatUiCss from './shared/shared-controls.css'
 
-const WECHAT_STYLE = `${sharedCss}\n${wechatCss}\n${wechatUiCss}`
+/* Split into <=1000-line page-scoped modules; concatenated in this exact order,
+   the four stylesheets are byte-identical to the former single file. */
+const WECHAT_STYLE = `${sharedCss}\n${wechatCss}${wechatWorkspaceCss}${wechatDeskCss}${wechatProofCss}\n${wechatUiCss}`
 
 function wechatBinding(task: 'generate' | 'rewrite') {
   try { return { ready: true, label: studioBinding(`wechat-article:${task}`) } }
@@ -100,6 +110,10 @@ export function RestoredWechatStudio(props: StudioPageProps) {
   const abortRef = useRef<AbortController | null>(null)
   const stateRef = useRef(state)
   stateRef.current = state
+  const runStateRef = useRef(runState)
+  runStateRef.current = runState
+  /** One native-draft handoff at a time, shared by the whole-draft and located paths. */
+  const handoffBusyRef = useRef(false)
   const aliveRef = useRef(true)
   const previewRef = useRef<HTMLElement>(null)
 
@@ -147,6 +161,40 @@ export function RestoredWechatStudio(props: StudioPageProps) {
   const handoffTitle = state.title.trim() || state.topic.trim() || '公众号快捷创作草稿'
   const images = useMemo(() => listImages(state.content), [state.content])
   const kindOption = ARTICLE_KINDS.find((option) => option.value === articleKind) ?? ARTICLE_KINDS[0]
+  const selectedTheme = THEMES.find((theme) => theme.key === state.themeKey) ?? THEMES[0]
+  const selectedTemplate = TEMPLATES.find((template) => template.value === state.articleTemplate) ?? TEMPLATES[0]
+  const paragraphCount = state.content.trim() ? splitBlocks(state.content).length : 0
+
+  /**
+   * 「指哪改」: carry only a readable location and a bounded excerpt into the
+   * native conversation draft. This does not upload a screenshot, overwrite an
+   * existing draft, modify the article or send anything on the user's behalf.
+   */
+  const handleTargetPick = async (target: WechatTargetSelection): Promise<void> => {
+    const running = runStateRef.current === 'running'
+    const sharedSending = handoffState === 'sending'
+    if (handoffBusyRef.current || running || sharedSending) return
+    handoffBusyRef.current = true
+    setHandoffState('sending')
+    try {
+      const outcome = await handoffWechatTarget({
+        actions,
+        context,
+        running,
+        busy: sharedSending,
+        getState: () => stateRef.current,
+      }, target)
+      if (!aliveRef.current) return
+      setHandoffState(outcome.ok ? 'done' : 'error')
+    } catch {
+      if (aliveRef.current) {
+        setHandoffState('error')
+        notify(actions, '未能把选区带入原生对话，原稿保持不变。', 'warning')
+      }
+    } finally {
+      handoffBusyRef.current = false
+    }
+  }
 
   const personaOptions = [
     { value: '', label: personas.length === 0 ? '不引用人设（当前空间未提供）' : '不引用人设' },
@@ -316,24 +364,34 @@ export function RestoredWechatStudio(props: StudioPageProps) {
   /* ---------- 带到 AI 对话（次级入口） ---------- */
 
   const handleHandoff = async (): Promise<void> => {
-    if (!actions?.bringToConversation || handoffState === 'sending' || runState === 'running') return
+    if (
+      !actions?.bringToConversation
+      || handoffState === 'sending'
+      || runState === 'running'
+      || handoffBusyRef.current
+    ) return
+    handoffBusyRef.current = true
     setRunState('idle')
     setRunMessage('')
     setHandoffState('sending')
-    const ok = await handoffDraft(actions, {
-      pageId: 'wechat-article',
-      methodId: 'wechat-article',
-      title: handoffTitle,
-      draftText,
-      context,
-    })
-    if (!aliveRef.current) return
-    setHandoffState(ok ? 'done' : 'error')
-    notify(
-      actions,
-      ok ? '已仅把草稿带到官方 AI 对话（未自动发送，请在对话中确认）。' : '未能带入 AI 对话，当前草稿已保留。',
-      ok ? 'info' : 'error',
-    )
+    try {
+      const ok = await handoffDraft(actions, {
+        pageId: 'wechat-article',
+        methodId: 'wechat-article',
+        title: handoffTitle,
+        draftText,
+        context,
+      })
+      if (!aliveRef.current) return
+      setHandoffState(ok ? 'done' : 'error')
+      notify(
+        actions,
+        ok ? '已仅把草稿带到官方 AI 对话（未自动发送，请在对话中确认）。' : '未能带入 AI 对话，当前草稿已保留。',
+        ok ? 'info' : 'error',
+      )
+    } finally {
+      handoffBusyRef.current = false
+    }
   }
 
   /* ---------- 官方 AI 执行（生成 / AI 整理排版） ---------- */
@@ -579,6 +637,32 @@ export function RestoredWechatStudio(props: StudioPageProps) {
           ? '正在读取草稿…'
           : '当前预览未连接业务存储'
 
+  /** 报头运行状态只由现有 runState / activeTask / 执行入口是否就绪推导。 */
+  const runLabel =
+    runState === 'running'
+      ? (activeTask === 'rewrite' ? '正在整理排版' : '正在生成文章')
+      : runState === 'pending'
+        ? '等待官方会话返回'
+        : runState === 'error'
+          ? '执行失败，原稿已保留'
+          : runState === 'cancelled'
+            ? '已取消，原稿保留'
+            : runState === 'done'
+              ? '本次执行已完成'
+              : executionReady
+                ? 'AI 已就绪'
+                : '未连接 AI · 可本地写作'
+  const runTone: WechatRunTone =
+    runState === 'running' || runState === 'pending'
+      ? 'running'
+      : runState === 'error'
+        ? 'error'
+        : runState === 'done'
+          ? 'done'
+          : executionReady
+            ? 'ready'
+            : 'idle'
+
   const headerSelects = (idSuffix: string) => (
     <>
       <Select
@@ -646,10 +730,24 @@ export function RestoredWechatStudio(props: StudioPageProps) {
             />
           ) : (
             <div
-              className="wx-work"
+              className={`wx-work${previewEditing ? ' is-editing' : ''}`}
               onCompositionStart={() => setComposing(true)}
               onCompositionEnd={() => setComposing(false)}
             >
+              <WechatMasthead
+                themeName={selectedTheme.name}
+                templateLabel={selectedTemplate.label}
+                contentLength={state.content.length}
+                titleLength={state.title.length}
+                paragraphCount={paragraphCount}
+                imageCount={images.length}
+                historyCount={history.entries.length}
+                persistNote={persistNote}
+                runLabel={runLabel}
+                runTone={runTone}
+                topic={state.topic}
+              />
+
               {context?.studioStorage && (history.conflict || (history.error && history.status !== 'unavailable')) ? (
                 <p role="alert" className="ssc-action-hint wx-persistAlert">
                   草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
@@ -657,22 +755,34 @@ export function RestoredWechatStudio(props: StudioPageProps) {
               ) : null}
 
               <aside className="wx-prep" aria-label="写作准备">
-                <header className="wx-compactHead">
-                  <h2 className="wx-prepTitle" style={{ margin: 0 }}>
-                    {inputMode === 'idea' ? '这篇文章想写什么？' : '粘贴你的文章'}
-                  </h2>
-                  <Segmented<'idea' | 'body'>
-                    mode="toggle"
-                    appearance="toolbar"
-                    size="sm"
-                    ariaLabel="写作方式"
-                    value={inputMode}
-                    options={[
-                      { value: 'idea', label: '输入想法' },
-                      { value: 'body', label: '已有正文' },
-                    ]}
-                    onChange={setInputMode}
-                  />
+                <header className="wx-compactHead wx-deskHead">
+                  <div className="wx-deskHead__lead">
+                    <p className="wx-eyebrow wx-deskHead__kicker">
+                      {inputMode === 'idea' ? '写作台 · 选题与简报' : '写作台 · 原稿与章节'}
+                    </p>
+                    <h2 className="wx-prepTitle wx-deskTitle">
+                      {inputMode === 'idea' ? '这一篇，想写什么？' : '把初稿，放进版心。'}
+                    </h2>
+                    <p className="wx-deskDeck">
+                      {inputMode === 'idea'
+                        ? '先写下读者与想讲清的一件事。选题、成稿、校样，都在同一张稿纸上完成。'
+                        : '标题与正文在这里落笔，用「## 小标题」分节；右侧同一篇文字实时校样，随时切换主题与版式。'}
+                    </p>
+                  </div>
+                  <div className="wx-modeSwitch">
+                    <Segmented<'idea' | 'body'>
+                      mode="toggle"
+                      appearance="toolbar"
+                      size="sm"
+                      ariaLabel="写作方式"
+                      value={inputMode}
+                      options={[
+                        { value: 'idea', label: '输入想法' },
+                        { value: 'body', label: '已有正文' },
+                      ]}
+                      onChange={setInputMode}
+                    />
+                  </div>
                 </header>
 
                 {inputMode === 'body' ? (
@@ -693,6 +803,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                       setSelectedImage(null)
                     }}
                     onLayout={layoutArticleLocally}
+                    onInsertHeading={insertHeading}
                     onRewrite={() => void runWechatTask('rewrite')}
                     onCancelRun={() => abortRef.current?.abort()}
                   />
@@ -744,6 +855,7 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                 }}
                 onInsertHeading={insertHeading}
                 onSelectTheme={(key) => update({ themeKey: key })}
+                onSelectTemplate={(template) => update({ articleTemplate: template })}
                 onSelectImage={setSelectedImage}
                 onImageFiles={(files, replaceBlockIndex) => void handleImageFiles(files, replaceBlockIndex)}
                 onMoveSelectedImage={moveSelectedImage}
@@ -751,6 +863,8 @@ export function RestoredWechatStudio(props: StudioPageProps) {
                 onCopyMarkdown={() => void copyMarkdown()}
                 onCopyPlain={() => void copyPlainText()}
                 onCopyWechat={() => void copyRichToWechat()}
+                onTargetPick={(target) => void handleTargetPick(target)}
+                targetDisabled={runState === 'running' || handoffState === 'sending'}
               />
             </div>
           )}

@@ -318,6 +318,32 @@ export function wechatReferenceText(data: WechatState): string {
   return parts.join('\n\n').trim()
 }
 
+export interface WechatTargetSelection {
+  readonly id: string
+  readonly label: string
+  /** Text excerpt or image alt text from the clicked preview target. */
+  readonly text: string
+}
+
+/**
+ * Compose the located draft for「指哪改」. It carries a readable target and a
+ * bounded excerpt only; callers must not treat it as an uploaded screenshot or
+ * as permission to modify anything outside the picked location.
+ */
+export function buildWechatTargetDraftText(
+  target: WechatTargetSelection,
+  workTitle: string,
+): string {
+  const label = target.label.replace(/\s+/g, ' ').trim().slice(0, 40) || '所选位置'
+  const title = workTitle.replace(/\s+/g, ' ').trim().slice(0, 32) || '未命名作品'
+  const excerpt = [...target.text.replace(/\s+/g, ' ').trim()].slice(0, 120).join('')
+  return [
+    `〔指哪改｜公众号 · ${title}｜${label}〕`,
+    ...(excerpt ? [`位置内容：${excerpt}`] : []),
+    '请只修改这里：',
+  ].join('\n')
+}
+
 export function pendingOutcomeLabel(status: string | undefined): string {
   if (status === 'accepted') return '已受理'
   if (status === 'processing') return '处理中'

@@ -8,7 +8,7 @@
  * 作结构拆解预览，不冒充图片。已删除长文章分支与独立大纲面板。
  */
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import type { StudioPageProps } from '../types.ts'
+import type { StudioDraftFileResult, StudioPageProps } from '../types.ts'
 import {
   RestoredBody,
   RestoredColumnDivider,
@@ -58,9 +58,19 @@ import { useXhsImages } from './xiaohongshu/useXhsImages.ts'
 import { useXhsTextRuns, type XhsRunState } from './xiaohongshu/useXhsTextRuns.ts'
 import { XhsFormPane } from './xiaohongshu/components/XhsFormPane.tsx'
 import { XhsPreviewPane } from './xiaohongshu/components/XhsPreviewPane.tsx'
+import { XhsMasthead } from './xiaohongshu/components/XhsMasthead.tsx'
+import {
+  attachXhsPageCrop,
+  handoffXhsPageRegion,
+  type XhsRegionTargetOutcome,
+} from './xiaohongshu/page-target.ts'
+import { handoffXhsTextTarget } from './xiaohongshu/text-target-handoff.ts'
+import type { XhsTextTarget, XhsTextTargetOutcome } from './xiaohongshu/text-target-draft.ts'
+import type { NormalizedRegionRect } from './visual-chat/target-draft.ts'
 import { copyTextToClipboard } from '../clipboard.ts'
 import sharedCss from './shared/restored.css'
 import xhsCss from './xiaohongshu.css'
+import xhsTargetCss from './xiaohongshu-target.css'
 import xhsUiCss from './shared/shared-controls.css'
 
 export type { XhsRunTask } from './xiaohongshu/options.ts'
@@ -68,7 +78,7 @@ export { XHS_STRUCTURE_OPTIONS } from './xiaohongshu/options.ts'
 export { buildXhsPages, xhsImagePrompt, normalizeXhsExtendedState, xhsExtSummary } from './xiaohongshu/pages.ts'
 export type { XhsPageStatus, XhsImagePage, XhsRefItem, XhsExtendedState } from './xiaohongshu/pages.ts'
 
-const XHS_STYLE = `${sharedCss}\n${xhsCss}\n${xhsUiCss}`
+const XHS_STYLE = `${sharedCss}\n${xhsCss}\n${xhsTargetCss}\n${xhsUiCss}`
 
 export function RestoredXiaohongshuStudio(props: StudioPageProps) {
   const { context, actions, injectStyle = true } = props
@@ -407,6 +417,42 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
     )
   }
 
+  const handleTargetRegion = (
+    pageIndex: number,
+    attachmentId: string,
+    region: NormalizedRegionRect,
+    versionLabel: string,
+  ): Promise<XhsRegionTargetOutcome> => handoffXhsPageRegion(
+    { getState: () => stateRef.current, actions, context },
+    pageIndex,
+    attachmentId,
+    region,
+    versionLabel,
+  )
+
+  const handleAttachCrop = (
+    pageIndex: number,
+    attachmentId: string,
+    blob: Blob,
+    fileName: string,
+  ): Promise<StudioDraftFileResult> => attachXhsPageCrop(
+    { getState: () => stateRef.current, actions, context },
+    pageIndex,
+    attachmentId,
+    blob,
+    fileName,
+  )
+
+  const handleTextTarget = (target: XhsTextTarget): Promise<XhsTextTargetOutcome> => handoffXhsTextTarget(
+    {
+      getState: () => stateRef.current,
+      actions,
+      context,
+      running: runState === 'running',
+    },
+    target,
+  )
+
   const updatePageCaption = (value: string): void => {
     if (!currentPage) return
     updatePage(safeActivePage, {
@@ -480,7 +526,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
         }
       />
 
-      <RestoredBody defaultWidth={1180} minWidth={720}>
+      <RestoredBody defaultWidth={1280} minWidth={720}>
         <div className="xhs-page" data-redesign-page="xiaohongshu">
           {pageView === 'history' ? (
             <StudioHistoryView
@@ -506,6 +552,18 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                   草稿保存状态：{history.conflict ? '草稿已在其他窗口更新，当前页面修改未覆盖它；请先保存为历史版本或重载。' : history.error}
                 </p>
               ) : null}
+
+              <XhsMasthead
+                uid={uid}
+                isReferenceMode={isReferenceMode}
+                persistNote={persistNote}
+                pageCount={pages.length}
+                donePageCount={donePageCount}
+                versionCount={history.entries.length}
+                historyReady={history.status === 'ready'}
+                executionReady={executionReady}
+                runningText={runState === 'running'}
+              />
 
               <div
                 className="xhs-workspace"
@@ -549,6 +607,7 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                   onGenerate={() => void runTextGenerate()}
                   onRewrite={() => void runRewrite()}
                   onAngles={() => void runSuggestions()}
+                  onTargetText={typeof actions?.bringToConversation === 'function' ? handleTextTarget : undefined}
                   onHandoff={() => void handleHandoff()}
                   onResetDraft={resetDraft}
                   onCancelRun={() => {
@@ -562,9 +621,9 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                   label="调整创作输入栏宽度"
                   previewSelector=".xhs-pane--form"
                   widthVariable="--xhs-prep-width"
-                  defaultWidth={372}
-                  minWidth={300}
-                  maxWidth={460}
+                  defaultWidth={352}
+                  minWidth={292}
+                  maxWidth={420}
                   minMainWidth={480}
                 />
 
@@ -600,6 +659,13 @@ export function RestoredXiaohongshuStudio(props: StudioPageProps) {
                   onTagInputChange={updateTagInput}
                   onAddTag={() => addTag(tagInput)}
                   onRemoveTag={removeTag}
+                  onTargetRegion={typeof actions?.bringToConversation === 'function' && typeof actions?.openSession === 'function'
+                    ? handleTargetRegion
+                    : undefined}
+                  onAttachCrop={typeof actions?.attachDraftFile === 'function' && typeof actions?.openSession === 'function'
+                    ? handleAttachCrop
+                    : undefined}
+                  onTargetText={typeof actions?.bringToConversation === 'function' ? handleTextTarget : undefined}
                 />
               </div>
             </>

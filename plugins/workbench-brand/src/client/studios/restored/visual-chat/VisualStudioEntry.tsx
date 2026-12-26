@@ -1,5 +1,5 @@
 /**
- * Page entry for the three redesigned visual studios: defaults to the shared
+ * Page entry for the four redesigned visual studios: defaults to the shared
  * two-pane shell; the old text-plan workbench is reachable only through an
  * explicitly labelled legacy action and is never mixed into the result pane.
  */
@@ -9,6 +9,7 @@ import { acquireSharedStyle, Button } from '../../../../../../../shared/workbenc
 import { useRestoredStyle } from '../shared/restored.tsx'
 import restoredCss from '../shared/restored.css'
 import visualChatCss from './visual-chat.css'
+import visualChatGalleryCss from './visual-chat-gallery.css'
 import { VisualTwoPane } from './VisualTwoPane.tsx'
 import { useOfficialImageSession, type VisualPageKind } from './useOfficialImageSession.ts'
 
@@ -23,7 +24,7 @@ export interface VisualStudioEntryProps {
 export function VisualStudioEntry({ pageId, title, context, actions, legacy }: VisualStudioEntryProps) {
   const [mode, setMode] = useState<'two-pane' | 'legacy'>('two-pane')
   useEffect(() => acquireSharedStyle(), [])
-  useRestoredStyle('visual-chat', `${restoredCss}\n${visualChatCss}`)
+  useRestoredStyle('visual-chat', `${restoredCss}\n${visualChatCss}\n${visualChatGalleryCss}`)
   const session = useOfficialImageSession({ pageId, title, context, actions })
 
   if (mode === 'legacy') {

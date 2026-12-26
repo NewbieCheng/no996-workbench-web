@@ -37,6 +37,8 @@ export interface TitlesFormProps {
   readonly runState: TitlesRunState
   readonly runMessage: string
   readonly handoffState: TitlesHandoffState
+  /** A located title handoff is in flight, so the whole-draft handoff must wait. */
+  readonly handoffBusy?: boolean
   readonly handoffAvailable: boolean
   readonly canHandoff: boolean
   readonly studioReady: boolean
@@ -81,43 +83,51 @@ export function TitlesForm(props: TitlesFormProps) {
       onSubmit={props.onSubmit}
     >
       {persistAlert}
-      <p className="tl-sentence" role="group" aria-label="标题创作意图">
-        <span className="tl-sentence__word">我想给</span>
-        <span className="tl-inlineWrap">
-          <span className="tl-inlineGhost" aria-hidden="true">
-            {audience || '上班族'}
-          </span>
+      <div className="tl-briefLead">
+        <span className="tl-briefLead__label">一句话交代 · THE BRIEF</span>
+        <p className="tl-briefLead__hint">先把最重要的事说清：写给谁看，要写哪件事。</p>
+      </div>
+
+      <div className="tl-briefFields" role="group" aria-label="标题创作意图">
+        <div className="tl-briefField">
+          <div className="tl-briefField__meta">
+            <label className="tl-briefField__label" htmlFor={`${uid}-audience`}>
+              受众 <span>AUDIENCE</span>
+            </label>
+            <span className="tl-briefField__hint">写给谁看</span>
+          </div>
           <TextArea
-            className="tl-inlineField"
-            containerClassName="tl-inlineFieldWrap"
-            textareaClassName="tl-inlineInput"
+            id={`${uid}-audience`}
+            containerClassName="tl-briefField__control"
+            textareaClassName="tl-briefInput"
             rows={1}
             value={audience}
             maxLength={60}
-            placeholder="上班族"
+            placeholder="例如：上班族"
             aria-label="目标受众"
             onChange={(event) => props.onAudienceChange(event.target.value.replace(/[\r\n]+/g, ' '))}
           />
-        </span>
-        <span className="tl-sentence__word">写一组</span>
-        <span className="tl-inlineWrap tl-inlineWrap--wide">
-          <span className="tl-inlineGhost" aria-hidden="true">
-            {topic || '早八通勤穿搭'}
-          </span>
+        </div>
+        <div className="tl-briefField">
+          <div className="tl-briefField__meta">
+            <label className="tl-briefField__label" htmlFor={`${uid}-topic`}>
+              主题 <span>TOPIC</span>
+            </label>
+            <span className="tl-briefField__hint">要写哪件事</span>
+          </div>
           <TextArea
-            className="tl-inlineField"
-            containerClassName="tl-inlineFieldWrap"
-            textareaClassName="tl-inlineInput"
-            rows={1}
+            id={`${uid}-topic`}
+            containerClassName="tl-briefField__control"
+            textareaClassName="tl-briefInput"
+            rows={2}
             value={topic}
             maxLength={120}
-            placeholder="早八通勤穿搭"
+            placeholder="例如：早八通勤穿搭"
             aria-label="标题主题"
             onChange={(event) => props.onTopicChange(event.target.value.replace(/[\r\n]+/g, ' '))}
           />
-        </span>
-        <span className="tl-sentence__word">的标题，发在</span>
-      </p>
+        </div>
+      </div>
 
       <div className="tl-metaRow">
         <div className="tl-platformGroup" role="radiogroup" aria-label="发布平台">
@@ -170,7 +180,8 @@ export function TitlesForm(props: TitlesFormProps) {
             aria-hidden="true"
             className={`tl-detailsChevron${detailsOpen ? ' is-open' : ''}`}
           />
-          <span>补充创作素材与约束要求</span>
+          <span>补充素材与引用</span>
+          <span className="tl-detailsToggle__hint">可选</span>
           {filledDetailCount > 0 ? <span className="tl-detailsBadge">{filledDetailCount}</span> : null}
         </Pressable>
         {detailsOpen ? (
@@ -270,6 +281,7 @@ export function TitlesForm(props: TitlesFormProps) {
             aria-busy={runState === 'running' || undefined}
             title={primaryTitle}
             icon={<Sparkles size={17} aria-hidden="true" />}
+            style={{ width: '100%' }}
           >
             {primaryLabel}
           </Button>
@@ -282,10 +294,10 @@ export function TitlesForm(props: TitlesFormProps) {
             </Button>
           ) : null}
           <Button
-            disabled={!handoffAvailable || !canHandoff || handoffState === 'sending' || runState === 'running'}
+            disabled={!handoffAvailable || !canHandoff || handoffState === 'sending' || runState === 'running' || props.handoffBusy}
             onClick={props.onHandoff}
           >
-            {handoffState === 'sending' ? '正在带入 AI 对话…' : '仅带到 AI 对话'}
+            {handoffState === 'sending' ? '正在带入 AI 对话…' : props.handoffBusy ? '正在带入…' : '仅带到 AI 对话'}
           </Button>
           {runState === 'running' ? (
             <Button onClick={props.onCancelRun}>

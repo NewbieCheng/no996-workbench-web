@@ -8,7 +8,8 @@ import type { MaterialEntry, NormalizedMaterials } from '../materials.ts'
 import type { ExtensionRunState, HandoffState, MaterialViewMode } from '../options.ts'
 import { MaterialDetailView } from './MaterialDetailView.tsx'
 import { MaterialLibraryView } from './MaterialLibraryView.tsx'
-import { TextArea } from '../../../../../../../../shared/workbench-ui/client/ui.tsx'
+import { OrganizedTextTargetField } from './OrganizedTextTargetField.tsx'
+import type { ExtensionOrganizedTargetHandler } from '../target-draft.ts'
 
 export interface MaterialsPanelProps {
   readonly uid: string
@@ -32,6 +33,8 @@ export interface MaterialsPanelProps {
   readonly studioReady: boolean
   readonly executionReason: string | undefined
   readonly onOrganizedTextChange: (text: string) => void
+  /** Optional: carry a selected excerpt (or whole note) to the native chat. */
+  readonly onOrganizedTarget?: ExtensionOrganizedTargetHandler
   readonly onQueryChange: (query: string) => void
   readonly onOnlySelectedChange: (onlySelected: boolean) => void
   readonly onViewModeChange: (mode: MaterialViewMode) => void
@@ -67,6 +70,7 @@ export function MaterialsPanel({
   studioReady,
   executionReason,
   onOrganizedTextChange,
+  onOrganizedTarget,
   onQueryChange,
   onOnlySelectedChange,
   onViewModeChange,
@@ -79,6 +83,9 @@ export function MaterialsPanel({
   onAbort,
   onHandoff,
 }: MaterialsPanelProps) {
+  const organizedTargetDisabled = runState === 'running'
+    || runState === 'pending'
+    || handoffState === 'sending'
   return (
     <div
       className="rext-panel rext-materials"
@@ -99,14 +106,12 @@ export function MaterialsPanel({
           </div>
           <span className="rext-pill">仅文本 · 可手动编辑</span>
         </div>
-        <TextArea
-          rows={4}
+        <OrganizedTextTargetField
           value={organizedText}
           maxLength={20000}
-          placeholder="勾选素材后点击「AI 整理素材（仅文本）」，AI 只返回文字整理结果；也可以在这里手写整理笔记。"
-          aria-label="AI 素材整理文本"
-          data-rext-organized-text=""
-          onChange={(event) => onOrganizedTextChange(event.target.value)}
+          targetDisabled={organizedTargetDisabled}
+          onValueChange={onOrganizedTextChange}
+          onTarget={onOrganizedTarget}
         />
         <p className="rext-inlineNote">
           这里的文字只保存在当前空间的草稿与历史版本中，不会触发抓取、上传或发布。
