@@ -154,7 +154,7 @@ export interface ResolveWorkScopeInput {
 
 const SPACE_PATTERN = /^[A-Za-z0-9._-]{1,160}$/
 const ID_PATTERN = /^[^\s\u0000-\u001f\u007f/\\]{1,160}$/
-const CONTROL_PATTERN = /[\u0000-\u001f\u007f]/
+const CONTROL_PATTERN = /[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -163,16 +163,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function cleanId(value: unknown): string | null {
   if (typeof value !== 'string') return null
   const text = value.trim()
-  if (text === '.' || text === '..' || !ID_PATTERN.test(text)) return null
+  if (text === '.' || text === '..' || !ID_PATTERN.test(text) || CONTROL_PATTERN.test(text)) return null
   return text
 }
 
 function isRevision(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
 }
 
 function isBindingVersion(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 1
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 1
 }
 
 function fail(code: WorkScopeErrorCode, message: string): WorkScopeFailure {
@@ -665,11 +665,12 @@ interface CatalogGrantRow {
 function catalogProjectAccess(raw: string | null): 'read' | 'write' {
   try {
     const parsed: unknown = JSON.parse(raw ?? '[]')
-    if (isRecord(parsed) && parsed.access === 'read') return 'read'
+    if (isRecord(parsed)) return parsed.access === 'write' ? 'write' : 'read'
+    return Array.isArray(parsed) ? 'write' : 'read'
   } catch {
-    // Legacy or malformed metadata keeps the write default used by sessions.ts.
+    // Corrupt metadata cannot prove write access; fail closed as read-only.
+    return 'read'
   }
-  return 'write'
 }
 
 /**

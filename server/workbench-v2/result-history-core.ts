@@ -123,6 +123,7 @@ export function createResultHistoryCore(options: ResultHistoryCoreOptions): Resu
     async ingestCandidate(raw) {
       if (!isRecord(raw) || !isRecord(raw.attempt) || !isRecord(raw.evidence)) return failure('INVALID_INPUT', '缺少尝试或证据')
       const attempt = raw.attempt as AttemptBinding, evidence = raw.evidence as EvidenceBundle
+      if (attempt.spaceId !== spaceId) return failure('EVIDENCE_BINDING_MISMATCH', '尝试属于另一个空间，不能写入当前空间的成果')
       const verification = await verifyAttemptEvidence(attempt, evidence, { attachments: options.attachments })
       if (!verification.ok) return verification
       let parent: CandidateRecord | undefined
@@ -176,7 +177,9 @@ export function createResultHistoryCore(options: ResultHistoryCoreOptions): Resu
       if (!candidate) return failure('CANDIDATE_NOT_FOUND', '未找到该正式候选')
       if (candidate.status !== 'pending') return failure('CANDIDATE_NOT_RETURNABLE', '只有待审核候选可以退回')
       const reason = typeof raw.reason === 'string' ? raw.reason.trim() : ''
-      if (!reason || reason.length > 500) return failure('RETURN_REASON_REQUIRED', '退回必须填写原因（1–500 字）')
+      if (!reason || reason.length > 500 || !reason.replace(/[\s\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/gu, '')) {
+        return failure('RETURN_REASON_REQUIRED', '退回必须填写原因（1–500 字）')
+      }
       const at = now()
       candidate.status = 'returned'; candidate.returnedAt = at; candidate.returnReason = reason
       candidate.decisions = [...candidate.decisions, { type: 'returned', at, reason, ...(typeof raw.actorId === 'string' && raw.actorId ? { actorId: raw.actorId } : {}) }]
@@ -200,7 +203,17 @@ export function createResultHistoryCore(options: ResultHistoryCoreOptions): Resu
         if (adopted?.mutationId === mutationId && candidate.versionId) {
           let version: FormalVersion | null = null
           try { version = await versions.readVersion(candidate.versionId) } catch { version = null }
-          if (version) return { ok: true, changed: false, candidate: cloneCandidate(candidate), version }
+          const replayTarget = version?.target
+          const replayTargetMatches = isRecord(replayTarget)
+            && replayTarget.pageId === candidate.target.pageId && replayTarget.documentId === candidate.target.documentId
+            && (replayTarget.projectId ?? null) === candidate.target.projectId
+          if (version && version.id === candidate.versionId && version.candidateId === candidate.id
+            && version.spaceId === spaceId && version.revision === candidate.adoptedRevision
+            && typeof version.content === 'string' && sha256Hex(version.content) === candidate.contentDigest
+            && version.contentDigest === candidate.contentDigest && replayTargetMatches) {
+            return { ok: true, changed: false, candidate: cloneCandidate(candidate), version }
+          }
+          return failure('VERSION_READBACK_MISMATCH', '采纳重放回读的正式版本与候选证据不一致，未返回')
         }
         return failure('CANDIDATE_NOT_ADOPTABLE', '该候选已采纳，不能重复写入正式版本')
       }
@@ -241,10 +254,13 @@ export function createResultHistoryCore(options: ResultHistoryCoreOptions): Resu
       }
       let readback: FormalVersion | null = null
       try { readback = await versions.readVersion(saved.id) } catch { readback = null }
-      if (!readback) return failure('VERSION_READBACK_MISMATCH', '正式版本写入后回读失败，未标记采纳；重试只补回读与标记')
-      const readDigest = typeof readback.contentDigest === 'string' && readback.contentDigest ? readback.contentDigest : sha256Hex(String(readback.content ?? ''))
+      if (!readback || typeof readback.content !== 'string') return failure('VERSION_READBACK_MISMATCH', '正式版本写入后回读失败，未标记采纳；重试只补回读与标记')
+      const readDigest = sha256Hex(readback.content)
       const target = readback.target, sameTarget = isRecord(target) && target.pageId === candidate.target.pageId && target.documentId === candidate.target.documentId && (target.projectId ?? null) === candidate.target.projectId
-      if (readback.id !== saved.id || readback.candidateId !== candidate.id || readback.spaceId !== spaceId || !sameTarget || readDigest !== candidate.contentDigest || readback.revision !== expectedRevision + 1) {
+      if (readback.id !== saved.id || readback.candidateId !== candidate.id || readback.spaceId !== spaceId || !sameTarget
+        || readDigest !== candidate.contentDigest
+        || (readback.contentDigest !== undefined && readback.contentDigest !== readDigest)
+        || readback.revision !== expectedRevision + 1) {
         return failure('VERSION_READBACK_MISMATCH', '正式版本回读内容、归属或修订与候选不一致，未标记采纳')
       }
       const at = now()

@@ -88,7 +88,8 @@ function usableTarget(
   binding: DockSessionBinding, spaceId: string, sources: DockTargetSources, labelOverride?: string,
 ): DockTargetDecision {
   if (nonEmpty(binding.spaceId) !== spaceId) return blocked('space-mismatch', binding)
-  if (binding.verification !== 'verified') return blocked(VERIFICATION_BLOCK_REASON[binding.verification] ?? 'binding-unknown', binding)
+  const knownVerification = Object.prototype.hasOwnProperty.call(VERIFICATION_BLOCK_REASON, binding.verification)
+  if (binding.verification !== 'verified') return blocked(knownVerification ? VERIFICATION_BLOCK_REASON[binding.verification] : 'binding-unknown', binding)
   if (binding.status !== 'active') return blocked('binding-inactive', binding)
   const sessionId = nonEmpty(binding.sessionId)
   if (sessionId === null) return blocked('session-id-missing', binding)
@@ -171,10 +172,13 @@ function resolveBusiness(
  * - ordinary entry: native ordinary conversation behavior is preserved untouched.
  */
 export function resolveBusinessDockTarget(request: DockEntryRequest, sources: DockTargetSources): DockTargetDecision {
+  if (request === null || typeof request !== 'object') return blocked('entry-invalid')
   const spaceId = nonEmpty(request.scope.spaceId)
   if (spaceId === null) return blocked('scope-space-missing')
   if (request.kind === 'ordinary') return resolveOrdinary(spaceId, request, sources)
   if (request.kind === 'member') return resolveMember(spaceId, request, sources)
+  if (request.kind !== 'business') return blocked('entry-invalid')
+  if (!['space-lead', 'project-lead', 'page-run'].includes(request.use)) return blocked('use-invalid')
   return resolveBusiness(spaceId, request, sources)
 }
 
@@ -235,7 +239,10 @@ export async function pinDockTarget(
   if (nonEmpty(binding.projectId) !== pin.projectId || nonEmpty(binding.pageId) !== pin.pageId
     || nonEmpty(binding.documentId) !== pin.documentId) return invalid('target-mismatch')
   if (pin.targetKind === 'member' && nonEmpty(binding.memberId) !== pin.memberId) return invalid('target-mismatch')
-  if (binding.verification !== 'verified') return invalid(PIN_INVALIDATION_BY_VERIFICATION[binding.verification] ?? 'binding-unknown')
+  if (binding.verification !== 'verified') {
+    return invalid(Object.prototype.hasOwnProperty.call(PIN_INVALIDATION_BY_VERIFICATION, binding.verification)
+      ? PIN_INVALIDATION_BY_VERIFICATION[binding.verification] : 'binding-unknown')
+  }
   if (binding.status !== 'active') return invalid('binding-inactive')
   if (!normalizePermission(sources.permission, binding).allowed) return invalid('permission-revoked')
 

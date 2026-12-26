@@ -64,12 +64,12 @@ function hostConnectedActivitySources(): ActivitySource[] {
 export async function handleV2Route(request: V2RouteRequest): Promise<BusinessRouteResult | null> {
   const { method, path, service } = request
   if (path === '/local/v1/v2/catalog/status') {
-    if (method !== 'GET') return { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: '该接口仅支持 GET' } } }
+    if (method !== 'GET') return { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: '该接口仅支持 GET', action: 'none' } } }
     return { status: 200, body: { ok: true, ...service.status() } }
   }
   if (path === '/local/v1/v2/projects/list') {
     if (method !== 'GET') {
-      return { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: '该接口仅支持 GET' } } }
+      return { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: '该接口仅支持 GET', action: 'none' } } }
     }
     return { status: 200, body: { ok: true, projects: service.projects.listProjects() } }
   }
@@ -115,7 +115,7 @@ export async function handleV2Route(request: V2RouteRequest): Promise<BusinessRo
     return { status: 200, body: { ok: true, project } }
   }
   if (path === '/local/v1/v2/grants/isolation') {
-    if (method !== 'GET') return { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: '该接口仅支持 GET' } } }
+    if (method !== 'GET') return { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: '该接口仅支持 GET', action: 'none' } } }
     return { status: 200, body: { ok: true, isolation: hostIsolation() } }
   }
   if (path === '/local/v1/v2/grants/resolve') {
@@ -299,7 +299,7 @@ export async function handleV2Route(request: V2RouteRequest): Promise<BusinessRo
     }
   }
   if (path === '/local/v1/v2/archive/policy') {
-    if (method !== 'GET') return { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: '该接口仅支持 GET' } } }
+    if (method !== 'GET') return { status: 405, body: { error: { code: 'METHOD_NOT_ALLOWED', message: '该接口仅支持 GET', action: 'none' } } }
     return { status: 200, body: { ok: true, policy: readArchivePolicy(service.catalog, service.spaceId) } }
   }
   if (path === '/local/v1/v2/archive/policy/disable') {

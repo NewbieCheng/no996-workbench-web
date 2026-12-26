@@ -188,8 +188,8 @@ export class DockIntentController {
   }
 
   private settleCreate(ticket: DockWorkTicket, intent: DockCreateIntent, result: DockCreateResult): DockCreateOutcome {
-    if (result.ok !== true) {
-      const message = errorText(result.error)
+    if (result === null || typeof result !== 'object' || result.ok !== true) {
+      const message = errorText(result !== null && typeof result === 'object' ? result.error : undefined)
       if (this.deps.epoch.isCurrent(ticket)) this.update({ status: 'error', pendingTaskId: null, error: message, failedIntent: intent })
       return { ok: false, error: message, taskId: ticket.taskId, fallback: 'none', reason: 'create-failed' }
     }

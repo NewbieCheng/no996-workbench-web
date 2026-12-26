@@ -60,7 +60,7 @@ P1–P5 是阶段，不是五次大派工。P1 = A（01–05），P2 = B（06–
 
 ## 接力记录
 
-**最新断点（执行 AI 每次覆盖本行）**：2026-12-25 23:48 完成本轮安全可实现范围：P1-01–P5-25 的模块/契约/测试与 P1–P5 可安全接线部分已落盘；最终 V2 本地测试 272/272、Host/空间/控制面/启动保护回归 48/48、`npm run typecheck` 通过、`npm run test:architecture` PASS、品牌与业务产物已重建。真实原生会话/Studio/交付/任务中心/知识/记忆/图片/视频插件/生产写入方/浏览器 UI 均未接线或验收；无提交、无推送、无发布。分支 `feat/no996-core`，HEAD `c4ac643`；人工终验未进行。
+**最新断点（执行 AI 每次覆盖本行）**：2026-12-26 完成深度对抗测试与一轮修复：原 25 个 V2 文件仍 **272/272**；7 个新增对抗文件共 **148 用例 / 128 通过 / 20 失败**（失败全部是保留的真实缺陷复现，非环境/flaky）。已修复并复测：授权路径别名/空间内部越界、重复项目目录、缺表库静默重建、重定位遗留索引、长文件名扩展名、405/领域错误契约、人设版本授权放大与 Unicode 注入、右栏状态/作用域引用、工作作用域 fail-open、成果历史跨空间/回读/覆盖、选区回读/伪造拒绝/全文回传、会话陈旧核验、非法日历日期、归档确认重放与畸形回调、备份额外目录与 `..` 空间 ID 等。`gpt-6-luna` 通过官方 headless DSH 与订阅插件在隔离临时 `DSH_HOME` 中 **8/8**（显式 opt-in；换网络节点后 403 消失，不是 V2 UI/Studio 已接线）。真实 HTTP V2 对抗 10/10、业务 Host 回归 18/18、typecheck 与 architecture 门禁通过，产物已重建。仍存 17 个策略核心 B 缺陷与 3 个跨模块真实断点；真实 UI/原生核验/Studio 流水/旧域双轨存储仍未完成。无提交、无推送、无发布；分支 `feat/no996-core`，HEAD `b34c0c2`。
 
 下面只追加事实。状态选「开发中 / 已实现·轻测通过 / 已实现·未测 / 需返修 / 阻塞 / 依赖暂缓」。有部分未做写开发中，不用「完成」概括。只在用户实际反馈后另记人工结果。
 
@@ -259,5 +259,42 @@ P1–P5 是阶段，不是五次大派工。P1 = A（01–05），P2 = B（06–
 3. 接 21 的原生 inspect/restore/create 与独立版本存储、22/23 的 readEvidence/archiveNative，再按 P5-25 的路线做人工终验。先解决旧 store 的 V2 直挂欠账，避免新根下仍写 `B/workbench`。
 
 **本轮验证汇总**：`node --experimental-strip-types --test tests/local/workbench-v2/*.test.ts` 合并运行 **272 tests / 272 pass / 0 fail**（25 个文件）；业务 Host + 空间管理/扩展 + 控制面 + 启动保护回归 **48/48**；`npm run typecheck` 通过；`npm run test:architecture` **PASS（56/56，无新增超长/依赖违规）**；`node scripts/build-workbench.mjs workbench-brand workbench-business` 完成（仅既有 island.css 裸导入 warning）；未提交 git。
+
+## 深度测试与修复记录（2026-12-26，区分模拟 / 本地回环 / 真实订阅）
+
+### 1. 真实模型受控探针（显式 opt-in）
+
+- 入口：`tests/local/workbench-v2/live-codex-luna.mjs`，只有 `NO996_LIVE_CODEX=1` 才调用真实模型，普通测试不会触发。
+- 方式：临时空 `DSH_HOME`/profile、临时复制现成凭据文件但不读取或输出内容、junction 订阅插件、`openai-codex / gpt-6-luna`、官方 headless DSH。合成提示在空临时工作目录运行，结束后删除整棵树；无浏览器/CUA、无真实用户业务数据。
+- 结果：**8 tests / 8 pass**。连接文本、严格 JSON、多轮 session resume 记忆、不可信嵌入指令不执行工具、3550 字符合成长上下文检索、官方 file 工具读取合成附件、`workspace-write` 只写临时工作目录。最初 HTTP 403（Cloudflare/网络保护）在同提供方 `gpt-6-sol` 对照也出现；用户更换网络节点后重测成功。结论仅证明官方 DSH 的订阅模型通道可用，**不表示 V2 Host/Studio/原生会话/客户端已接真实模型**。
+
+### 2. 对抗测试结果与已修复缺陷
+
+命令均为 `node --experimental-strip-types --test <文件>`，全部使用临时目录与合成数据：
+
+| 文件 | 结果 | 本轮修复 |
+|---|---|---|
+| `adversarial/path-grants.test.ts` | 22/22 | 授权根/真实路径统一按最近存在祖先 realpath 后比较，拒绝当前空间 `dsh-home`/`state`、别名/设备路径跨空间、重复 active 项目目录；V2 已标记库缺必需表改为只读拒绝且字节不变；重定位把旧主授权文件标 stale/`grant-revoked`；扩展名取原始 basename 而非 160 字显示名 |
+| `adversarial/policy-panel-persona-dock.test.ts` | 25/25 | 面板注册表不再信任形似已解析对象，重复项拒绝并重新冻结；人设 `versions` 仅缺省/显式空数组表示全版本，非数组拒绝；promptBlock 去除 Unicode 行分隔符/双向/零宽控制；畸形锁 `grantIds` 脱敏拒绝；右栏 verification 仅 own-property 查表、scope 复制冻结、创建回调 `null` 转失败、非法 kind/use fail-closed（并修正该测试第 84 行把应抛重复错的伪造对象用于冻结断言的笔误） |
+| `adversarial/policy-workscope-history-selection.test.ts` | 29/29 | 工作 ID 拒绝零宽/双向控制，修订/绑定版本限制 safe integer；损坏只读项目元数据按只读；成果历史拒绝跨空间 attempt、正式版本回读核验真实正文摘要且重放复验、图片输出缺附件数组返回失败对象、历史配置深拷贝、零宽退回原因拒绝、分页按实际 seq 检测缺口；选区提交用构造时的期望正文核对实际 receipt、拒绝畸形 rejected、全文回传含前后缀拒绝、零宽 mutationId 拒绝 |
+| `adversarial/state-time-archive.test.ts` | 26/26 | 原生核验回写按 binding_version CAS；超长 timer 钳制；拒绝不存在的 ISO 日历日期/24 点；严格 base64url 游标；昨日补充钩子异常降级；归档确认对象重放拒绝并支持可选 `policyVersion`；`archiveNative` 返回 undefined 记 unknown；备份拒绝额外目录；恢复拒绝 `.`/`..` 空间 ID；成果历史图片与分页问题同步修复 |
+| `adversarial/host-v2-http.test.mjs` | 10/10 | 新增 `V2_ERROR_CODES` 展开到共享 `FailureSchema`，不污染团队服务原有 `ErrorCode` 映射；405 envelope 补齐 `action` 并加入 `METHOD_NOT_ALLOWED`；重建业务插件产物 |
+
+### 3. 仍保留失败的真实缺陷（未宣称修复）
+
+- `adversarial/policy-core-b.test.ts`：**30 tests / 13 pass / 17 fail**。高危：确认取消后迟到原生成功仍交付；资源分享检索/送入模型途中撤权后迟到结果仍成功（缓存/待发摘录残留）。其余含伪造导出授权绕过审批、字符串真值冒充确认、等价档案根绕过隔离、跨空间同 libraryId 路由顺序依赖、分镜 `__proto__`、截断视频短回读、授权 ID 冲突复用他任务、零宽内容、可变读回引用、稀疏数组 canonicalJson、非可迭代绑定 ID、附件 ID 非字符串等。这些模块多数尚未进入真实生产调用链；失败用例已保留供下一轮修复，不删断言、不降级通过。
+- `adversarial/cross-module-journey.test.ts`：**6 tests / 3 pass / 3 fail**。① 恢复到空白 V2 根只发布 `spaces/<id>`，不登记 `.spaces-registry.json`，正常启动看不到恢复空间或抛 `SPACE_ALREADY_EXISTS`（高）；② V2 只切了 Studio，team/panels/deliverables/memory-engine 仍写 `B/workbench` 旧二层目录，备份漏真实数据（中高）；③ Studio 真实保存/版本未写 live 流水，昨日查询漏真实改稿（中）。通过的 3 条证明模块级全链、两空间隔离、备份不含其他项目敏感数据及恢复后权限不激活可用。
+
+### 4. 接线事实与风险（详见 [WIRING-AUDIT.md](WIRING-AUDIT.md)）
+
+- 审计快照：`server/workbench-v2` 47 个文件中 24 个可从生产入口到达、23 个孤立；20 个新增 shared 模块 18 个无生产导入；5 个 dock-target 核心均未接客户端。V2 的 24 个 HTTP 端点中 11 个已有前端调用（项目 6、grants 5），sessions/activity/archive 无 UI；`activity` 唯一生产写入是 `/activity/record`；`/activity/yesterday` 默认 `connectedSources=[]`，返回 unavailable；`resolveSessionUse` 生产调用未传原生 verifier，HTTP 登记后会一直 pending，绑定会被拒绝。
+- 最严重 UI 数据断点：项目选择只更新标签/sessionStorage，`StudioPanel` 注入 slot 时未传 `projectId`，真实 V2 项目的 Studio 草稿落在同一“无项目”桶。`ProjectDialog` 已接但未驱动 Studio/派工/会话绑定。
+- 启动器未注入隔离证明、流水来源与默认位置批准等 Host 事实；Windows 下 grants 确认/索引会被隔离门禁拒绝，普通对话默认位置也被拒绝。旧非空根没有迁移入口，旧草稿在新 Studio 不可见；team/panels/deliverables 旧 store 硬编码 `<rootDir>/workbench/...` 与 V2 直落 B 的声明冲突，构成双轨与备份缺口。
+- 上述是接线/集成层缺口，不能用新增纯函数测试覆盖；在真实 UI/原生/Studio 全链通过前不得对外声称 V2 深度交付闭环已完成。
+
+### 5. 最终复跑与未测边界
+
+- 原 25 个 V2 文件 **272/272**；相关归档/备份/活动/会话既有回归 **39/39**；业务 Host 回归 **18/18**；`npm run typecheck` 通过；`npm run test:architecture` PASS；`node scripts/build-workbench.mjs workbench-brand workbench-business` 完成（仅既有 island.css 裸导入 warning）。所有对抗脚本使用 Node 自带测试与本地回环，无浏览器/CUA；未读真实用户业务数据，未发布/推送/提交。
+- 未测/未修：真实 V2 UI 全链与浏览器视觉、真机原生归档/会话核验、多进程并发与 OS 级崩溃、证书/凭据存储、跨平台沙箱强度、备份恢复后的空间注册与重新激活、旧根迁移、上述 20 个失败断言。真实模型探针只验证官方通道，不代表业务功能端到端通过。
 
 **最终只交一份清单**：已实现并轻测 / 已写未测 / 阻塞及未做 / 下次第一步。另列用户可走的最短路线：空间与建项 → 项目内新对话与侧栏 → 产品资料与改稿 → 交付历史 → 专业工具 → 归档与恢复。尚不可用的段落明确跳过；详细步骤查 [03](03-项目计划与逐节点验收.md)，无需逐节点回复。

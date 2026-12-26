@@ -38,7 +38,7 @@ export function normalizeHistoryRecord(raw: unknown, origin: ResultOrigin): Norm
     skill = {
       ...(typeof source.name === 'string' && source.name.trim() ? { name: source.name.trim() } : {}),
       ...(typeof source.version === 'string' && source.version.trim() ? { version: source.version.trim() } : {}),
-      ...(hasExampleConfig ? { exampleConfig: source.exampleConfig } : {}), hasExampleConfig,
+      ...(hasExampleConfig ? { exampleConfig: structuredClone(source.exampleConfig) } : {}), hasExampleConfig,
       ...(inv ? { invocation: {
         mode: 'tool' as const, ...(typeof inv.sourceKind === 'string' ? { sourceKind: inv.sourceKind } : {}),
         ...(typeof inv.toolCallId === 'string' && inv.toolCallId ? { toolCallId: inv.toolCallId } : {}),
@@ -71,11 +71,12 @@ function invocationEvidence(inv: NormalizedInvocation | VerifiedInvocation): Ski
   }
 }
 function skillEvidenceFor(origin: ResultOrigin, skill: NormalizedSkill): SkillEvidenceDetail {
+  const config = (): unknown => structuredClone(skill.exampleConfig)
   if (origin === 'demo') return skill.hasExampleConfig
-    ? { kind: 'example_config', label: '示例配置，未执行', executed: false, config: skill.exampleConfig }
+    ? { kind: 'example_config', label: '示例配置，未执行', executed: false, config: config() }
     : { kind: 'none', label: NOT_PROVIDED, executed: false, reason: '未提供 Skill 示例配置' }
   if (skill.invocation?.toolCallId && typeof skill.invocation.callSeq === 'number' && typeof skill.invocation.resultSeq === 'number') return invocationEvidence(skill.invocation)
-  if (origin === 'external' && skill.hasExampleConfig) return { kind: 'example_config', label: '示例配置，未执行', executed: false, config: skill.exampleConfig }
+  if (origin === 'external' && skill.hasExampleConfig) return { kind: 'example_config', label: '示例配置，未执行', executed: false, config: config() }
   return { kind: 'none', label: NOT_PROVIDED, executed: false, reason: origin === 'live' ? '未提供真实 Skill 调用证据' : '未提供 Skill 示例配置或调用证据' }
 }
 export function historyDetailFromRecord(record: NormalizedHistoryRecord): HistoryDetail {

@@ -167,21 +167,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function isParsedRegistry(value: unknown): value is ParsedPanelRegistry {
-  return isRecord(value)
-    && value.schemaVersion === 1
-    && Array.isArray(value.production)
-    && Array.isArray(value.previews)
-    && value.byId instanceof Map
-}
-
 function isPreviewKind(kind: RegistryPanelKind): boolean {
   return kind === 'preview' || kind === 'preview-host'
 }
 
 /** 解析并冻结登记表；重复、版本不符或生产面板漏登分组都会直接抛错阻断。 */
 export function parsePanelRegistry(input: unknown): ParsedPanelRegistry {
-  if (isParsedRegistry(input)) return input
   let raw: unknown = input
   if (typeof input === 'string') {
     try {
@@ -348,7 +339,7 @@ function bindingFor(action: StudioAction, group: PanelGroupDefinition): PanelAct
 
 /** 从登记表展开全部面板的能力矩阵；动作绑定直接取自 shared/studio-actions.ts。 */
 export function buildPanelCapabilityMatrix(input: unknown): PanelCapabilityMatrix {
-  const registry = isParsedRegistry(input) ? input : parsePanelRegistry(input)
+  const registry = parsePanelRegistry(input)
   assertPanelRegistryCoverage(registry)
   const entries: PanelCapabilityEntry[] = []
   for (const panel of registry.panels) {

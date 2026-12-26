@@ -488,7 +488,7 @@ function candidateScopeFailure(
   const wrapped = prefix.length > 0 && suffix.length > 0 &&
     candidate.length >= prefix.length + suffix.length &&
     candidate.startsWith(prefix) && candidate.endsWith(suffix)
-  if (candidate === content || (partial && (candidate === nextContent || wrapped))) {
+  if (candidate === content || (partial && (candidate === nextContent || wrapped || candidate.includes(content)))) {
     return failure('FULL_DOCUMENT_CANDIDATE', '候选必须仅替换选中段，不能回传全文')
   }
   return null
@@ -570,7 +570,8 @@ function validateProposal(
 }
 
 function parseMutationId(raw: unknown): { ok: true; mutationId: string } | SelectionPatchFailure {
-  if (!isNonEmptyString(raw) || raw.length > 120) {
+  if (!isNonEmptyString(raw) || raw.length > 120
+    || !raw.replace(/[\s\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/gu, '')) {
     return failure('INVALID_INPUT', '变更标识不能为空且不得超过 120 字')
   }
   return { ok: true, mutationId: raw }
@@ -832,12 +833,21 @@ export async function commitSelectionPatch(
     capture.bindingVersion, proposal.candidate,
   ]))
   let outcome: SelectionStoreOutcome<SelectionCommitRecord>
+  let constructedContent: string | null = null
+  let constructedProposalId: string | null = null
   try {
     outcome = await deps.store.mutate<SelectionCommitRecord>(
       target,
       mutationId,
       requestFingerprint,
-      (current) => applySelectionCommit(current, proposal, capture, mutationId, now),
+      (current) => {
+        const mutation = applySelectionCommit(current, proposal, capture, mutationId, now)
+        if (mutation.kind === 'commit') {
+          constructedContent = mutation.result.content
+          constructedProposalId = mutation.result.proposalId
+        }
+        return mutation
+      },
     )
   } catch {
     return failure('STORE_UNAVAILABLE', '创作草稿暂时无法写入，保存结果待核对，请勿重复生成', {
@@ -851,8 +861,25 @@ export async function commitSelectionPatch(
       details: { mutationId },
     })
   }
-  if (outcome.status === 'rejected') return outcome.error
+  if (outcome.status === 'rejected') {
+    const error: unknown = outcome.error
+    if (!isRecord(error) || error.ok !== false || error.saved !== false
+      || typeof error.code !== 'string' || typeof error.message !== 'string') {
+      return failure('STORE_UNAVAILABLE', '创作草稿存储返回无效的拒绝结果，保存结果待核对', {
+        pendingVerification: true,
+        details: { mutationId },
+      })
+    }
+    return error as unknown as SelectionPatchFailure
+  }
   const applied = outcome.status === 'applied'
+  if (applied && (constructedContent === null || constructedProposalId !== proposal.proposalId
+    || outcome.result?.content !== constructedContent)) {
+    return failure('READBACK_MISMATCH', '写入回执内容与本次确认的改写结果不一致，保存结果待核对', {
+      pendingVerification: true,
+      details: { mutationId },
+    })
+  }
   if (!validCommitRecord(outcome.result, proposal, mutationId)) {
     return failure('READBACK_MISMATCH', '写入回执与提议不一致，保存结果待核对', {
       pendingVerification: true,

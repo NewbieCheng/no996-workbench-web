@@ -207,7 +207,10 @@ async function runNativeVerification(
     const result = await Promise.race([
       Promise.resolve().then(() => verify(session)),
       new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new NativeVerifyTimeout()), Math.max(1, Math.floor(timeoutMs ?? 5_000)))
+        const requested = timeoutMs ?? 5_000
+        const bounded = typeof requested === 'number' && Number.isFinite(requested)
+          ? Math.min(2_147_483_647, Math.max(1, Math.floor(requested))) : 5_000
+        timer = setTimeout(() => reject(new NativeVerifyTimeout()), bounded)
       }),
     ])
     const raw = typeof result === 'string' ? result
@@ -315,7 +318,10 @@ export async function resolveSessionUse(catalog: WorkbenchCatalog, input: Resolv
       nativeState = checked.state === 'pending' ? 'unknown' : checked.state === 'verified' ? 'available' : checked.state
       if (checked.note !== undefined) reasons.push(checked.note)
       if (session.verification !== checked.state) {
-        catalog.run('UPDATE sessions SET verification = ?, updated_at = ? WHERE space_id = ? AND session_id = ? AND verification = ?', checked.state, catalog.nowIso(), catalog.spaceId, sessionId, session.verification)
+        catalog.run(
+          'UPDATE sessions SET verification = ?, updated_at = ? WHERE space_id = ? AND session_id = ? AND verification = ? AND binding_version = ?',
+          checked.state, catalog.nowIso(), catalog.spaceId, sessionId, session.verification, session.bindingVersion,
+        )
         row = readSession(catalog, sessionId)
         if (row) session = mapSession(row)
       }

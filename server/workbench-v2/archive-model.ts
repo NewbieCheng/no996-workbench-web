@@ -99,6 +99,8 @@ export interface ArchivePolicyConfirmation {
   readonly cadence: 'daily'
   readonly retentionDays: number
   readonly scope: 'archive-only'
+  /** Optional optimistic binding to the policy version the user reviewed. */
+  readonly policyVersion?: number
 }
 
 export interface ArchiveCapabilities {

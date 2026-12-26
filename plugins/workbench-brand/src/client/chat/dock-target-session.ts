@@ -45,7 +45,7 @@ export class DockEpoch {
     const nextKey = dockScopeKey(scope)
     if (nextKey === this.scopeKeyValue) return this.epochValue
     this.epochValue += 1
-    this.scopeValue = scope
+    this.scopeValue = Object.freeze({ ...scope })
     this.scopeKeyValue = nextKey
     this.releaseSubscriptions()
     return this.epochValue
@@ -85,7 +85,7 @@ export class DockEpoch {
   begin(kind: DockWorkKind, taskId?: string): DockWorkTicket {
     const id = nonEmpty(taskId) ?? `dock-task-${++this.taskSequence}`
     const ticket: DockWorkTicket = {
-      taskId: id, epoch: this.epochValue, scopeKey: this.scopeKeyValue, scope: this.scopeValue,
+      taskId: id, epoch: this.epochValue, scopeKey: this.scopeKeyValue, scope: Object.freeze({ ...this.scopeValue }),
       kind, focusVersion: this.focusVersionValue,
     }
     this.trackedTickets.set(id, ticket)

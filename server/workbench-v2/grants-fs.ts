@@ -5,22 +5,47 @@ import type { WorkbenchCatalog } from './catalog.ts'
 import { READABLE_EXTENSIONS, decodeAndExtract, errnoCode, extractEdges, fileRefFor, hasSensitiveSegment, isInside, isSensitiveName, normalizeRelative, overlaps, pathKey, safeFilename, samePath, sha256, sourceIdFor, suggestCategory, versionForHash, type DiscoveredFile, type Failure, type GrantRow, type ScanOutcome } from './grants-model.ts'
 
 
+/** Canonicalize through the nearest existing ancestor, so junction/device aliases cannot hide a protected target. */
+function canonicalBoundaryPath(path: string): string | null {
+  let current = resolve(path)
+  const tail: string[] = []
+  while (true) {
+    try {
+      lstatSync(current)
+      const real = realpathSync.native(current)
+      return tail.length === 0 ? real : join(real, ...tail)
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code
+      if (code !== 'ENOENT' && code !== 'ENOTDIR') return null
+      const parent = dirname(current)
+      if (parent === current) return null
+      tail.unshift(basename(current))
+      current = parent
+    }
+  }
+}
+
 export function boundaryError(catalog: WorkbenchCatalog, path: string): string | null {
-  const target = resolve(path)
+  const target = canonicalBoundaryPath(path)
+  if (target === null) return 'GRANT_UNREADABLE'
   if (parsePath(target).root === target) return 'GRANT_UNSAFE_ROOT'
   let home: string | null = null
-  try { home = resolve(homedir()) } catch { /* best effort */ }
+  try { home = canonicalBoundaryPath(homedir()) } catch { /* best effort */ }
   if (home !== null && isInside(target, home)) return 'GRANT_UNSAFE_ROOT'
   const dshHome = process.env.DSH_HOME
-  if (typeof dshHome === 'string' && isAbsolute(dshHome) && overlaps(target, resolve(dshHome))) return 'GRANT_UNSAFE_ROOT'
-  const business = resolve(catalog.paths.root)
+  const resolvedDshHome = typeof dshHome === 'string' && isAbsolute(dshHome) ? canonicalBoundaryPath(dshHome) : null
+  if (resolvedDshHome !== null && overlaps(target, resolvedDshHome)) return 'GRANT_UNSAFE_ROOT'
+  const business = canonicalBoundaryPath(catalog.paths.root) ?? resolve(catalog.paths.root)
   if (overlaps(target, business)) return 'GRANT_INSIDE_BUSINESS_DATA'
   const spaceRoot = dirname(business)
   const spacesRoot = dirname(spaceRoot)
+  const workspaceRoot = canonicalBoundaryPath(join(spaceRoot, 'workspace')) ?? join(spaceRoot, 'workspace')
   if (basename(spacesRoot).toLowerCase() === 'spaces' && isInside(spacesRoot, target)) {
     const rel = relative(spacesRoot, target)
     const first = rel.split(/[\\/]+/).find(Boolean)
-    if (first !== undefined && first !== catalog.spaceId) return 'GRANT_CROSS_SPACE'
+    if (first === undefined) return 'GRANT_INSIDE_BUSINESS_DATA'
+    if (first !== catalog.spaceId) return 'GRANT_CROSS_SPACE'
+    if (!isInside(workspaceRoot, target)) return 'GRANT_SENSITIVE_PATH'
   }
   const parts = target.split(/[\\/]+/)
   for (let i = 0; i + 2 < parts.length; i += 1) {
@@ -141,7 +166,8 @@ export function discoverGrantFiles(grant: GrantRow, rootReal: string, out: Disco
 
 export function scanDiscoveredFile(file: DiscoveredFile, maxBytes: number): ScanOutcome {
   if (file.skipReason !== null) return skippedOutcome(file.skipReason)
-  const ext = file.filename.slice(file.filename.lastIndexOf('.')).toLowerCase()
+  const originalName = file.rel.slice(file.rel.lastIndexOf('/') + 1)
+  const ext = originalName.slice(originalName.lastIndexOf('.')).toLowerCase()
   if (!READABLE_EXTENSIONS.has(ext)) return skippedOutcome('unsupported-type')
   if (file.size > maxBytes) return skippedOutcome('file-too-large')
   if (file.fullPath === null) return skippedOutcome('file-unreadable')

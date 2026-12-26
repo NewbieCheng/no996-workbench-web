@@ -24,7 +24,6 @@ export async function readHistoryPages(reader: HistoryPageReader, options: ReadH
       ? { fromSeq: page.range.fromSeq, toSeq: page.range.toSeq }
       : seqs.length ? { fromSeq: Math.min(...seqs), toSeq: Math.max(...seqs) } : null
     if (pageRange) {
-      if (lastTo !== null && pageRange.fromSeq > lastTo + 1) { addGap({ fromSeq: lastTo + 1, toSeq: pageRange.fromSeq - 1 }); addReason('HISTORY_GAP') }
       range = range ? { fromSeq: Math.min(range.fromSeq, pageRange.fromSeq), toSeq: Math.max(range.toSeq, pageRange.toSeq) } : pageRange
       lastTo = lastTo === null ? pageRange.toSeq : Math.max(lastTo, pageRange.toSeq)
     }
@@ -40,6 +39,19 @@ export async function readHistoryPages(reader: HistoryPageReader, options: ReadH
   }
   const records = [...bySeq.values()].sort((a, b) => a.seq - b.seq)
   if (!range && records.length) range = { fromSeq: records[0].seq, toSeq: records[records.length - 1].seq }
+  // A page range is only a claim; every sequence inside the declared span
+  // must actually be present, including across backward/overlapping pages.
+  if (range) {
+    let expected = range.fromSeq
+    for (const event of records) {
+      if (event.seq < expected) continue
+      if (event.seq > expected) addGap({ fromSeq: expected, toSeq: event.seq - 1 })
+      expected = event.seq + 1
+      if (expected > range.toSeq) break
+    }
+    if (expected <= range.toSeq) addGap({ fromSeq: expected, toSeq: range.toSeq })
+    if (gaps.length > 0) addReason('HISTORY_GAP')
+  }
   if (hasMore) addReason('HAS_MORE')
   const complete = reasons.length === 0 && !hasMore
   return { records, coverage: { status: complete ? 'complete' : 'incomplete', pending: !complete, pages, records: records.length, range, hasMore, truncated, gaps, reasons } }
@@ -100,7 +112,9 @@ function validAttempt(attempt: unknown): attempt is AttemptBinding {
     typeof attempt.baseRevision === 'number' && Number.isInteger(attempt.baseRevision) && attempt.baseRevision >= 0 &&
     isRecord(attempt.target) && typeof attempt.target.pageId === 'string' && typeof attempt.target.documentId === 'string' &&
     isRecord(attempt.skill) && typeof attempt.skill.name === 'string' && typeof attempt.skill.version === 'string' && typeof attempt.skill.contentHash === 'string' &&
-    isRecord(attempt.output) && (attempt.output.kind === 'text' || attempt.output.kind === 'image')
+    isRecord(attempt.output) && (attempt.output.kind === 'text'
+      || (attempt.output.kind === 'image' && Array.isArray(attempt.output.requiredAttachmentIds)
+        && attempt.output.requiredAttachmentIds.every((id) => typeof id === 'string')))
 }
 
 /** 只认本次 attempt/turn/answerSeq 的模型回答、回答前最后一次真实 Skill 调用及成功结果、可访问非模拟图片回执。 */

@@ -18,8 +18,9 @@ export function isSafeManifestPath(path: unknown): path is string {
   return true
 }
 
-export function walkBackupTree(root: string): { files: string[]; links: string[]; other: string[]; errors: string[] } {
+export function walkBackupTree(root: string): { files: string[]; dirs: string[]; links: string[]; other: string[]; errors: string[] } {
   const files: string[] = []
+  const dirs: string[] = []
   const links: string[] = []
   const other: string[] = []
   const errors: string[] = []
@@ -33,13 +34,13 @@ export function walkBackupTree(root: string): { files: string[]; links: string[]
       let info
       try { info = lstatSync(full) } catch { errors.push(`UNREADABLE:${rel}`); continue }
       if (info.isSymbolicLink()) { links.push(rel); continue }
-      if (info.isDirectory()) { visit(full, rel); continue }
+      if (info.isDirectory()) { dirs.push(rel); visit(full, rel); continue }
       if (info.isFile()) { files.push(rel); continue }
       other.push(rel)
     }
   }
   visit(root, '')
-  return { files, links, other, errors }
+  return { files, dirs, links, other, errors }
 }
 
 export function resolveBackupFile(root: string, rel: string): string {
@@ -378,6 +379,15 @@ export async function verifyProjectBackup(backupDir: string, options: { expected
     const actual = new Set(tree.files.filter((path) => path !== PROJECT_BACKUP_MANIFEST))
     for (const path of listed) if (!actual.has(path)) errors.push(`FILE_MISSING:${path}`)
     for (const path of actual) if (!listed.has(path)) errors.push(`UNEXPECTED_FILE:${path}`)
+    const allowedDirs = new Set<string>()
+    for (const path of listed) {
+      let slash = path.lastIndexOf('/')
+      while (slash > 0) {
+        allowedDirs.add(path.slice(0, slash))
+        slash = path.lastIndexOf('/', slash - 1)
+      }
+    }
+    for (const dir of tree.dirs) if (!allowedDirs.has(dir)) errors.push(`UNEXPECTED_DIR:${dir}`)
     for (const file of manifest.files) {
       if (!isSafeManifestPath(file.path)) continue
       const full = resolveBackupFile(root, file.path)

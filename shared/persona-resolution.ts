@@ -337,16 +337,17 @@ function sameToneFields(left: PersonaToneFields, right: PersonaToneFields): bool
 }
 
 function buildPromptBlock(source: PersonaSourceDisplay, fields: PersonaToneFields, injectedFields: readonly PersonaToneField[]): string {
+  const inline = (value: unknown): string => String(value).replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '')
   const lines = [
     '【人设口吻 · 仅限语气】',
-    `来源：${source.layerLabel}｜档案：${source.archiveId}｜库：${source.libraryId}｜人设：${source.title}（${source.personaId}）｜版本：${source.version}`,
+    `来源：${inline(source.layerLabel)}｜档案：${inline(source.archiveId)}｜库：${inline(source.libraryId)}｜人设：${inline(source.title)}（${inline(source.personaId)}）｜版本：${inline(source.version)}`,
     '边界：以下字段只约束口吻、措辞与表达风格；不改变岗位、工具权限、原稿写入规则，不替代用户当前指令或已确认事实。',
   ]
   for (const field of injectedFields) {
     const value = fields[field]
     if (value === undefined) continue
     const text = typeof value === 'string' ? value : value.join('；')
-    lines.push(`- ${TONE_FIELD_LABELS[field]}：${text}`)
+    lines.push(`- ${TONE_FIELD_LABELS[field]}：${inline(text)}`)
   }
   return lines.join('\n')
 }
@@ -382,7 +383,9 @@ function matchingGrants(catalog: PersonaCatalog, identity: Identity): PersonaGra
 }
 
 function grantCoversVersion(grant: PersonaGrant, version: string): boolean {
-  if (!Array.isArray(grant.versions) || grant.versions.length === 0) return true
+  if (grant.versions === undefined) return true
+  if (!Array.isArray(grant.versions)) return false
+  if (grant.versions.length === 0) return true
   return grant.versions.includes(version)
 }
 
@@ -657,7 +660,8 @@ export interface VerifyPersonaLockInput {
  */
 export function verifyPersonaLock(input: VerifyPersonaLockInput): PersonaLockVerification {
   const lock = input?.lock
-  if (!lock || !lock.source || !Array.isArray(lock.injectedFields)) {
+  if (!lock || !lock.source || !Array.isArray(lock.injectedFields)
+    || !Array.isArray(lock.grantIds) || lock.grantIds.some((id) => typeof id !== 'string')) {
     return verifyDenied('invalid-selection', lockDenialMessage('invalid-selection'))
   }
   const target = normalizeTarget(input?.target)

@@ -268,7 +268,7 @@ function normalizeInstant(value: unknown, label: string): string {
     ms = value
   } else if (typeof value === 'string') {
     const trimmed = value.trim()
-    if (!ISO_INSTANT.test(trimmed)) invalid(`${label}必须是带时区的 ISO 8601 时间`)
+    if (!ISO_INSTANT.test(trimmed) || !isValidIsoCalendarInstant(trimmed)) invalid(`${label}必须是带时区的 ISO 8601 时间`)
     ms = Date.parse(trimmed)
   } else {
     invalid(`${label}必须是时间`)
@@ -279,6 +279,20 @@ function normalizeInstant(value: unknown, label: string): string {
   } catch {
     invalid(`${label}超出可表示范围`)
   }
+}
+
+/** Reject calendar dates/times that Date.parse would otherwise normalize into another day. */
+export function isValidIsoCalendarInstant(value: string): boolean {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(?:Z|[+-](\d{2}):(\d{2}))$/.exec(value)
+  if (!match) return false
+  const year = Number(match[1]), month = Number(match[2]), day = Number(match[3])
+  const hour = Number(match[4]), minute = Number(match[5]), second = Number(match[6])
+  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) return false
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]
+  if (day < 1 || day > days) return false
+  if (match[7] !== undefined && (Number(match[7]) > 23 || Number(match[8]) > 59)) return false
+  return true
 }
 
 function normalizeToken(value: unknown, label: string, max: number): string {
@@ -620,6 +634,9 @@ function encodeCursor(event: ActivityEvent): string {
 
 function decodeCursor(cursor: unknown): { occurredAt: string; eventId: string } {
   if (typeof cursor !== 'string' || cursor.length === 0 || cursor.length > 512) {
+    throw new ActivityLedgerError('ACTIVITY_CURSOR_INVALID', '分页游标无效')
+  }
+  if (!/^[A-Za-z0-9_-]+$/.test(cursor) || Buffer.from(cursor, 'base64url').toString('base64url') !== cursor) {
     throw new ActivityLedgerError('ACTIVITY_CURSOR_INVALID', '分页游标无效')
   }
   try {

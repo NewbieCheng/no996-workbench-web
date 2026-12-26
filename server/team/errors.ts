@@ -57,7 +57,7 @@ export class TeamServiceError extends Error {
     super(failure.message)
     this.name = 'TeamServiceError'
     this.failure = failure
-    this.status = status ?? STATUS_BY_CODE[failure.code]
+    this.status = status ?? (STATUS_BY_CODE as Readonly<Record<string, number>>)[failure.code] ?? 500
   }
 }
 

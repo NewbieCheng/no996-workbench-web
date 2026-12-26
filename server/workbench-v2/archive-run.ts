@@ -421,22 +421,23 @@ export async function runArchive(catalog: WorkbenchCatalog, input: RunArchiveInp
       threw = true
     }
 
+    const result = !threw && nativeResult !== null && typeof nativeResult === 'object' ? nativeResult : null
     let finalStatus: 'confirmed' | 'failed' | 'unknown' = 'unknown'
     let reasonCode: string | null = null
     let readback: NativeArchiveReadback | null = null
-    if (!threw && nativeResult !== null && nativeResult.outcome === 'archived') {
-      if (readbackAccepted(nativeResult.readback, candidate.sessionId)) {
+    if (result !== null && result.outcome === 'archived') {
+      if (readbackAccepted(result.readback, candidate.sessionId)) {
         finalStatus = 'confirmed'
-        readback = nativeResult.readback
+        readback = result.readback
       } else {
         reasonCode = 'READBACK_UNVERIFIED'
       }
-    } else if (!threw && nativeResult !== null && (nativeResult.outcome === 'not-submitted' || nativeResult.outcome === 'rejected')) {
+    } else if (result !== null && (result.outcome === 'not-submitted' || result.outcome === 'rejected')) {
       finalStatus = 'failed'
-      reasonCode = nativeReasonCode(nativeResult.outcome === 'rejected' ? 'NATIVE_REJECTED' : 'NATIVE_NOT_SUBMITTED', nativeResult.reason)
+      reasonCode = nativeReasonCode(result.outcome === 'rejected' ? 'NATIVE_REJECTED' : 'NATIVE_NOT_SUBMITTED', result.reason)
     } else {
-      reasonCode = threw ? 'NATIVE_CALL_THREW' : nativeResult !== null && nativeResult.outcome === 'unknown'
-        ? nativeReasonCode('NATIVE_RESULT_UNKNOWN', nativeResult.reason)
+      reasonCode = threw ? 'NATIVE_CALL_THREW' : result !== null && result.outcome === 'unknown'
+        ? nativeReasonCode('NATIVE_RESULT_UNKNOWN', result.reason)
         : 'NATIVE_RESULT_INVALID'
     }
 
@@ -444,7 +445,7 @@ export async function runArchive(catalog: WorkbenchCatalog, input: RunArchiveInp
     // never resend the archive call.
     if (finalStatus === 'unknown' && typeof readNativeArchiveState === 'function') {
       const reconciled = await confirmWithReader(
-        readNativeArchiveState, spaceId, candidate.sessionId, businessDate, 'archive', parseRefs(serializeRefs(nativeResult?.outcome === 'archived' ? nativeResult.readback : undefined)),
+        readNativeArchiveState, spaceId, candidate.sessionId, businessDate, 'archive', parseRefs(serializeRefs(result?.outcome === 'archived' ? result.readback : undefined)),
       )
       if (reconciled !== null) {
         finalStatus = 'confirmed'

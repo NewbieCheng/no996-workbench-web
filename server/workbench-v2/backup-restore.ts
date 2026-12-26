@@ -28,7 +28,7 @@ export function targetPaths(dataRoot: string, spaceId: string): RestoreTarget {
 }
 
 export function newSpaceIdValid(spaceId: string): boolean {
-  return /^[A-Za-z0-9._-]{1,160}$/.test(spaceId)
+  return spaceId !== '.' && spaceId !== '..' && /^[A-Za-z0-9._-]{1,160}$/.test(spaceId)
 }
 
 export async function previewProjectRestore(options: {

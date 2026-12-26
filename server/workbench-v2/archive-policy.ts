@@ -16,6 +16,8 @@ import { assertSpace, ensureArchiveSchema, tableExists } from './archive-store.t
 
 // Policy: default closed; enabling needs an explicit matching confirmation.
 
+const consumedConfirmations = new WeakSet<object>()
+
 function defaultPolicy(spaceId: string): ArchivePolicy {
   return {
     spaceId,
@@ -84,6 +86,11 @@ export function enableArchivePolicy(catalog: WorkbenchCatalog, input: EnableArch
     if (confirmedBy === '' || confirmedBy.length > 120) {
       throw new ArchiveError('ARCHIVE_POLICY_CONFIRMATION_REQUIRED', '开启归档策略需要确认人')
     }
+    const currentPolicy = readArchivePolicy(catalog)
+    if (consumedConfirmations.has(confirmation)
+      || (confirmation.policyVersion !== undefined && confirmation.policyVersion !== currentPolicy.policyVersion)) {
+      throw new ArchiveError('ARCHIVE_POLICY_CONFIRMATION_MISMATCH', '该确认已使用或对应的策略版本已变化，请重新确认')
+    }
     const matches = confirmation.spaceId === catalog.spaceId
       && confirmation.timeZone === timeZone
       && confirmation.localTime === localTime
@@ -112,6 +119,7 @@ export function enableArchivePolicy(catalog: WorkbenchCatalog, input: EnableArch
       )
       return readArchivePolicy(catalog)
     })
+    consumedConfirmations.add(confirmation)
     return { ok: true, policy }
   } catch (error) {
     if (error instanceof ArchiveError) return { ok: false, code: error.code, message: error.message }

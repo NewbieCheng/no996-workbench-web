@@ -1,6 +1,7 @@
 import {
   ACTIVITY_SOURCES,
   ActivityLedgerError,
+  isValidIsoCalendarInstant,
   authorizedProjectIds,
   listActivity,
   type ActivityEvent,
@@ -252,7 +253,9 @@ function normalizeNow(now: unknown): number {
   let ms: number
   if (now instanceof Date) ms = now.getTime()
   else if (typeof now === 'number') ms = now
-  else if (typeof now === 'string' && now.trim() !== '') ms = Date.parse(now)
+  else if (typeof now === 'string' && now.trim() !== '') {
+    ms = isValidIsoCalendarInstant(now.trim()) ? Date.parse(now.trim()) : Number.NaN
+  }
   else ms = Number.NaN
   if (!Number.isFinite(ms)) throw new YesterdayQueryError('CLOCK_INVALID', '查询时钟无效')
   return ms
@@ -450,7 +453,10 @@ function buildItem(
   options: QueryYesterdayOptions,
   range: YesterdayRange,
 ): YesterdayItem {
-  const provided = options.currentState === undefined ? undefined : options.currentState(event)
+  let provided
+  if (options.currentState !== undefined) {
+    try { provided = options.currentState(event) } catch { provided = null }
+  }
   const state = provided === undefined ? defaultCurrentState(options.catalog, event) : provided
   let current: CurrentStateView | null = null
   if (state !== null && state !== undefined) {
@@ -498,7 +504,11 @@ function buildItem(
 
   let artifact: ArtifactEntry | null = null
   if (event.targetRef !== null) {
-    const assessed = options.artifactAccess === undefined ? undefined : options.artifactAccess(event)
+    let assessed
+    let artifactCheckFailed = false
+    if (options.artifactAccess !== undefined) {
+      try { assessed = options.artifactAccess(event) } catch { artifactCheckFailed = true }
+    }
     const access = assessed !== undefined && (ARTIFACT_ACCESS_STATES as readonly string[]).includes(assessed.access)
       ? assessed.access
       : 'unverified'
@@ -509,7 +519,7 @@ function buildItem(
       pageId: event.pageId,
       version: event.afterVersion,
       access,
-      reason: assessed === undefined ? 'artifact-access-not-checked' : (assessed.reason ?? null),
+      reason: artifactCheckFailed ? 'artifact-access-check-failed' : assessed === undefined ? 'artifact-access-not-checked' : (assessed.reason ?? null),
     }
   }
 

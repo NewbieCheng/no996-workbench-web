@@ -262,11 +262,25 @@ export class WorkbenchCatalog {
       const hasMeta = probe.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='meta'").get()
       if (!hasMeta) throw new CatalogError('CATALOG_VERSION_UNSUPPORTED', '既有 SQLite 缺少 V2 元数据，已拒绝接管或改写')
       this.assertMetaRows(probe, true)
+      this.assertRequiredTables(probe)
     } catch (error) {
       if (error instanceof CatalogError) throw error
       throw new CatalogError('CATALOG_UNAVAILABLE', '既有业务库无法校验，已保留原文件')
     } finally {
       if (probe !== null) { try { probe.close() } catch { /* ignore */ } }
+    }
+  }
+
+  /** A V2-marked file missing any base table is corrupt, never an invitation to recreate it. */
+  private assertRequiredTables(db: DatabaseSync): void {
+    const required = ['meta', 'projects', 'project_previews', 'project_grants', 'project_files',
+      'sessions', 'active_bindings', 'attempts', 'attempt_steps', 'activity_events']
+    const present = new Set(
+      (db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as Array<{ name?: unknown }>)
+        .map((row) => String(row.name)),
+    )
+    if (required.some((name) => !present.has(name))) {
+      throw new CatalogError('CATALOG_VERSION_UNSUPPORTED', '业务库缺少必需的数据表，已拒绝接管或改写')
     }
   }
 

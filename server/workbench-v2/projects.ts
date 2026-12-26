@@ -204,6 +204,11 @@ export class ProjectService {
     }
 
     revalidatePreview(payload, this.context)
+    const occupied = this.catalog.get<{ project_id: string }>(
+      "SELECT project_id FROM projects WHERE space_id=? AND directory_real=? AND status='active'",
+      this.spaceId, payload.directory.canonicalPath,
+    )
+    if (occupied) throw new ProjectServiceError('DIRECTORY_IN_USE', 409, '该目录已关联本空间另一个项目，未创建项目')
     const projectId = cleanId(this.idFactory(), '项目编号')
     if (this.catalog.get<{ project_id: string }>('SELECT project_id FROM projects WHERE project_id=?', projectId)) {
       throw new ProjectServiceError('PROJECT_ID_CONFLICT', 409, '项目编号已存在，已停止创建')
@@ -241,6 +246,11 @@ export class ProjectService {
         }
         const identity = directoryIdentity(payload.directory.canonicalPath)
         const inboxIdentity = payload.inbox === null ? null : directoryIdentity(payload.inbox.canonicalPath)
+        const occupiedNow = this.catalog.get<{ project_id: string }>(
+          "SELECT project_id FROM projects WHERE space_id=? AND directory_real=? AND status='active'",
+          this.spaceId, payload.directory.canonicalPath,
+        )
+        if (occupiedNow) throw new ProjectServiceError('DIRECTORY_IN_USE', 409, '该目录已关联本空间另一个项目，未创建项目')
         const stored: StoredPreviewPayload = {
           ...payload,
           directory: { ...payload.directory, existedAtPreview: true, identity },
@@ -374,11 +384,24 @@ export class ProjectService {
       'SELECT MAX(grant_version) AS v FROM project_grants WHERE space_id=? AND project_id=?', this.spaceId, projectId,
     )?.v ?? 0
     const grantVersion = maxGrant + 1
+    const mainGrants = this.catalog.all<{ grant_id: string }>(
+      "SELECT grant_id FROM project_grants WHERE space_id=? AND project_id=? AND kind='main' AND status='active'",
+      this.spaceId, projectId,
+    )
     this.catalog.transaction(() => {
       this.catalog.run(
         "UPDATE project_grants SET status='revoked', updated_at=? WHERE space_id=? AND project_id=? AND kind='main' AND status='active'",
         nowIso, this.spaceId, projectId,
       )
+      for (const grant of mainGrants) {
+        const prefix = `grant:${grant.grant_id}:`
+        this.catalog.run(
+          `UPDATE project_files SET status='stale', skip_reason='grant-revoked', category=NULL, category_source='stale',
+             confirmed_at=NULL, indexed_at=NULL, updated_at=?
+           WHERE space_id=? AND project_id=? AND substr(file_ref, 1, ?) = ? AND status<>'stale'`,
+          nowIso, this.spaceId, projectId, prefix.length, prefix,
+        )
+      }
       const changed = this.catalog.run(
         `UPDATE projects SET directory_ref=?, directory_real=?, inbox_ref=?, external_refs_json=?,
            binding_version=binding_version+1, status='active', updated_at=? WHERE project_id=? AND space_id=?`,
